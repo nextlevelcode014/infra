@@ -23,6 +23,7 @@ repositório nem as autorizações de execução.
 |---|---|---|
 | Questionar um plano ou decisão | `grill-me` | Sob demanda do responsável, antes de decisões com premissas ou riscos relevantes, como isolamento do runner, backup ou migração; mudanças pequenas seguem o fluxo normal |
 | Investigar comportamento inesperado | `engineering:debug` | Reproduzir, isolar e diagnosticar uma falha antes de propor a correção |
+| Revisar a entrega com o checklist do infra | agente `revisor-infra` | Depois do commit e antes do push, quando a mudança não for só documental. Só documental é quando todo arquivo alterado é `.md` fora de `.claude/` e nenhum é `AGENTS.md` ou `CLAUDE.md`. Só aconselha: os achados e a decisão sobre cada um vão no PR. Mudança só documental fica de fora, porque cada revisão custa tempo e tokens |
 | Revisar uma mudança | `engineering:code-review` | Quando houver pedido de revisão ou riscos que justifiquem uma análise específica; no infra e no lab, priorizar segurança, idempotência, drift, rollback e impacto operacional |
 
 A `grill-me` adotada é a adaptação compartilhada do `claude-config`, usada

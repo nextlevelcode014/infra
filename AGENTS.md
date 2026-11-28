@@ -44,6 +44,15 @@ segredos continuam fora do Git.
 - Siga o [fluxo de mudança e contrato de evidências](docs/fluxo-de-mudanca.md):
   classifique as verificações pelo efeito, identifique o código testado e
   registre resultados e limites no PR. O merge é manual, feito pelo responsável.
+- Depois do commit e antes do push, se a mudança não for só documental,
+  rode `git fetch origin`, salve `git diff origin/main...HEAD` num
+  arquivo temporário e chame o agente `revisor-infra` (`.claude/agents/`)
+  com o caminho, os SHAs e a intenção da mudança. Antes do commit o diff
+  sai vazio, porque a mudança ainda não está no `HEAD`. Ele só aconselha:
+  decida cada achado e registre no PR o achado e o que foi feito com ele.
+  Só documental é quando todo arquivo alterado é `.md` fora de `.claude/` e
+  nenhum é `AGENTS.md` ou `CLAUDE.md`: esses Markdown são instrução para o
+  agente e mudam o que ele faz.
 - Mantenha nos guias as regras e os procedimentos reutilizáveis. Registre
   contexto da mudança, escolhas e resultados de testes no PR. Use ADRs
   para decisões duradouras.
