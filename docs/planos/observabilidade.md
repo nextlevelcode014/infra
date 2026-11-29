@@ -213,6 +213,21 @@ logs de um alvo autorizado, como o Caddy do caminho do Forgejo. Expandir
 para outros serviços conforme a utilidade e o volume medido. Por
 exemplo, a investigação de lentidão do Forgejo começa por métricas do
 caminho HTTP e logs do proxy.
+
+O Caddy hoje não grava log de acesso: nenhum Caddyfile tem a diretiva
+`log`. Ligá-la é o primeiro passo dos logs do proxy, com método, caminho,
+status, duração e IP de origem, os campos que faltaram ao agente no ensaio
+de veneno da etapa 2 ([lab#29](https://forge.nextlevelcode.pro/nextlevelcode/lab/pulls/29)). Como o Caddy roda pelo systemd,
+o log cai no journal, a fonte que o Alloy já lê. Antes de mandar ao Loki,
+decidir o que fica de fora: o Caddy omite `Authorization` e `Cookie` por
+padrão (conferir na versão instalada), mas a query string vai inteira no
+`uri`, e o filtro de segredo do Alloy cobre só os padrões listados. Atrás
+de outro proxy, o IP de origem só vem certo com `trusted_proxies`.
+
+Junto, decidir se uma rajada de `4xx` merece alerta. As regras do ensaio
+olham só `5xx`, e 60 requisições a um caminho inexistente passaram sem
+aviso.
+
 Habilitar a investigação automática depois de validar acesso, retenção,
 conteúdo e recuperação com a coleta real.
 
