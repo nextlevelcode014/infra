@@ -171,6 +171,11 @@ investigador, por um canal privado a definir (por exemplo, Slack).
 Configurar a notificação original por um caminho independente para que ela
 chegue mesmo se a investigação falhar ou exceder seu tempo limite.
 O responsável decide e executa intervenções na infra.
+O investigador roda com usuário, configuração e credencial próprios,
+gerenciados pelo Ansible, sem herdar nada de quem o instalou. No ensaio do
+`lab`, o `claude -p` da estação carrega o `~/.claude/CLAUDE.md` e os
+plugins do usuário que o chama; na produção, o contexto dele é só o que
+está versionado.
 
 **Critério de saída.** Um incidente conhecido dispara o alerta e gera um
 relatório verificável. Repetir com evento duplicado, credencial inválida e
