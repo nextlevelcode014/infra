@@ -1,7 +1,7 @@
 # Plano de observabilidade do homelab
 
-**Status em 22/11/2026:** arquitetura-alvo proposta. Ensaios e implantação
-ainda pendentes.
+**Status em 29/11/2026:** etapa 1 ensaiada no `lab`, com o critério de
+saída cumprido. Etapas 2 a 5 pendentes.
 
 O [Uptime Kuma na Hetzner](../../ansible/docs/uptime-kuma.md) já avisa quando
 um serviço fica inacessível. A observabilidade deve ajudar a investigar
@@ -112,6 +112,37 @@ introduzir latência e erros de forma controlada.
 
 **Critério de saída.** A mesma falha pode ser reproduzida e explicada
 manualmente, com janela de tempo, consultas e logs correspondentes.
+
+**Ensaiada** no experimento `observabilidade` do `lab`: métricas
+([lab#25](https://forge.nextlevelcode.pro/nextlevelcode/lab/pulls/25)), logs ([lab#26](https://forge.nextlevelcode.pro/nextlevelcode/lab/pulls/26)) e alertas
+([lab#27](https://forge.nextlevelcode.pro/nextlevelcode/lab/pulls/27)). O roteiro está no README do experimento, e os
+resultados, nos PRs. O que o ensaio fixou para as etapas seguintes:
+
+- **Logs pelo journal, não pelo socket do Docker.** Os containers usam o
+  driver `journald`, e o Alloy lê o journal somente leitura, sem root, só
+  com o grupo `systemd-journal`. O socket, mesmo montado `:ro`, dá controle
+  do Docker e portanto do host. A mesma fonte traz os logs do host quando
+  eles entrarem.
+- **Rótulos só `servico` e `ambiente`, postos pelo coletor.** Nível, status
+  e ID da requisição ficam no conteúdo e se filtram na consulta. O Alloy e
+  o Loki 3 acrescentam rótulos sozinhos (`job`, `service_name`), e cada um
+  precisa ser desligado na configuração.
+- **Toda regra sobre a série de um serviço precisa de uma regra sobre
+  `up`.** Quando o alvo para, as séries dele somem; no Grafana a instância
+  sai da regra sem aviso, ou chega como resolvida se estava disparando.
+  `NoData` só vem quando a consulta inteira volta vazia.
+- **Contadores de erro começam em zero.** Sem a série zerada, a razão de
+  erros sai vazia antes da primeira falha, e o painel não distingue "sem
+  erro" de "sem dado".
+- **O percentil tem a precisão das faixas do histograma.** Com 500 ms
+  injetados, o p95 marcou 0,74 s. Os limites das faixas devem ficar perto
+  dos valores que os alertas usam.
+- **Volume ainda não medido.** A taxa vista no ensaio inclui a rajada de
+  um Alloy recém-voltado e os logs da própria stack; a retenção da
+  produção depende de uma medição longa e quieta.
+
+As decisões duradouras entre essas vão para ADR na etapa 5, junto da
+implementação.
 
 ### 2. Repetir a investigação com MCP
 
