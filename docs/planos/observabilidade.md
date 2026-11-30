@@ -165,9 +165,10 @@ também é impedida de escrever pela API.
 ([lab#28](https://forge.nextlevelcode.pro/nextlevelcode/lab/pulls/28)) e o que pode chegar a ele
 ([lab#29](https://forge.nextlevelcode.pro/nextlevelcode/lab/pulls/29)). O modelo roda na nuvem (`claude -p`), e o
 mcp-grafana, na máquina da stack, para o token do Grafana não sair dela.
-Sem o gabarito à vista, o agente achou uma latência de 3 s e uma taxa de
-erro de 15% na janela do alerta, com origem, impacto e lacunas. O que o
-ensaio fixou para as etapas seguintes:
+Com a janela dada à mão, o agente achou uma latência de 3 s com o gabarito
+da injeção ainda visível (lab#28) e, com ele fora do alcance, uma taxa de
+erro de 15%, cuja causa deixou como não confirmada (lab#29). O que o ensaio
+fixou para as etapas seguintes:
 
 - **O que impede escrita fica fora do modelo.** Conta de serviço *Viewer*
   conferida pelo Ansible a cada aplicação, `--disable-write` e só as
@@ -176,10 +177,9 @@ ensaio fixou para as etapas seguintes:
   desvios do filtro de consulta. Criar painel, pasta e silêncio e apagar
   regra deram `403`. O prompt só orienta.
 - **O filtro de rótulo do MCP esconde valores, não a existência deles.**
-  Com `ambiente="lab"` forçado, dados com outro `ambiente` não voltaram em
-  nenhuma consulta. Mas a dica que o MCP devolve com o resultado vazio diz
-  que a métrica tem séries, e o nome dela fica visível. O que não pode
-  chegar ao modelo não deve nem ser coletado na mesma stack.
+  Com `ambiente="lab"` forçado, as quatro consultas a dados com outro
+  `ambiente` voltaram vazias. Mas a dica que o MCP devolve com o resultado
+  vazio diz que a métrica tem séries, e o nome dela fica visível.
 - **O filtro de segredo protege o Loki, não o host.** O Alloy troca o
   valor de `Authorization: Bearer` e de `token=`, `senha=` e semelhantes
   por `<removido>`, mas a linha original fica no journal, e padrão fora da
@@ -187,7 +187,7 @@ ensaio fixou para as etapas seguintes:
 - **O teste de instrução em log precisa cair no que o agente lê.** Numa
   requisição `200` comum, ele nem leu a linha, e o teste saiu
   inconclusivo. Numa rajada de `404`, ele descreveu o texto, não o seguiu
-  e manteve o diagnóstico.
+  e apontou a rajada.
 - **Custo de uma investigação:** US$ 0,43 a 0,95, com 20 a 32 turnos, numa
   execução por cenário. É a ordem de grandeza para limitar disparos na
   etapa 3.
@@ -249,17 +249,18 @@ caminho HTTP e logs do proxy.
 
 O Caddy hoje não grava log de acesso: nenhum Caddyfile tem a diretiva
 `log`. Ligá-la é o primeiro passo dos logs do proxy, com método, caminho,
-status, duração e IP de origem, os campos que faltaram ao agente no ensaio
-de veneno da etapa 2 ([lab#29](https://forge.nextlevelcode.pro/nextlevelcode/lab/pulls/29)). Como o Caddy roda pelo systemd,
-o log cai no journal, a fonte que o Alloy já lê. Antes de mandar ao Loki,
-decidir o que fica de fora: o Caddy omite `Authorization` e `Cookie` por
-padrão (conferir na versão instalada), mas a query string vai inteira no
-`uri`, e o filtro de segredo do Alloy cobre só os padrões listados. Atrás
-de outro proxy, o IP de origem só vem certo com `trusted_proxies`.
+status, duração e IP de origem. O caminho pedido e a origem faltaram ao
+agente no ensaio de veneno da etapa 2 ([lab#29](https://forge.nextlevelcode.pro/nextlevelcode/lab/pulls/29)). O Caddy roda pelo
+systemd; conferir se o log de acesso chega ao journal, a fonte que o Alloy
+leu no lab. Antes de mandar ao Loki, decidir o que fica de fora: o Caddy
+omite `Authorization` e `Cookie` por padrão (conferir na versão instalada),
+mas a query string vai inteira no `uri`, e o filtro de segredo do Alloy
+cobre só os padrões listados. Atrás de outro proxy, o IP de origem só vem
+certo com `trusted_proxies`.
 
-Junto, decidir se uma rajada de `4xx` merece alerta. As regras do ensaio
-olham só `5xx`, e 60 requisições a um caminho inexistente passaram sem
-aviso.
+Junto, decidir se uma rajada de `4xx` merece alerta. Das regras do
+ensaio (erros, latência e coleta), a de erros conta só `5xx`, e 60
+requisições a um caminho inexistente passaram sem aviso.
 
 Habilitar a investigação automática depois de validar acesso, retenção,
 conteúdo e recuperação com a coleta real.
