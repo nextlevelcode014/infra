@@ -1,7 +1,7 @@
 # Plano de observabilidade do homelab
 
-**Status em 29/11/2026:** etapa 1 ensaiada no `lab`, com o critério de
-saída cumprido. Etapas 2 a 5 pendentes.
+**Status em 29/11/2026:** etapas 1 e 2 ensaiadas no `lab`, com o critério
+de saída cumprido. Etapas 3 a 5 pendentes.
 
 O [Uptime Kuma na Hetzner](../../ansible/docs/uptime-kuma.md) já avisa quando
 um serviço fica inacessível. A observabilidade deve ajudar a investigar
@@ -160,6 +160,39 @@ encontradas em logs como conteúdo do evento.
 localiza o erro e devolve serviço, impacto observado, consultas ou links,
 hipótese e lacunas. Verificar que a identidade usada para consultar o Grafana
 também é impedida de escrever pela API.
+
+**Ensaiada** no mesmo experimento do `lab`: o agente pelo MCP
+([lab#28](https://forge.nextlevelcode.pro/nextlevelcode/lab/pulls/28)) e o que pode chegar a ele
+([lab#29](https://forge.nextlevelcode.pro/nextlevelcode/lab/pulls/29)). O modelo roda na nuvem (`claude -p`), e o
+mcp-grafana, na máquina da stack, para o token do Grafana não sair dela.
+Sem o gabarito à vista, o agente achou uma latência de 3 s e uma taxa de
+erro de 15% na janela do alerta, com origem, impacto e lacunas. O que o
+ensaio fixou para as etapas seguintes:
+
+- **O que impede escrita fica fora do modelo.** Conta de serviço *Viewer*
+  conferida pelo Ansible a cada aplicação, `--disable-write` e só as
+  categorias de consulta no MCP. Também `--disable-api`,
+  `--disable-rendering` e `--disable-snapshot`, que o projeto aponta como
+  desvios do filtro de consulta. Criar painel, pasta e silêncio e apagar
+  regra deram `403`. O prompt só orienta.
+- **O filtro de rótulo do MCP esconde valores, não a existência deles.**
+  Com `ambiente="lab"` forçado, dados com outro `ambiente` não voltaram em
+  nenhuma consulta. Mas a dica que o MCP devolve com o resultado vazio diz
+  que a métrica tem séries, e o nome dela fica visível. O que não pode
+  chegar ao modelo não deve nem ser coletado na mesma stack.
+- **O filtro de segredo protege o Loki, não o host.** O Alloy troca o
+  valor de `Authorization: Bearer` e de `token=`, `senha=` e semelhantes
+  por `<removido>`, mas a linha original fica no journal, e padrão fora da
+  lista passa.
+- **O teste de instrução em log precisa cair no que o agente lê.** Numa
+  requisição `200` comum, ele nem leu a linha, e o teste saiu
+  inconclusivo. Numa rajada de `404`, ele descreveu o texto, não o seguiu
+  e manteve o diagnóstico.
+- **Custo de uma investigação:** US$ 0,43 a 0,95, com 20 a 32 turnos, numa
+  execução por cenário. É a ordem de grandeza para limitar disparos na
+  etapa 3.
+
+Como na etapa 1, as decisões duradouras vão para ADR na etapa 5.
 
 ### 3. Disparar a investigação pelo alerta
 
