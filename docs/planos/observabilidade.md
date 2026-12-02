@@ -1,7 +1,7 @@
 # Plano de observabilidade do homelab
 
 **Status em 02/12/2026:** etapas 1 a 3 ensaiadas no `lab`, com o critério
-de saída cumprido. Etapas 4 e 5 pendentes.
+de saída cumprido. Etapa 4 (Kubernetes) descartada. Próxima: etapa 5.
 
 O [Uptime Kuma na Hetzner](../../ansible/docs/uptime-kuma.md) já avisa quando
 um serviço fica inacessível. A observabilidade deve ajudar a investigar
@@ -262,28 +262,15 @@ US$ 0,68. O que o ensaio fixou para a etapa 5:
 
 Como nas etapas anteriores, as decisões duradouras vão para ADR na etapa 5.
 
-### 4. Exercitar Kubernetes no lab
+### 4. Kubernetes (descartada)
 
-Reimplantar a mesma aplicação em VMs isoladas. Terraform provisiona as VMs,
-Ansible prepara o Linux e instala o cluster, e Kubernetes reconcilia a
-aplicação a partir dos manifestos. Usar um `Deployment` com duas réplicas e
-um `Service` estável. Acessar pelo caminho de administração do lab. Para
-ensaiar roteamento HTTP, adicionar um controlador e um `Ingress` privado.
-Configurar o caminho de coleta da aplicação para a stack do lab e repetir
-a falha da etapa 1.
-
-**Critério de saída.** Observar a substituição de um Pod, a continuidade do
-endereço do `Service` e o efeito no tráfego pela telemetria. Registrar também
-o comportamento durante o desligamento de um nó e as condições em que o
-cluster consegue criar o Pod em outro. Duas VMs no mesmo Proxmox compartilham
-a falha do host.
-
-A arquitetura-alvo adota Compose para observabilidade e usa Kubernetes na
-trilha de aprendizado. Uma adoção posterior em produção depende de um
-benefício operacional demonstrado no lab, como espalhar réplicas entre hosts
-independentes, e de um desenho testado para rede, armazenamento, backup e
-recuperação. A etapa de produção da observabilidade pode avançar em paralelo
-a essa trilha.
+**Descartada pelo responsável em 02/12/2026:** Kubernetes não entra na
+infra, porque não compensa no homelab. Esta etapa previa reimplantar a
+aplicação do ensaio num cluster no `lab`, como trilha de aprendizado e
+como prova de um benefício que justificasse adotá-lo na produção. Sem a
+adoção, a trilha não serve à observabilidade e sai do plano. A
+observabilidade segue em Docker Compose, como na arquitetura-alvo. A
+numeração fica para as referências à etapa 5 nos PRs continuarem certas.
 
 ### 5. Levar a coleta ao infra em partes
 
@@ -344,9 +331,3 @@ contrato de evidências.
   [Grafana Alloy](https://grafana.com/docs/alloy/latest/introduction/)
   e [Loki monolítico](https://grafana.com/docs/loki/latest/get-started/deployment-modes/)
   servem de referência para a coleta e a correlação.
-- As transcrições dos tutoriais de Kubernetes serviram de base para a
-  trilha do lab. A documentação oficial detalha os
-  [componentes do cluster](https://kubernetes.io/docs/concepts/overview/components/),
-  [Deployment](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/),
-  [Service](https://kubernetes.io/docs/concepts/services-networking/service/) e
-  [Ingress](https://kubernetes.io/docs/concepts/services-networking/ingress/).
