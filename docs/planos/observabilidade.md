@@ -1,7 +1,7 @@
 # Plano de observabilidade do homelab
 
-**Status em 29/11/2026:** etapas 1 e 2 ensaiadas no `lab`, com o critério
-de saída cumprido. Etapas 3 a 5 pendentes.
+**Status em 02/12/2026:** etapas 1 a 3 ensaiadas no `lab`, com o critério
+de saída cumprido. Etapas 4 e 5 pendentes.
 
 O [Uptime Kuma na Hetzner](../../ansible/docs/uptime-kuma.md) já avisa quando
 um serviço fica inacessível. A observabilidade deve ajudar a investigar
@@ -57,6 +57,14 @@ alcançar a ingestão do Loki. Definir os fluxos por origem, destino e
 porta antes de aplicar as [regras da tailnet](../../ansible/tailscale/README.md).
 O Kuma segue na VPS. Se o Proxmox cair, ele pode perceber a perda dos alvos
 externos, enquanto o Grafana e o histórico local ficam indisponíveis.
+
+Uma VPS dedicada à observabilidade foi considerada e descartada pelo
+responsável em 02/12/2026. Ela só ganharia quando a casa inteira caísse, e
+aí o Kuma já avisa. Em troca, guardaria fora de casa os logs e as métricas
+de tudo, junto com a credencial do investigador, e o Prometheus, que coleta
+por pull, precisaria de acesso da VPS para dentro de casa. Se voltar à
+mesa, só com envio de casa para a VPS e numa VPS separada da que serve o
+Forgejo e o correio.
 
 | Sinal | Fluxo e pergunta que responde |
 | --- | --- |
@@ -200,20 +208,59 @@ Configurar um [webhook do Grafana](https://grafana.com/docs/grafana/latest/alert
 para o receptor privado. O receptor autentica o evento, usa seu serviço e sua
 janela para iniciar a investigação e agrupa reenvios da mesma ocorrência.
 O MCP dá acesso às consultas. A entrega do relatório fica a cargo do
-investigador, por um canal privado a definir (por exemplo, Slack).
-Configurar a notificação original por um caminho independente para que ela
-chegue mesmo se a investigação falhar ou exceder seu tempo limite.
+investigador, por um canal privado: o [ntfy](https://ntfy.sh), escolhido
+pelo responsável em 02/12/2026. Configurar a notificação original por um
+caminho independente para que ela chegue mesmo se a investigação falhar ou
+exceder seu tempo limite.
 O responsável decide e executa intervenções na infra.
 O investigador roda com usuário, configuração e credencial próprios,
-gerenciados pelo Ansible, sem herdar nada de quem o instalou. No ensaio do
-`lab`, o `claude -p` da estação carrega o `~/.claude/CLAUDE.md` e os
-plugins do usuário que o chama; na produção, o contexto dele é só o que
-está versionado.
+gerenciados pelo Ansible, sem herdar nada de quem o instalou: o contexto
+dele é só o que está versionado. A credencial é um token do
+`claude setup-token`, ligado à assinatura do responsável e gasto da cota
+dela; a produção gera o seu, separado do usado no `lab`.
 
 **Critério de saída.** Um incidente conhecido dispara o alerta e gera um
 relatório verificável. Repetir com evento duplicado, credencial inválida e
 uma fonte ausente. Verificar que esses casos produzem resultados
 distinguíveis e que o aviso original continua chegando.
+
+**Ensaiada** no experimento `observabilidade` do `lab`: o receptor, o
+caminho do aviso e os resultados, com a investigação simulada
+([lab#30](https://forge.nextlevelcode.pro/nextlevelcode/lab/pulls/30)); depois, o `claude -p` como investigador
+([lab#31](https://forge.nextlevelcode.pro/nextlevelcode/lab/pulls/31)). O Grafana manda cada alerta por duas rotas irmãs: a do aviso,
+ao responsável pelo ntfy, e a do investigador, por webhook com HMAC do
+corpo e do horário. O investigador roda num container na máquina da stack,
+com usuário, `HOME` e configuração vazios e só as ferramentas do MCP. Com
+3 s de latência injetados, ele achou a origem no backend, o sintoma no
+frontend e o minuto da virada, com uma consulta por afirmação, em 71 s e
+US$ 0,68. O que o ensaio fixou para a etapa 5:
+
+- **O aviso não depende do investigador.** Ele chegou com o investigador
+  sem autorização, parado e reiniciando no meio. Parado, o Grafana tenta
+  entregar a investigação a cada reenvio do grupo enquanto o alerta
+  dispara; se o alerta resolver antes de ele voltar, aquela investigação
+  não acontece, porque a rota dele não manda resolvidos.
+- **O reenvio da rota do investigador fica abaixo da junção.** Alertas
+  de um mesmo incidente chegam em envios diferentes. Com os dois em 5 min,
+  os tardios entraram no incidente certo por um segundo, e um alerta novo
+  num grupo ainda vivo chegou ao investigador 2,5 min depois do aviso
+  original. O ensaio passou o reenvio dessa rota para 2 min.
+- **Checar as fontes antes de gastar.** Uma consulta pelo MCP, sem modelo,
+  separa `fonte_ausente`, `parcial` (uma fonte fora) e credencial do MCP
+  inválida antes de consumir uma investigação.
+- **Fora do modelo, o que limita.** Uma investigação por vez, tempo
+  máximo com SIGINT e uma trava em que cada execução precisa de
+  autorização. O `--max-budget-usd` só confere entre turnos: com teto de
+  US$ 0,05, parou em US$ 0,08.
+- **O token do `setup-token` não funciona com `--bare`.** O isolamento vem
+  do container. Mesmo com o tráfego não essencial desligado, o CLI baixou
+  configuração remota e carregou três plugins embutidos no binário. O
+  binário entra fixo por versão e SHA-256 do manifesto assinado.
+- **Pendente no `lab`:** o relatório passa do limite de texto do ntfy e
+  chega sem hipótese e lacunas ([lab#32](https://forge.nextlevelcode.pro/nextlevelcode/lab/issues/32)); e a métrica da rota de
+  injeção ainda dá uma pista ao agente ([lab#33](https://forge.nextlevelcode.pro/nextlevelcode/lab/issues/33)).
+
+Como nas etapas anteriores, as decisões duradouras vão para ADR na etapa 5.
 
 ### 4. Exercitar Kubernetes no lab
 
