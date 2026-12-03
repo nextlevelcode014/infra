@@ -684,6 +684,10 @@ até a verificação. O Forgejo migra o banco na primeira subida. Os passos
 ficam manuais para conferir o backup antes da migração e permitir que o
 responsável decida se o serviço pode voltar a receber escritas.
 
+Faça o merge do PR que troca a versão **antes** do passo 1: o merge é uma
+escrita no próprio Forgejo, e feito depois do backup ele ficaria fora do
+archive que serve de volta.
+
 1. Confira as notas das versões envolvidas e o
    [guia de atualização](https://forgejo.org/docs/latest/admin/upgrade/).
    No LXC, esvazie a fila e gere um archive novo com o servidor parado
@@ -700,9 +704,9 @@ responsável decida se o serviço pode voltar a receber escritas.
    Se falhar, interrompa a atualização e confira se a stack antiga voltou
    com `sudo docker compose -f /opt/forgejo/compose.yml ps`.
 
-2. Fixe a versão da imagem em `forgejo_image`, nos defaults do role.
-   Mantenha também a imagem do PostgreSQL fixada em `forgejo_db_image`.
-   Após o merge, no diretório `ansible/`, aplique no LXC Forgejo.
+2. A versão fica em `forgejo_image`, e a do PostgreSQL em
+   `forgejo_db_image`, nos defaults do role (o PR já mergeado). Logo depois
+   do backup, no diretório `ansible/`, aplique no LXC Forgejo.
 
    ```bash
    ansible-playbook playbooks/forgejo.yml --ask-vault-pass --limit forgejo
@@ -733,4 +737,5 @@ responsável decida se o serviço pode voltar a receber escritas.
    archive anotado antes de confirmar. Restaurar repõe banco e arquivos em
    conjunto. Combine a recuperação com o responsável antes de aceitar escritas.
 
-Para atualizar a contingência no Pi, siga [o runbook do Pi](pi-recuperacao.md).
+Depois, atualize a contingência no Pi na mesma janela: [o runbook do
+Pi](pi-recuperacao.md), "Atualizar o standby".

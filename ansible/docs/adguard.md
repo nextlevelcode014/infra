@@ -197,9 +197,19 @@ Reaplique o playbook: as tasks DNS não devem mudar nem parar o container.
 
 Versão exata em `adguard_image` (projeto `0.x`, e ele migra o
 `AdGuardHome.yaml` ao subir): o `pi-atualizar.yml` não muda essa imagem.
-Para subir, leia as notas da versão, troque a variável e reaplique o
-`adguard.yml`. O DNS da casa cai por alguns segundos enquanto o container
-é recriado.
+Para subir, leia as notas da versão e troque a variável num PR. Depois do
+merge, confira que o monitor *Backup AdGuard* está verde (o archive é a
+volta se a migração do yaml der errado) e reaplique só no Pi:
+
+```bash
+ansible-playbook playbooks/adguard.yml --ask-vault-pass --limit rpi
+```
+
+Sem o `--limit rpi`, o playbook roda também no pi-lab. O DNS da casa cai por
+alguns segundos enquanto o container é recriado. Confira:
+`ssh ubuntu@nextlevelcode docker inspect -f '{{.Config.Image}}' adguardhome`
+mostra a tag nova, e `dig +short @<lan_ip> doubleclick.net` devolve
+`0.0.0.0`.
 
 ### Roteador novo ou faixa da LAN nova
 

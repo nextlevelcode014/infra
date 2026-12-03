@@ -197,6 +197,7 @@ restore. Restore: `docs/vaultwarden-restore.md`.
   `defaults` do role), porque o Vaultwarden migra o banco ao subir e a
   migração não volta atrás. Para subir: ler as notas da versão, conferir que
   o monitor *Backup Vaultwarden* está verde, trocar a variável e reaplicar o
-  `vaultwarden.yml` (no Pi, o `pi-recuperacao.yml`). Reaplicar sem trocar a
+  `vaultwarden.yml`; depois, o standby do Pi (`docs/pi-recuperacao.md`,
+  "Atualizar o standby"). Reaplicar sem trocar a
   variável não muda a versão.
 - **Proxmox fora:** o Pi assume, `docs/pi-recuperacao.md`.

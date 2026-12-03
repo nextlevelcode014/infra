@@ -53,6 +53,29 @@ durante uma contingência, e sem o filtro o mais recente podia ser um deles.
 
    Tem que responder com certificado válido (sem `-k`).
 
+## Atualizar o standby
+
+O standby usa as mesmas variáveis de imagem do Forgejo e do Vaultwarden dos
+LXCs (`forgejo_image`, `forgejo_db_image`, `vaultwarden_image`). Depois de
+subir a versão nos LXCs, atualize o Pi na mesma janela: um restore no Pi
+abre o dump com o compose e as imagens que estão lá (`pull: never`), e um
+Forgejo ou Vaultwarden mais antigo que o do dump pode não abrir o banco
+migrado (ADR 0004).
+
+```bash
+ansible-playbook playbooks/pi-recuperacao.yml --ask-vault-pass --limit rpi --check --diff
+ansible-playbook playbooks/pi-recuperacao.yml --ask-vault-pass --limit rpi
+```
+
+Confira que o Pi baixou as versões novas e que os containers continuam
+parados:
+
+```bash
+ssh ubuntu@nextlevelcode 'docker images --format "{{.Repository}}:{{.Tag}}" | grep -E "forgejo|postgres|vaultwarden"; docker ps --filter name=forgejo --filter name=vaultwarden -q | wc -l'
+```
+
+A lista deve ter as tags dos defaults dos roles, e a contagem deve ser `0`.
+
 ## Assumir: o Pi no lugar do Proxmox
 
 Com o Proxmox fora, não caem só o Forgejo e o Vaultwarden: o curinga `*.lab`
