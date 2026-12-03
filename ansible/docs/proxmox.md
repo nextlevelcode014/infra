@@ -262,9 +262,23 @@ Feito uma vez, na ordem, depois do merge da #19. Na pasta `ansible/`.
 4. **LXCs:**
 
    ```bash
-   ansible-playbook playbooks/lxc.yml --ask-vault-pass --limit 'proxmox,lxc:!pi_hosts' --check --diff
-   ansible-playbook playbooks/lxc.yml --ask-vault-pass --limit 'proxmox,lxc:!pi_hosts'
+   ansible 'proxmox,lxc,!pi_hosts' --list-hosts
+   ansible-playbook playbooks/lxc.yml --ask-vault-pass --limit 'proxmox,lxc,!pi_hosts'
    ```
+
+   O `--list-hosts` deve listar o `pve` e os quatro LXCs. O padrão leva só
+   vírgulas: com vírgula, o Ansible não separa mais por `:`, e
+   `lxc:!pi_hosts` vira um nome de grupo que não existe (aviso `Could not
+   match supplied host pattern`, e só o `pve` roda).
+
+   Aqui não há `--check`: o `artis3n.tailscale.machine` 1.2.1 falha nele em
+   `Install | Parse status JSON`, porque o `tailscale status --json` é
+   pulado no check e o parse recebe texto vazio. O play para antes dos roles
+   novos. Nos LXCs já configurados, a aplicação acrescenta o
+   `unattended-upgrades`, o `20auto-upgrades` e o `reboot-watch` (script,
+   service e timer). Com o `state: latest` do role, ela também atualiza o
+   pacote `tailscale` quando há versão nova, e o tailscaled daquele LXC
+   reinicia: o `*.lab` do Caddy cai por alguns segundos.
 
    Confira que os monitores *Atualizações LXC ...* ficam verdes
    (`sudo systemctl start reboot-watch.service` dentro de cada um, para não
