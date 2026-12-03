@@ -2,7 +2,7 @@
 # Anubis: proxy reverso que pede uma prova de trabalho ao navegador antes de
 # liberar o serviço, contra scrapers e bots de IA. Fica entre o proxy público
 # (Caddy, Funnel) e o serviço. Ver docs/anubis.md.
-anubis_image: ghcr.io/techarohq/anubis:v1.27.0
+anubis_image: ghcr.io/techarohq/anubis:v1.28.2
 anubis_dir: /opt/anubis
 
 # Zeros iniciais exigidos no hash. 4 leva ~1 s num celular; cada +1

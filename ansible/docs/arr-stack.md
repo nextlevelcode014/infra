@@ -104,11 +104,49 @@ Restore: `docs/arr-stack-restore.md`.
   recria sozinho (`docs/gluetun.md`, "Operação").
 - **Atualizar:** `pi-atualizar.yml` (`docs/pi.md`, "Atualizar"), com o
   monitor *Backup Stack Arr* verde antes. As imagens ficam no `defaults` do
-  role: o Jellyfin tem versão exata (`arr_jellyfin_image`; sobe trocando a
-  variável, depois de ler as notas, porque migra o banco sem volta); Seerr e
-  Dozzle, a major; o resto, `latest` (ADRs 0010 e 0012). Se um *arr quebrar
-  depois de atualizar: a imagem volta pelo digest do log, e o banco pelo
-  archive `arr-*` (`docs/arr-stack-restore.md`).
+  role: Seerr e Dozzle na major; o resto em `latest` (ADRs 0010 e 0012). Se
+  um *arr quebrar depois do `pi-atualizar.yml`: a imagem volta pelo digest
+  do log dele, e o banco pelo archive `arr-*` (`docs/arr-stack-restore.md`).
+  O Jellyfin tem versão exata e fluxo próprio, abaixo.
+
+### Atualizar o Jellyfin
+
+Versão exata (`arr_jellyfin_image`): o Jellyfin migra o banco sem volta, e o
+`pi-atualizar.yml` não renderiza o compose. Depois de ler as notas e do
+merge do PR que troca a variável:
+
+1. **Backup na hora.** O borgmatic para a stack durante a cópia:
+
+   ```bash
+   ssh -t ubuntu@nextlevelcode.<tailnet>.ts.net sudo borgmatic -c /etc/borgmatic/arr.yaml --verbosity 1 --stats
+   ssh -t ubuntu@nextlevelcode.<tailnet>.ts.net sudo borgmatic -c /etc/borgmatic/arr.yaml repo-list
+   ```
+
+   Anote o archive `arr-*` que acabou de sair.
+2. **Aplicar:**
+
+   ```bash
+   ansible-playbook playbooks/arr-stack.yml --ask-vault-pass --limit rpi
+   ```
+
+3. **Conferir:**
+
+   ```bash
+   ssh ubuntu@nextlevelcode.<tailnet>.ts.net 'docker inspect -f "{{.Config.Image}} {{.State.Status}}" jellyfin; docker logs --since 10m jellyfin 2>&1 | grep -ciE "fatal|unhandled exception"'
+   ```
+
+   A tag nova, `running` e `0` no fim. Depois, abra o Jellyfin e toque um
+   item da biblioteca.
+
+**Voltar.** O restore sobe a stack com o compose que está no Pi, então a
+imagem volta antes do banco:
+
+1. Reverta o `arr_jellyfin_image` num PR e, depois do merge, rode o
+   `arr-stack.yml` como no passo 2. A versão antiga pode não subir com o
+   banco já migrado: é esperado.
+2. Restaure o archive anotado no passo 1 (`docs/arr-stack-restore.md`). Ele
+   repõe também os *arr no estado daquele momento.
+3. Confira como em `docs/arr-stack-restore.md`, "Conferir".
 
 ## Limitações
 

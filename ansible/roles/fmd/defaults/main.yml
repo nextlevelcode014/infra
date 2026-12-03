@@ -1,6 +1,6 @@
 ---
 fmd_dir: /opt/fmd
-fmd_image: registry.gitlab.com/fmd-foss/fmd-server:0.16.0
+fmd_image: registry.gitlab.com/fmd-foss/fmd-server:0.17.1
 
 # Banco (SQLite em WAL) e estado do sidecar no LUKS.
 fmd_data_dir: "{{ appdata_dir }}/fmd"

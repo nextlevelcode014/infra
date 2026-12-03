@@ -128,8 +128,32 @@ partida, e o role reinicia quem teve o arquivo alterado.
 
 Versão exata em `anubis_image` (`roles/anubis/defaults/main.yml`), a mesma
 para a VPS e o FMD: o `vps-atualizar.yml` não muda essa imagem. Para subir,
-ler as notas da versão, trocar a variável e reaplicar o `anubis.yml` e o
-`fmd.yml`.
+ler as notas da versão, trocar a variável num PR e, depois do merge,
+reaplicar nos dois lugares, um de cada vez:
+
+```bash
+ansible-playbook playbooks/anubis.yml --ask-vault-pass --limit vps
+```
+
+O do FMD sai do mesmo compose que o FMD, e o `fmd.yml` aplica também o
+`fmd_image`: siga `docs/fmd.md`, "Atualizar o FMD", com o backup antes.
+
+No nível de log padrão o Anubis não registra a decisão de cada requisição,
+então a conferência é pelos clientes. As importações de negação da política
+vêm antes das nossas liberações (a primeira regra que casa decide): uma
+regra nova de negação numa versão do Anubis vale também para os caminhos
+liberados ao runner e ao Git. Depois de aplicar na VPS:
+
+```bash
+curl -fsS https://forge.nextlevelcode.pro/api/healthz >/dev/null && echo healthz ok
+GIT_TERMINAL_PROMPT=0 git -c credential.helper= ls-remote https://forge.nextlevelcode.pro/nextlevelcode/infra.git refs/heads/main
+curl -sS -o /dev/null -w '%{http_code}\n' https://forge.nextlevelcode.pro/v2/
+```
+
+O `healthz` passa, o Git imprime a ref e o registry responde `401` (o do
+registry, não o desafio). Depois, rode de novo um job de CI de um PR: ele
+cobre o RPC do runner e o pull da imagem do job. No FMD, a conferência é a
+sincronização do app no celular.
 
 ### Logs e rollback
 

@@ -147,11 +147,52 @@ Monitor *Backup FMD*. Restore: `docs/fmd-restore.md`.
   Todas falhando: recrie a stack (acima), para o sidecar se registrar de
   novo. Só uma falhando com a config igual: é do lado do Tailscale; espere e,
   se persistir, chamado no suporte com os IPs e o horário.
-- **Atualizar:** o FMD tem versão exata (`fmd_image`, projeto `0.x`): sobe
-  trocando a variável, depois de ler as notas da versão. O Anubis usa a do
-  role `anubis` (`docs/anubis.md`, "Atualizar"). O sidecar usa
-  `tailscale_image` (em `group_vars/all`, a mesma do exit node), em `latest`
-  (ADR 0010), e anda com o `pi-atualizar.yml`.
+- **Atualizar:** o FMD e o Anubis do Funnel, em "Atualizar o FMD", abaixo.
+  O sidecar usa `tailscale_image` (em `group_vars/all`, a mesma do exit
+  node), em `latest` (ADR 0010), e anda com o `pi-atualizar.yml`.
+
+### Atualizar o FMD
+
+O FMD tem versão exata (`fmd_image`, projeto `0.x`) e migra o banco ao subir.
+O Anubis do Funnel sai do mesmo compose (`anubis_image`, `docs/anubis.md`):
+o `fmd.yml` aplica os dois de uma vez. Depois de ler as notas e do merge do
+PR que troca a variável:
+
+1. **Backup na hora.** O monitor verde só garante o último dia, e o que o
+   celular gravou depois dele se perderia numa volta:
+
+   ```bash
+   ssh -t ubuntu@nextlevelcode.<tailnet>.ts.net sudo borgmatic -c /etc/borgmatic/fmd.yaml --verbosity 1 --stats
+   ssh -t ubuntu@nextlevelcode.<tailnet>.ts.net sudo borgmatic -c /etc/borgmatic/fmd.yaml repo-list
+   ```
+
+   Anote o archive `fmd-*` que acabou de sair.
+2. **Aplicar:**
+
+   ```bash
+   ansible-playbook playbooks/fmd.yml --ask-vault-pass --limit rpi
+   ```
+
+3. **Conferir.** O container roda com o sistema de arquivos só de leitura,
+   e um driver de banco novo que escreva fora do diretório do banco aparece
+   como `read-only` no log:
+
+   ```bash
+   ssh ubuntu@nextlevelcode.<tailnet>.ts.net 'docker ps --filter name=fmd --format "{{.Names}} {{.Image}} {{.Status}}"; docker logs --since 10m fmd 2>&1 | grep -ci read-only'
+   ```
+
+   Os três `Up` com as imagens novas e `0` no fim. Depois, o monitor *FMD
+   (Funnel)* verde e uma sincronização do app no celular.
+
+**Voltar.** A ordem importa: o restore sobe a stack com o compose que está
+no Pi, então a imagem volta antes do banco.
+
+1. Reverta o `fmd_image` num PR e, depois do merge, rode o `fmd.yml` como no
+   passo 2. A versão antiga pode não subir com o banco já migrado: é
+   esperado.
+2. Restaure o archive anotado no passo 1 (`docs/fmd-restore.md`). Agora ele
+   sobe com a imagem antiga.
+3. Confira como em `docs/fmd-restore.md`, "Conferir".
 
 ## Limitações
 

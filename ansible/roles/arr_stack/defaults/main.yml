@@ -4,7 +4,7 @@ app_domain: "{{ caddy_domain }}"
 
 # Imagens. Só o Jellyfin tem versão exata: ele migra o banco (usuários,
 # histórico) sem volta, ADR 0005. Subir: notas da versão, trocar e reaplicar.
-arr_jellyfin_image: jellyfin/jellyfin:12.2
+arr_jellyfin_image: jellyfin/jellyfin:12.4
 # Major publicada (ADR 0005).
 arr_seerr_image: ghcr.io/seerr-team/seerr:v3
 arr_dozzle_image: amir20/dozzle:v11
