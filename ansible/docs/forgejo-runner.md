@@ -47,13 +47,17 @@ Com autorização de aplicação e a revisão mergeada:
 5. Da pasta `ansible/`, prepare o Docker, o filtro local e o serviço:
 
    ```bash
-   ansible-playbook playbooks/forgejo-runner.yml --ask-vault-pass --limit forgejo-runner
+   ansible-playbook playbooks/forgejo-runner.yml --ask-vault-pass --limit forgejo-runner \
+     -e forgejo_runner_ativar=false -e forgejo_runner_lab_ativar=false
    ssh -J root@<proxmox_host> ubuntu@10.70.0.2 'systemctl is-active docker forgejo-runner-firewall; systemctl is-active forgejo-runner'
    ```
 
    Docker e firewall devem estar ativos. O runner deve aparecer
-   `inactive`. Uma reaplicação sem `forgejo_runner_ativar=true`
-   mantém o runner parado e desabilitado.
+   `inactive`. Os dois `-e` são obrigatórios aqui: o
+   `group_vars/forgejo_runners` declara os registros ativados (ADR 0034).
+   Sem o primeiro, o runner subiria e aceitaria job antes de "Conferir rede
+   e HTTPS". Sem o segundo, o preparo exigiria o token do lab no vault mesmo
+   com o serviço parado. Vale também para a reconstrução da VM.
 
 ## Conferir rede e HTTPS
 
@@ -157,12 +161,15 @@ que faz o cliente voltar ao GET com autenticação Basic.
    pasta `ansible/` para guardar o token em `vault_forgejo_runner_token`.
    O passo na interface usa o escopo do repositório e entrega o segredo
    diretamente ao responsável.
-3. Nessa pasta, ative com os valores públicos do registro e da imagem:
+3. Declare os valores públicos do registro e da imagem em
+   `inventory/group_vars/forgejo_runners/vars.yml`, num PR (ADR 0034):
+   `forgejo_runner_ativar: true`, `forgejo_runner_uuid` e
+   `forgejo_runner_imagem` (`imagem@sha256:digest`). Depois do merge e de
+   "Conferir rede e HTTPS", nessa pasta, ative. É a primeira aplicação sem
+   o `-e forgejo_runner_ativar=false`:
 
    ```bash
-   ansible-playbook playbooks/forgejo-runner.yml --ask-vault-pass --limit forgejo-runner \
-     -e forgejo_runner_ativar=true -e forgejo_runner_uuid=<uuid-do-registro> \
-     -e forgejo_runner_imagem=<imagem@sha256:digest>
+   ansible-playbook playbooks/forgejo-runner.yml --ask-vault-pass --limit forgejo-runner
    ```
 
    Confira que o registro específico ficou online e anunciou a label
@@ -178,25 +185,25 @@ Com autorização para a aplicação e o registro:
    Confira a leitura Git dos dois repositórios pelos comandos acima.
 2. No repositório `nextlevelcode/lab`, abra **Settings → Actions →
    Runners → Create new runner**. Na pasta `ansible/`, rode
-   `ansible-vault edit inventory/group_vars/all/vault.yml` e guarde o UUID
-   e o token em `vault_forgejo_runner_lab_uuid` e
-   `vault_forgejo_runner_lab_token`. A interface entrega a credencial do
-   registro de repositório diretamente ao responsável.
-3. Com o runner ocioso, rode da pasta `ansible/`:
+   `ansible-vault edit inventory/group_vars/all/vault.yml` e guarde o token
+   em `vault_forgejo_runner_lab_token`. A interface entrega a credencial do
+   registro de repositório diretamente ao responsável. O UUID é público:
+   declare `forgejo_runner_lab_uuid` e `forgejo_runner_lab_ativar: true` em
+   `inventory/group_vars/forgejo_runners/vars.yml`, num PR (ADR 0034).
+3. Depois do merge, com o runner ocioso, rode da pasta `ansible/`:
 
    ```bash
-   ansible-playbook playbooks/forgejo-runner.yml --ask-vault-pass --limit forgejo-runner \
-     -e forgejo_runner_ativar=true -e forgejo_runner_uuid=<uuid-do-infra> \
-     -e forgejo_runner_imagem=<imagem@sha256:digest>
+   ansible-playbook playbooks/forgejo-runner.yml --ask-vault-pass --limit forgejo-runner
    ```
 
    A mudança reinicia o controlador. Confira em **Settings → Actions →
    Runners** de cada repositório que o registro correspondente aparece
    online com a label `infra-ci`. Execute um PR de cada repo e confira no
    Forgejo o registro que recebeu o job. Use o mesmo comando com
-   `-e forgejo_runner_lab_ativar=false` para retirar a conexão do lab e
-   manter a do infra. Para tornar a retirada persistente, esvazie as duas
-   variáveis no vault e revogue o registro no painel do lab.
+   `-e forgejo_runner_lab_ativar=false` para retirar a conexão do lab uma
+   vez e manter a do infra. Para tornar a retirada persistente, ponha
+   `forgejo_runner_lab_ativar: false` num PR, esvazie o
+   `vault_forgejo_runner_lab_token` e revogue o registro no painel do lab.
 
 ## Piloto, atualização e recuperação
 
@@ -214,16 +221,23 @@ Inventarie resíduos com `sudo docker ps -a; sudo docker network ls;
 sudo docker volume ls`. Remova só os resíduos identificados com
 `sudo docker rm <container>`, `sudo docker network rm <rede>` ou
 `sudo docker volume rm <volume>`. Para atualizar o runner, revise a
-versão e o SHA256 no role e o digest da imagem, reaplique com a ativação e
-rode novamente o piloto. Os pacotes do SO, o Docker incluído, são do
+versão e o SHA256 no role e o digest em `forgejo_runner_imagem`
+(`group_vars/forgejo_runners`) num PR, reaplique depois do merge e rode
+novamente o piloto. Os pacotes do SO, o Docker incluído, são do
 `proxmox-atualizar.yml` (`docs/proxmox.md`, "Atualizar"): ele espera o job,
 para o runner, confere o isolamento e religa. Para rotacionar, pare o serviço, revogue o registro
 no mesmo painel e repita o registro e a ativação.
 
-Se o isolamento falhar, pare o serviço, desligue a VM e revogue o
-registro. Confirme o estado com `qm status 300` no Proxmox e pelo painel
-do Forgejo. A reconstrução repete a preparação da rede, o provisionamento
-e o registro novo. Se precisar remover a exceção do Anubis, reverta as
+Se o isolamento falhar, pare o serviço, desligue a VM e revogue **os dois**
+registros, o do `infra` e o do `lab`: os dois tokens estavam na VM
+(`/etc/forgejo-runner/token` e `token-lab`). Confirme o estado com
+`qm status 300` no Proxmox e pelo painel de cada repositório. A
+reconstrução repete a preparação da rede e o provisionamento, com os dois
+`-e` de "Preparar e criar", passo 5. Depois vêm os registros novos: tokens
+novos no vault e, num PR só, os dois UUIDs novos no
+`group_vars/forgejo_runners`. Se o lab não for registrado de novo agora, o
+mesmo PR põe `forgejo_runner_lab_ativar: false`; sem isso, a primeira
+aplicação sem `-e` tenta conectar o lab com o token revogado. Se precisar remover a exceção do Anubis, reverta as
 regras específicas do CI e reaplique o playbook da VPS. Confira o desafio
 e o acesso normal ao Forgejo depois da reaplicação.
 
@@ -235,8 +249,9 @@ disco antes da cópia. O pacote vem do role (`forgejo-runner.yml`); o canal
 VM desliga e liga de novo. Um reboot de dentro do guest não basta. Feito uma
 vez, nesta ordem:
 
-1. Reaplique o `forgejo-runner.yml` com a ativação (seção "Publicar a imagem
-   e registrar"). Confira na VM:
+1. Reaplique o `forgejo-runner.yml`
+   (`ansible-playbook playbooks/forgejo-runner.yml --ask-vault-pass --limit forgejo-runner`).
+   Confira na VM:
    `ssh -J root@<proxmox_host> ubuntu@10.70.0.2 dpkg -s qemu-guest-agent | grep Status`
    mostra `install ok installed`.
 2. Na pasta `terraform/`, aplique só a VM:

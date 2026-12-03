@@ -11,9 +11,9 @@
       - not (forgejo_runner_ativar | bool) or (forgejo_runner_uuid | default('') is match('^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$'))
       - not (forgejo_runner_ativar | bool) or (forgejo_runner_imagem is match('^[^ @]+@sha256:[0-9a-f]{64}$'))
       - not (forgejo_runner_ativar | bool) or (vault_forgejo_runner_token | default('') | length > 0)
-      - not (forgejo_runner_lab_ativar | bool) or (vault_forgejo_runner_lab_uuid | default('') is match('^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$'))
+      - not (forgejo_runner_lab_ativar | bool) or (forgejo_runner_lab_uuid is match('^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$'))
       - not (forgejo_runner_lab_ativar | bool) or (vault_forgejo_runner_lab_token | default('') | length > 0)
-      - not (forgejo_runner_lab_ativar | bool) or vault_forgejo_runner_lab_uuid | lower != forgejo_runner_uuid | default('') | lower
+      - not (forgejo_runner_lab_ativar | bool) or forgejo_runner_lab_uuid | lower != forgejo_runner_uuid | lower
       - not (forgejo_runner_lab_ativar | bool) or vault_forgejo_runner_lab_token != vault_forgejo_runner_token | default('')
   no_log: true
 

@@ -283,11 +283,46 @@ Feito uma vez, na ordem, depois do merge da #19. Na pasta `ansible/`.
    Confira que os monitores *Atualizações LXC ...* ficam verdes
    (`sudo systemctl start reboot-watch.service` dentro de cada um, para não
    esperar a hora cheia).
-5. **VM do runner:** reaplique o `forgejo-runner.yml` com os mesmos `-e` da
-   ativação (`docs/forgejo-runner.md`, "Publicar a imagem e registrar"). O
-   UUID e a imagem estão no `/etc/forgejo-runner/runner.yml` da VM. Sem eles
-   o playbook **para** o runner. Depois, o agent: `docs/forgejo-runner.md`,
-   "QEMU guest agent".
+5. **VM do runner:** reaplique o `forgejo-runner.yml`. O registro e a
+   imagem vêm do `group_vars/forgejo_runners` (ADR 0034), então não há `-e`:
+
+   ```bash
+   ansible-playbook playbooks/forgejo-runner.yml --ask-vault-pass --limit forgejo-runner --check --diff
+   ansible-playbook playbooks/forgejo-runner.yml --ask-vault-pass --limit forgejo-runner
+   ```
+
+   O `--check` deve mostrar o `qemu-guest-agent` e o que faltar da
+   segurança automática (a imagem cloud do Ubuntu pode já trazer o
+   `unattended-upgrades`), e nenhuma mudança no `runner.yml`, a não ser que a
+   label tenha a tag da imagem (`infra-ci:<tag>@sha256:...`), que sai: nesse
+   caso o runner reinicia, então aplique com ele ocioso. Se o diff mostrar
+   `uuid` (do `infra` ou do `lab`) ou digest diferentes, **pare**: o
+   `group_vars` não bate com o registro em uso e reiniciaria o runner com o
+   par errado (ou trocaria a imagem do CI sem o PR de troca). Corrija o
+   `group_vars` antes.
+
+   Se o `--check` parar logo na primeira task (`Conferir o alvo e os
+   parâmetros de ativação`, com a saída escondida pelo `no_log`), confira
+   primeiro os dois tokens no vault: `vault_forgejo_runner_token` e
+   `vault_forgejo_runner_lab_token`, preenchidos e diferentes. Se o lab não
+   estava conectado, o errado é o `group_vars`: ponha
+   `forgejo_runner_lab_ativar: false` num PR.
+
+   Depois, apague do vault a variável que saiu (o UUID do lab passou para o
+   `group_vars`, ADR 0034). Passo manual porque o vault é editado à mão:
+
+   ```bash
+   ansible-vault edit inventory/group_vars/all/vault.yml
+   ```
+
+   Tire a linha `vault_forgejo_runner_lab_uuid`. Confira:
+
+   ```bash
+   ansible-vault view inventory/group_vars/all/vault.yml | grep -c vault_forgejo_runner_lab_uuid
+   ```
+
+   Deve imprimir `0`. Depois, o agent: `docs/forgejo-runner.md`, "QEMU
+   guest agent".
 6. **A primeira atualização**, como na rotina abaixo. Forgejo e Vaultwarden
    trazem dois meses de pacotes.
 

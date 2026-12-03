@@ -151,10 +151,9 @@ vault_uptime_kuma_smtp_username: "monitor@nextlevelcode.pro"
 vault_uptime_kuma_smtp_password: "CHANGE-ME"
 vault_uptime_kuma_smtp_to: "voce@exemplo.com"
 
-# Registro exclusivo do Forgejo Runner no infra, usado ao ativar o serviço.
+# Tokens dos registros do Forgejo Runner (infra e lab). Os UUIDs e a
+# ativação ficam em group_vars/forgejo_runners (ADR 0034).
 vault_forgejo_runner_token: "SUBSTITUA"
-# Preencha os dois valores para conectar o registro exclusivo do lab.
-vault_forgejo_runner_lab_uuid: ""
 vault_forgejo_runner_lab_token: ""
 
 # Docker Mailserver. Use openssl passwd -6 para cada senha, sem passar a

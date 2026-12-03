@@ -8,3 +8,20 @@ ansible_ssh_common_args: "-J root@{{ proxmox_host }} -o StrictHostKeyChecking=ye
 # Ganchos do proxmox-atualizar.yml: para o runner antes do apt e confere o
 # isolamento antes de religá-lo (roles/forgejo_runner/tasks/atualizar-*.yml).
 atualizar_maquina_ganchos: forgejo_runner
+
+# Estado dos registros do infra e do lab, declarado aqui para que reaplicar
+# o forgejo-runner.yml não pare o runner por falta de -e (ADR 0034). UUIDs e
+# digest são públicos; só os tokens ficam no vault (vault_forgejo_runner_token
+# e vault_forgejo_runner_lab_token). O proxmox-atualizar.yml não lê estas
+# variáveis: religa pelo enabled da VM.
+#
+# Ligar, desligar ou trocar a imagem é um PR. Um -e pontual também desliga:
+# -e forgejo_runner_ativar=false (o serviço inteiro, obrigatório na VM nova
+# antes de conferir a rede: docs/forgejo-runner.md, "Preparar e criar") ou
+# -e forgejo_runner_lab_ativar=false (só a conexão do lab).
+forgejo_runner_ativar: true
+forgejo_runner_uuid: 33d1d6cb-13fc-407f-9a32-2d3224ef494a
+forgejo_runner_imagem: forge.nextlevelcode.pro/nextlevelcode/infra-ci@sha256:c55613be591c98bb9f144229857fe6a74581c35d105a9bd5e32152fb9948709f
+
+forgejo_runner_lab_ativar: true
+forgejo_runner_lab_uuid: 1c4cf3ff-5dcd-4436-a984-9964e4180a88
