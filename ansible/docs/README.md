@@ -13,7 +13,7 @@ modelo.
 | `pi.md` | base do Raspberry Pi: instalação, LUKS, boot, atualização, `pi-lab`, serviço novo |
 | `pi-reconstrucao.md` | Pi do zero, com os dados do Borg |
 | `pi-recuperacao.md` | Pi no lugar do Proxmox (contingência) e a volta |
-| `proxmox.md` | host do Proxmox (notebook): bateria e a rede dos LXCs |
+| `proxmox.md` | host do Proxmox (notebook): bateria, a rede dos LXCs e a atualização do host, dos LXCs e da VM do runner |
 | `lxc-dns.md` | DNS por TLS dos LXCs, MagicDNS, Docker, aplicação e rollback |
 | `vps.md` | base da VPS, atualização e VPS nova |
 | `caddy.md` | os três Caddys (Proxmox, VPS, Pi) e a troca do token da Cloudflare |

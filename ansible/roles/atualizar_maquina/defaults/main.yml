@@ -1,0 +1,14 @@
+---
+# Atualização sob demanda de uma máquina Debian/Ubuntu, no molde do
+# pi-atualizar.yml (ADR 0003, 0033): apt dist-upgrade; se tiver Docker,
+# registro de versões, pull + up -d das stacks e prune; aviso de reboot, sem
+# reiniciar. Usado pelo playbooks/proxmox-atualizar.yml.
+
+# Role com os ganchos da máquina, declarado no group_vars do grupo. Vazio,
+# ela segue só o fluxo comum. Com um nome, o role precisa ter
+# tasks/atualizar-antes.yml (antes do apt) e tasks/atualizar-depois.yml
+# (depois do prune), chamados por include_role com tasks_from.
+atualizar_maquina_ganchos: ""
+
+# Onde procurar as stacks: todo <dir>/*/compose.yml.
+atualizar_maquina_stacks_dir: /opt

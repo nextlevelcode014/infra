@@ -1,0 +1,10 @@
+---
+# A VM do runner mora na bridge só dela (ADR 0027): o SSH salta pelo
+# Proxmox, com a chave do host conferida. Valem para todo playbook que mira
+# o grupo (forgejo-runner.yml, proxmox-atualizar.yml).
+ansible_ssh_host_key_checking: true
+ansible_ssh_common_args: "-J root@{{ proxmox_host }} -o StrictHostKeyChecking=yes"
+
+# Ganchos do proxmox-atualizar.yml: para o runner antes do apt e confere o
+# isolamento antes de religá-lo (roles/forgejo_runner/tasks/atualizar-*.yml).
+atualizar_maquina_ganchos: forgejo_runner

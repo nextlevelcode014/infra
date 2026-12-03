@@ -1,0 +1,37 @@
+---
+# Atualização automática só de segurança, sem reboot: o reboot e o resto dos
+# pacotes ficam com o playbook de atualização do host (pi-atualizar.yml,
+# vps-atualizar.yml, proxmox-atualizar.yml), rodado de olho.
+- name: Instalar o unattended-upgrades
+  ansible.builtin.apt:
+    name: unattended-upgrades
+    state: present
+
+- name: Ligar a atualização automática
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      // Gerido pelo Ansible (roles/atualizacao_seguranca) — não editar à mão.
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+
+# O padrão do Ubuntu já é só a origem -security. O do Debian inclui o
+# point release (label=Debian), que no host do Proxmox puxaria dependência
+# nova sem ninguém olhando. O #clear apaga a lista do 50unattended-upgrades
+# do pacote antes de declarar a nossa; o 52 é lido depois do 50.
+- name: Restringir o Debian à origem de segurança
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/52nextlevelcode-unattended
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      // Gerido pelo Ansible (roles/atualizacao_seguranca) — não editar à mão.
+      #clear Unattended-Upgrade::Origins-Pattern;
+      Unattended-Upgrade::Origins-Pattern {
+              "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+      };
+  when: ansible_facts.distribution == 'Debian'

@@ -1,0 +1,39 @@
+---
+# Gancho do proxmox-atualizar.yml (role atualizar_maquina): o apt reinicia o
+# dockerd e mataria o job que estiver rodando. Espera o job acabar e para o
+# runner; o atualizar-depois.yml religa se ele está ativado. A decisão é pelo
+# enabled (o forgejo_runner_ativar aplicado), não pelo active: depois de uma
+# rodada que parou o runner e falhou, a próxima ainda o religa.
+- name: Ver se o runner está ativado
+  ansible.builtin.command:
+    argv: [systemctl, is-enabled, forgejo-runner.service]
+  register: forgejo_runner_atualizar_estado
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Guardar o estado do runner
+  ansible.builtin.set_fact:
+    forgejo_runner_ativado: "{{ forgejo_runner_atualizar_estado.stdout == 'enabled' }}"
+
+# A VM só roda containers de job (capacity: 1), então nenhum container no ar
+# é nenhum job no ar. Espera um pouco mais que o timeout do job (15 min). Um
+# job que pegar a brecha entre a conferência e o stop ainda tem o
+# shutdown_timeout do runner (30 s) antes de ser cancelado.
+- name: Esperar o job em andamento terminar
+  ansible.builtin.command:
+    argv: [docker, ps, --quiet]
+  register: forgejo_runner_atualizar_jobs
+  until: forgejo_runner_atualizar_jobs.stdout | length == 0
+  retries: 34
+  delay: 30
+  changed_when: false
+  when:
+    - forgejo_runner_ativado | bool
+    - not ansible_check_mode
+
+- name: Parar o runner
+  ansible.builtin.systemd_service:
+    name: forgejo-runner.service
+    state: stopped
+  when: forgejo_runner_ativado | bool

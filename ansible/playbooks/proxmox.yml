@@ -3,6 +3,8 @@
 # roda na máquina física.
 - name: Configurar o host do Proxmox
   hosts: proxmox
-  gather_facts: false
+  # Os fatos servem ao atualizacao_seguranca e ao reboot_watch (meta do
+  # proxmox_host): distribuição e virtualização.
+  gather_facts: true
   roles:
     - proxmox_host

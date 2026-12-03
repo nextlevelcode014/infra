@@ -1,8 +1,10 @@
 ---
 # Em LXC o kernel é o do Proxmox: o reboot-required de dentro do container
-# não diz nada útil. Pula o pi-lab e qualquer outro container.
+# não diz nada útil. Por padrão pula LXC (o pi-lab, que recebe o pi_host); o
+# lxc.yml liga reboot_watch_em_lxc para os LXCs de produção, onde o aviso
+# fica só com o apt (o script não olha reboot em LXC).
 - name: Aviso de reboot pendente
-  when: ansible_facts.virtualization_type != 'lxc'
+  when: ansible_facts.virtualization_type != 'lxc' or reboot_watch_em_lxc | bool
   block:
     - name: Instalar o script
       ansible.builtin.template:

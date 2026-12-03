@@ -4,8 +4,6 @@
   gather_facts: true
   vars_files:
     - ../vars/rede-runner.yml
-  vars:
-    ansible_ssh_host_key_checking: true
-    ansible_ssh_common_args: "-J root@{{ proxmox_host }} -o StrictHostKeyChecking=yes"
+  # O salto pelo Proxmox vem do group_vars/forgejo_runners.
   roles:
     - forgejo_runner

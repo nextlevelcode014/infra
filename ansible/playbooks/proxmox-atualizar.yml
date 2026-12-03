@@ -1,0 +1,28 @@
+---
+# Atualiza sob demanda o Proxmox e o que roda nele, no molde do
+# pi-atualizar.yml (ADR 0003, 0033): apt dist-upgrade; nas máquinas com
+# Docker, registro de versões, pull + up -d das stacks e prune; aviso de
+# reboot, sem reiniciar. Só troca imagem e pacote: config nova continua
+# sendo o playbook do serviço.
+#
+# A escolha é o --limit: sem ele, LXCs e VM primeiro e o host depois;
+# --limit lxc, --limit forgejo_runners, --limit proxmox ou um host só
+# (--limit forgejo). Ficam fora o pi-lab (é do pi-atualizar.yml) e o lab,
+# que não está no inventário.
+#
+# Os convidados vêm antes do host: se o host pedir reboot, ele já pega todos
+# atualizados. Ganchos de antes e depois por grupo, em
+# atualizar_maquina_ganchos (o runner para antes e confere a rede depois).
+# Passos e o que conferir: docs/proxmox.md, "Atualizar".
+
+- name: Atualizar os LXCs e as VMs
+  hosts: "lxc:forgejo_runners:!pi_hosts"
+  gather_facts: true
+  roles:
+    - atualizar_maquina
+
+- name: Atualizar o host do Proxmox
+  hosts: proxmox
+  gather_facts: true
+  roles:
+    - atualizar_maquina

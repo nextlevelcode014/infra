@@ -57,24 +57,7 @@
     validate: /usr/sbin/sshd -t -f %s
   notify: Reiniciar ssh
 
-# --- Atualizações de segurança ---------------------------------------------------
-# Só o que o unattended-upgrades instala por padrão (origem -security). Sem
-# reboot automático: o pi-atualizar.yml também só avisa.
-- name: Instalar o unattended-upgrades
-  ansible.builtin.apt:
-    name: unattended-upgrades
-    state: present
-
-- name: Ligar a atualização automática
-  ansible.builtin.copy:
-    dest: /etc/apt/apt.conf.d/20auto-upgrades
-    owner: root
-    group: root
-    mode: "0644"
-    content: |
-      // Gerido pelo Ansible (roles/vps_host) — não editar à mão.
-      APT::Periodic::Update-Package-Lists "1";
-      APT::Periodic::Unattended-Upgrade "1";
+# Atualizações de segurança: role atualizacao_seguranca (meta/main.yml).
 
 # --- fail2ban ----------------------------------------------------------------------
 # Com a 22 fechada no UFW ele não vê nada; fica como fallback se o UFW cair.

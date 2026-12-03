@@ -11,6 +11,19 @@ resource "proxmox_virtual_environment_vm" "forgejo_runner" {
   started = false
   on_boot = false
 
+  # Mudança que pede reboot (o agent) fica pendente no Proxmox e o provider
+  # avisa, em vez de reiniciar a VM no meio de um job. O desliga-e-liga é do
+  # operador (docs/forgejo-runner.md, "QEMU guest agent").
+  reboot_after_update = false
+
+  # O pacote qemu-guest-agent vem do role forgejo_runner, que roda antes deste
+  # apply: com o agent ligado e o serviço ausente, cada leitura da VM espera o
+  # timeout. Com ele, o qm guest exec funciona e o backup congela o disco.
+  agent {
+    enabled = true
+    timeout = "2m"
+  }
+
   cpu {
     cores = 2
     type  = "x86-64-v2-AES"

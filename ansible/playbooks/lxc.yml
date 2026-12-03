@@ -46,3 +46,10 @@
     - role: lxc_dns
       when: "'staging' not in group_names"
     - geerlingguy.docker
+    # Segurança automática e o aviso de apt quebrado no Uptime Kuma; o resto
+    # dos pacotes é o proxmox-atualizar.yml. O reboot_watch em LXC só olha o
+    # apt (o kernel é o do Proxmox).
+    - atualizacao_seguranca
+    - role: reboot_watch
+      vars:
+        reboot_watch_em_lxc: true

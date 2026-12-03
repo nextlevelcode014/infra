@@ -31,7 +31,7 @@ inventário — é assim mesmo. Para automatizar, existe a linha
 | `static.ini` | Proxmox (`pve`) | `proxmox` |
 | `pi.yml` | Raspberry Pi 5 (`nextlevelcode`, user `ubuntu`) e o grupo das máquinas que se passam por ele | `pi_hosts` → `rpi`, `pi_staging` |
 | `vps.yml` | VPS da Hetzner (`hetzner`, user `hetzner`, Tailscale SSH) | `vps` |
-| `terraform.yml` | plugin `cloud.terraform`, lendo o state do terraform | `lxc` |
+| `terraform.yml` | plugin `cloud.terraform`, lendo o state do terraform | `lxc`, `forgejo_runners` |
 
 Os containers **não** estão em arquivo nenhum: aparecem como recursos
 `ansible_host` dentro do state do Terraform, que mora no HCP Terraform
@@ -89,11 +89,13 @@ usadas depois.
 | `playbooks/pi-completo.yml` | `pi_hosts` | Pi inteiro na ordem certa; com `-e pi_restaurar_tudo=RESTAURAR_PI` traz os dados do Borg antes (`docs/pi-reconstrucao.md`) |
 | `playbooks/pi-atualizar.yml` | `pi_hosts` | atualização sob demanda: `apt dist-upgrade` + pull + `up -d` das stacks + dependentes do gluetun + prune; só imagem, sem config; registra as versões antes e depois; não reinicia, avisa se o SO pedir |
 | `playbooks/vps-atualizar.yml` | `vps` | o mesmo na VPS (Anubis, Uptime Kuma), sem gluetun nem LUKS (`docs/vps.md`, "Atualizar") |
+| `playbooks/proxmox-atualizar.yml` | `lxc` + `forgejo_runners` (sem `pi_hosts`), depois `proxmox` | o mesmo para tudo do Proxmox, com o role `atualizar_maquina`: a escolha é o `--limit`; ganchos por grupo (o runner espera o job e confere a rede) (`docs/proxmox.md`, "Atualizar"; ADR 0033) |
 | `playbooks/pi-lab-limpar.yml` | `pi_staging` | depois de um ensaio: derruba as stacks, apaga os dados restaurados e as credenciais do Borg do pi-lab |
 | `playbooks/*-restore.yml` | o grupo do serviço | restore Borg explícito (ver `docs/`) |
 
 A config base (em `lxc.yml`) é `common` → `artis3n.tailscale.machine` →
-`geerlingguy.docker`, aplicada ao grupo `lxc` menos `pi_hosts`. O `pi-lab` é
+`lxc_dns` → `geerlingguy.docker` → `atualizacao_seguranca` → `reboot_watch`
+(só o apt), aplicada ao grupo `lxc` menos `pi_hosts`. O `pi-lab` é
 LXC mas se passa pelo Pi: do `lxc.yml` recebe só as flags. Serviços específicos
 entram em playbook próprio, como Caddy, Forgejo e Vaultwarden já fazem.
 
@@ -143,7 +145,7 @@ linha.
 | `common` | timezone + NTP de máquina física |
 | `lxc_dns` | DNS público por TLS independente do Pi; stub do Docker e MagicDNS privado nos LXCs da tailnet |
 | `artis3n.tailscale.machine` | instala e sobe na tailnet, com `--ssh` |
-| `proxmox_host` | base do notebook do Proxmox: bateria em `Long_Life` (conservation mode); `vmbr1` dos LXCs com `ip_forward` e NAT, sem tocar a `vmbr0`; `lab-acl.timer`, que repõe a ACL do `lab@pve` nos VMIDs 900–999 (ADR 0017); `vmbr2` do lab, que só sai para a internet (ADR 0021) |
+| `proxmox_host` | base do notebook do Proxmox (com `atualizacao_seguranca` e `reboot_watch` no `meta`): bateria em `Long_Life` (conservation mode); `vmbr1` dos LXCs com `ip_forward` e NAT, sem tocar a `vmbr0`; `lab-acl.timer`, que repõe a ACL do `lab@pve` nos VMIDs 900–999 (ADR 0017); `vmbr2` do lab, que só sai para a internet (ADR 0021) |
 | `lxc_flags` | exceção: aplica flags do container (ver abaixo) |
 | `caddy` | binário custom (DNS-01) + Caddyfile + systemd drop-in; `caddy_caddyfile_template` escolhe o Caddyfile do host (Proxmox, VPS ou Pi); binário amd64 ou arm64 pela arquitetura |
 | `compose_stack` | ciclo do compose de todo role de serviço: diretório (`tasks_from: dir`), render do `compose.yml.j2` de quem chamou, `up` com `pull: missing` ou standby (`docs/padrao-de-role.md`, "Compose") |
@@ -163,9 +165,11 @@ linha.
 | `exit_node` | exit node `vpn-exit` saindo pela ProtonVPN, com config WireGuard própria |
 | `nextcloud` | mastercontainer do AIO (os outros containers são do próprio AIO), coturn e o serve do host |
 | `anubis` | Anubis da VPS, uma instância por serviço (`anubis_instances`); `tasks_from: policy` só renderiza a política, para um Anubis em outra stack (FMD) |
-| `vps_host` | base de toda VPS: UFW (só 80/443 + `tailscale0`), sshd sem senha nem root, unattended-upgrades, fail2ban de fallback |
+| `vps_host` | base de toda VPS: UFW (só 80/443 + `tailscale0`), sshd sem senha nem root, fail2ban de fallback; `common`, `atualizacao_seguranca` e `reboot_watch` no `meta` |
+| `atualizacao_seguranca` | `unattended-upgrades` só com a origem de segurança, sem reboot; no Debian troca a lista do pacote (`#clear`), que inclui o point release. VPS, host do Proxmox, LXCs e VM do runner |
+| `atualizar_maquina` | fluxo do `proxmox-atualizar.yml` para uma máquina: gancho de antes, `apt dist-upgrade`, stacks de `/opt/*/compose.yml` com registro de versões, gancho de depois, aviso de reboot (kernel novo no Debian). O gancho é um role em `atualizar_maquina_ganchos`, com `tasks/atualizar-antes.yml` e `tasks/atualizar-depois.yml` |
 | `registro_versoes` | nome, imagem, digest e versão de cada container antes (`tasks_from: antes`) e depois (`tasks_from: depois`) de uma atualização; log em `/var/log/atualizar` |
-| `reboot_watch` | timer de hora em hora que avisa um monitor push quando o reboot está pendente há 3+ dias, o `apt-daily-upgrade` falhou ou um repositório do apt não responde; dependência do `vps_host` e do `pi_host`, pula LXC |
+| `reboot_watch` | timer de hora em hora que avisa um monitor push quando o reboot está pendente há 3+ dias (no Debian, kernel novo em `/boot`), o `apt-daily-upgrade` falhou ou um repositório do apt não responde; dependência do `vps_host`, do `pi_host` e do `proxmox_host`; pula LXC, menos com `reboot_watch_em_lxc` (o `lxc.yml` liga, só com o apt) |
 | `mailserver` | Docker Mailserver na VPS, certificado DNS-01, acesso pela tailnet e backup Borg |
 | `uptime_kuma` | Uptime Kuma + AutoKuma + Docker na VPS, sem o usuário no grupo `docker`; monitores em `group_vars/vps/monitors.yml` |
 | `immich` | Immich do Pi, acesso só pelo Caddy; backup num repositório próprio (ADR 0016) |

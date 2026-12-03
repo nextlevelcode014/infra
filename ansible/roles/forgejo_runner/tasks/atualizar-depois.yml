@@ -1,0 +1,63 @@
+---
+# Gancho do proxmox-atualizar.yml: antes de voltar a aceitar job, confere o
+# isolamento da VM (ADR 0027; docs/forgejo-runner.md, "Conferir rede e
+# HTTPS"). Se algo falhar, o runner fica parado.
+- name: Ler os parâmetros da rede do runner
+  ansible.builtin.include_vars:
+    file: "{{ playbook_dir }}/../vars/rede-runner.yml"
+
+- name: Conferir a bridge e o filtro no Proxmox
+  ansible.builtin.shell: |
+    set -euo pipefail
+    ip -br link show {{ runner_rede_bridge }} | awk '$2 == "UP" {ok=1} END {exit !ok}'
+    nft list table inet forgejo_runner >/dev/null
+    ip -4 -br addr show {{ runner_rede_uplink }} | awk '{print $3}' | cut -d/ -f1
+  args:
+    executable: /bin/bash
+  register: forgejo_runner_atualizar_host
+  delegate_to: "{{ groups['proxmox'][0] }}"
+  changed_when: false
+  check_mode: false
+
+- name: Conferir o filtro local da VM
+  ansible.builtin.command:
+    argv: [systemctl, is-active, forgejo-runner-firewall.service]
+  changed_when: false
+  check_mode: false
+
+# Alvos que existem de verdade, para a falha dizer algo: o Proxmox pela
+# bridge do runner e pela LAN, os LXCs na vmbr1 e o DNS da tailnet.
+- name: Conferir que a VM não alcança a infra
+  ansible.builtin.shell: |
+    alcancados=""
+    for alvo in {{ forgejo_runner_atualizar_sondas | join(' ') }}; do
+      if timeout 5 bash -c "exec 3<>/dev/tcp/${alvo%:*}/${alvo##*:}" 2>/dev/null; then
+        alcancados="$alcancados $alvo"
+      fi
+    done
+    echo "$alcancados"
+  args:
+    executable: /bin/bash
+  vars:
+    forgejo_runner_atualizar_sondas: >-
+      {{ [runner_rede_gateway ~ ':22', runner_rede_gateway ~ ':8006',
+          forgejo_runner_atualizar_host.stdout_lines[-1] ~ ':8006',
+          '100.100.100.100:53']
+         + (groups['lxc'] | difference(groups['pi_hosts'] | default([]))
+            | map('extract', hostvars, 'ansible_host') | map('regex_replace', '$', ':22') | list) }}
+  register: forgejo_runner_atualizar_sondas_res
+  changed_when: false
+  check_mode: false
+  failed_when: forgejo_runner_atualizar_sondas_res.stdout | trim | length > 0
+
+- name: Conferir o HTTPS até o Forgejo
+  ansible.builtin.command:
+    argv: [curl, -sS, -o, /dev/null, --max-time, "15", "{{ forgejo_runner_url }}/"]
+  changed_when: false
+  check_mode: false
+
+- name: Religar o runner
+  ansible.builtin.systemd_service:
+    name: forgejo-runner.service
+    state: started
+  when: forgejo_runner_ativado | bool

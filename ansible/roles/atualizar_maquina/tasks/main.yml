@@ -1,0 +1,120 @@
+---
+- name: Gancho de antes
+  ansible.builtin.include_role:
+    name: "{{ atualizar_maquina_ganchos }}"
+    tasks_from: atualizar-antes
+  when: atualizar_maquina_ganchos | length > 0
+
+- name: Ver se a máquina tem Docker
+  ansible.builtin.stat:
+    path: /usr/bin/docker
+  register: atualizar_maquina_docker
+
+# O docker_prune fala com a API do Docker, que pede o requests do Python. O
+# Pi o recebe do pi_host; os LXCs do Caddy e do Bread of Life não o tinham.
+- name: Instalar o cliente HTTP do Python para a API do Docker
+  ansible.builtin.apt:
+    name: python3-requests
+    state: present
+  when: atualizar_maquina_docker.stat.exists
+
+# Antes do apt: o pacote do Docker reinicia o dockerd, mas não troca imagem.
+- name: Registrar as versões dos containers
+  ansible.builtin.include_role:
+    name: registro_versoes
+    tasks_from: antes
+  when: atualizar_maquina_docker.stat.exists
+
+- name: Atualizar os pacotes do SO
+  ansible.builtin.apt:
+    update_cache: true
+    upgrade: dist
+    autoremove: true
+
+# A lista sai do disco, não de uma variável: a play é a mesma para LXC, VM e
+# host, e cada um tem as stacks que os playbooks de serviço criaram.
+- name: Achar as stacks
+  ansible.builtin.find:
+    paths: "{{ atualizar_maquina_stacks_dir }}"
+    patterns: compose.yml
+    depth: 2
+    recurse: true
+  register: atualizar_maquina_stacks
+  when: atualizar_maquina_docker.stat.exists
+
+- name: Atualizar as stacks
+  when:
+    - atualizar_maquina_docker.stat.exists
+    - atualizar_maquina_stacks.files | length > 0
+  block:
+    - name: Baixar as imagens novas
+      community.docker.docker_compose_v2_pull:
+        project_src: "{{ item.path | dirname }}"
+        files: [compose.yml]
+      loop: "{{ atualizar_maquina_stacks.files }}"
+      loop_control:
+        label: "{{ item.path | dirname }}"
+
+    # up -d recria só o container cuja imagem mudou.
+    - name: Recriar os containers com imagem nova
+      community.docker.docker_compose_v2:
+        project_src: "{{ item.path | dirname }}"
+        files: [compose.yml]
+        state: present
+      loop: "{{ atualizar_maquina_stacks.files }}"
+      loop_control:
+        label: "{{ item.path | dirname }}"
+
+# Antes do prune: o log guarda o digest da imagem que ele vai apagar.
+- name: Comparar as versões dos containers
+  ansible.builtin.include_role:
+    name: registro_versoes
+    tasks_from: depois
+  when: atualizar_maquina_docker.stat.exists
+
+# Só as sem tag (as antigas que o pull substituiu).
+- name: Apagar as imagens substituídas
+  community.docker.docker_prune:
+    images: true
+    images_filters:
+      dangling: true
+  when: atualizar_maquina_docker.stat.exists
+
+- name: Gancho de depois
+  ansible.builtin.include_role:
+    name: "{{ atualizar_maquina_ganchos }}"
+    tasks_from: atualizar-depois
+  when: atualizar_maquina_ganchos | length > 0
+
+# Ubuntu cria o reboot-required; o Debian (host do Proxmox) não, e lá a
+# pendência é um kernel em /boot mais novo que o que roda. Em LXC o kernel é
+# o do host: o reboot-required de dentro pede só reiniciar o container.
+- name: Ver se falta reiniciar
+  ansible.builtin.shell: |
+    set -o pipefail
+    if [ -e /var/run/reboot-required ]; then
+      echo "o SO pede reboot ($(sort -u /var/run/reboot-required.pkgs 2>/dev/null | paste -sd, -))"
+    fi
+    if [ "$(systemd-detect-virt -c || true)" != lxc ]; then
+      novo=$(ls -1 /boot/vmlinuz-* 2>/dev/null | sed 's|^/boot/vmlinuz-||' | sort -V | tail -n1)
+      if [ -n "$novo" ] && [ "$novo" != "$(uname -r)" ]; then
+        echo "kernel $novo instalado, rodando $(uname -r)"
+      fi
+    fi
+  args:
+    executable: /bin/bash
+  register: atualizar_maquina_reboot
+  changed_when: false
+  check_mode: false
+
+- name: Avisar que falta reiniciar
+  ansible.builtin.debug:
+    msg: >-
+      {{ inventory_hostname }}: {{ atualizar_maquina_reboot.stdout_lines | join('; ') }}.
+      {{ atualizar_maquina_reboot_como }}
+  vars:
+    atualizar_maquina_reboot_como: >-
+      {{ 'Reinicie o container quando puder: pct reboot ' ~ lxc_vmid ~ ' no Proxmox.'
+         if ansible_facts.virtualization_type == 'lxc'
+         else 'Reinicie quando puder ficar sem ela (docs/proxmox.md, "Atualizar").' }}
+  when: atualizar_maquina_reboot.stdout | length > 0

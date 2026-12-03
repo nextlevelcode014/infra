@@ -8,6 +8,7 @@ set -u
 grace=$(( {{ reboot_watch_grace_days }} * 86400 ))
 problemas=""
 
+{% if ansible_facts.virtualization_type != 'lxc' %}
 # O /var/run é tmpfs: o reboot apaga o arquivo, e o próximo push já é up.
 if [ -e /var/run/reboot-required ]; then
   idade=$(( $(date +%s) - $(stat -c %Y /var/run/reboot-required) ))
@@ -16,6 +17,20 @@ if [ -e /var/run/reboot-required ]; then
     problemas="reboot pendente há $(( idade / 86400 )) dias${pacotes:+ ($pacotes)}"
   fi
 fi
+{% endif %}
+{% if reboot_watch_kernel_novo | bool %}
+
+# O Debian (host do Proxmox) não cria o reboot-required: a pendência é um
+# kernel instalado mais novo que o que está rodando. A idade conta do ctime
+# do vmlinuz (a hora da instalação; o mtime é a data de build do pacote).
+novo=$(ls -1 /boot/vmlinuz-* 2>/dev/null | sed 's|^/boot/vmlinuz-||' | sort -V | tail -n1)
+if [ -n "$novo" ] && [ "$novo" != "$(uname -r)" ]; then
+  idade=$(( $(date +%s) - $(stat -c %Z "/boot/vmlinuz-$novo") ))
+  if [ "$idade" -ge "$grace" ]; then
+    problemas="${problemas:+$problemas; }reboot pendente há $(( idade / 86400 )) dias (kernel $novo, rodando $(uname -r))"
+  fi
+fi
+{% endif %}
 
 # A unit fica failed até a próxima execução que der certo.
 if systemctl is-failed --quiet apt-daily-upgrade.service; then

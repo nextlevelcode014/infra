@@ -216,3 +216,142 @@ faixa está no `defaults` do role e no `modules/proxmox-vm` do lab; mudar num
 
    Tem que mostrar `200` (a internet funciona) e `fechado` nos três: o Caddy
    na `vmbr1`, a API e o SSH do host.
+
+## Atualizar
+
+Atualização de **segurança** entra sozinha no host, nos LXCs e na VM do
+runner (`unattended-upgrades`, role `atualizacao_seguranca`; no host, só a
+origem Debian-Security, sem o repositório do Proxmox). O resto é sob demanda
+(ADR 0003, 0033), quando você puder ficar de olho: pacotes que não são de
+segurança (inclusive o Docker e o `pve-*`) e as imagens das stacks.
+
+### Primeira vez
+
+Feito uma vez, na ordem, depois do merge da #19. Na pasta `ansible/`.
+
+1. **ACL do Tailscale.** O host (`tag:proxmox`) e o LXC do Caddy
+   (`tag:caddy`) passam a avisar o Uptime Kuma. Cole o
+   `tailscale/policy.hujson` no console (`tailscale/README.md`). Passo
+   manual: a política só se aplica pela interface. O save roda os `tests`
+   do arquivo; se falhar, ele diz qual.
+2. **Monitores.** Cria os cinco monitores *Atualizações* novos (Proxmox e
+   os quatro LXCs):
+
+   ```bash
+   ansible-playbook playbooks/uptime-kuma.yml --ask-vault-pass --limit vps
+   ```
+
+   Confira em `uptime.lab`: os cinco aparecem, ainda sem push.
+3. **Host:**
+
+   ```bash
+   ansible-playbook playbooks/proxmox.yml --ask-vault-pass --check --diff
+   ansible-playbook playbooks/proxmox.yml --ask-vault-pass
+   ```
+
+   O `--check` deve mostrar só o `unattended-upgrades`, o
+   `20auto-upgrades` (o pacote do Debian cria o seu, com outro conteúdo), o
+   `52nextlevelcode-unattended` e o `reboot-watch`. Confira:
+
+   ```bash
+   ssh root@<proxmox_host> 'apt-config dump | grep -A3 Origins-Pattern; systemctl start reboot-watch.service; systemctl status --no-pager reboot-watch.service | tail -3'
+   ```
+
+   A lista de origens tem só a `Debian-Security`, e o monitor *Atualizações
+   Proxmox* fica verde.
+4. **LXCs:**
+
+   ```bash
+   ansible-playbook playbooks/lxc.yml --ask-vault-pass --limit 'proxmox,lxc:!pi_hosts' --check --diff
+   ansible-playbook playbooks/lxc.yml --ask-vault-pass --limit 'proxmox,lxc:!pi_hosts'
+   ```
+
+   Confira que os monitores *Atualizações LXC ...* ficam verdes
+   (`sudo systemctl start reboot-watch.service` dentro de cada um, para não
+   esperar a hora cheia).
+5. **VM do runner:** reaplique o `forgejo-runner.yml` com os mesmos `-e` da
+   ativação (`docs/forgejo-runner.md`, "Publicar a imagem e registrar"). O
+   UUID e a imagem estão no `/etc/forgejo-runner/runner.yml` da VM. Sem eles
+   o playbook **para** o runner. Depois, o agent: `docs/forgejo-runner.md`,
+   "QEMU guest agent".
+6. **A primeira atualização**, como na rotina abaixo. Forgejo e Vaultwarden
+   trazem dois meses de pacotes.
+
+### Rotina
+
+```bash
+ansible-playbook playbooks/proxmox-atualizar.yml --ask-vault-pass
+```
+
+Sem `--limit`, atualiza os LXCs e a VM do runner e depois o host. Para
+escolher: `--limit lxc` (todos os LXCs), `--limit forgejo_runners`,
+`--limit proxmox` (só o host) ou um host só (`--limit forgejo`). O pi-lab
+fica fora (é do `pi-atualizar.yml`), e o lab não está no inventário.
+
+Em cada máquina: `apt dist-upgrade`; com Docker, `pull` e `up -d` das stacks
+de `/opt/*/compose.yml` (recria só o container cuja imagem mudou), registro
+das versões e `prune`. Imagem com versão exata (Forgejo, Vaultwarden) não muda
+aqui; sobe trocando a variável (`docs/forgejo.md`, `docs/vaultwarden.md`). O
+Caddy também não: `playbooks/caddy.yml -e caddy_upgrade=true`
+(`docs/caddy.md`).
+
+Quando o pacote do Docker atualiza, o `dockerd` reinicia e os containers do
+LXC caem por alguns segundos: Forgejo, Vaultwarden e Bread of Life podem
+mandar aviso de queda e de volta.
+
+Na VM do runner, o gancho espera o job em andamento (até 17 min), para o
+runner, e depois do apt confere o isolamento (bridge e filtro no Proxmox,
+filtro local da VM, sondas que devem falhar até o Proxmox, os LXCs e a
+tailnet, HTTPS até o Forgejo) antes de religá-lo. Religa se o serviço está
+ativado (`enabled`), então uma segunda rodada depois de uma falha também o
+religa. Se uma sonda passar, o playbook falha e o runner fica parado: siga
+"Se o isolamento falhar" no `docs/forgejo-runner.md`. As sondas são um
+subconjunto do "Conferir rede e HTTPS": Pi, lab, IPv6 e a sonda de dentro
+de um container de job continuam manuais.
+
+Os LXCs e a VM rodam em paralelo: enquanto o gancho espera o job, o
+`dockerd` do LXC do Forgejo pode reiniciar e o job falhar mesmo assim. Para
+não perder o job, atualize o runner primeiro (`--limit forgejo_runners`) e o
+resto depois.
+
+Confira:
+
+```bash
+ssh root@<proxmox_host> 'for id in 200 201 202 204; do pct exec $id -- docker ps --format "$id {{.Names}} {{.Status}}" | grep -v " Up"; done'
+```
+
+Sem saída, nenhum container está parado ou reiniciando. O log de cada
+máquina com Docker fica em `/var/log/atualizar/<data>.log`, com o digest de
+antes para voltar uma imagem (`docs/pi.md`, "Atualizar").
+
+Não reinicia. Se falta reboot, o playbook avisa no fim:
+
+- **LXC:** `pct reboot <vmid>` no Proxmox; cai só aquele serviço.
+- **VM do runner:** o runner fica `enabled` e sobe sozinho no boot. Para
+  conferir o isolamento antes de ele aceitar job, desative antes e ative
+  depois:
+
+  ```bash
+  ssh -J root@<proxmox_host> ubuntu@10.70.0.2 sudo systemctl disable --now forgejo-runner
+  ssh root@<proxmox_host> qm reboot 300
+  ```
+
+  Faça "Conferir rede e HTTPS" (`docs/forgejo-runner.md`) e religue com
+  `sudo systemctl enable --now forgejo-runner` na VM.
+- **Host:** kernel novo. O reboot derruba **todos** os LXCs e a VM. Escolha
+  uma hora quieta:
+
+  ```bash
+  ssh root@<proxmox_host> reboot
+  ```
+
+  Confira: `ssh root@<proxmox_host> 'uname -r; pct list'` mostra o kernel
+  novo e os LXCs `running`, e o monitor *Atualizações Proxmox* fica verde.
+  A VM do runner não sobe sozinha (`on_boot = false`). Antes do reboot do
+  host, desative o runner como no item acima; depois, `qm start 300`,
+  confira a rede e religue com `enable --now`.
+
+O monitor *Atualizações* de cada máquina avisa se o reboot (host) fica
+pendente há mais de 3 dias, se o `unattended-upgrades` falha ou se um
+repositório do apt para de responder. A VM do runner não tem monitor: a
+rede isolada não alcança o Uptime Kuma (ADR 0027).

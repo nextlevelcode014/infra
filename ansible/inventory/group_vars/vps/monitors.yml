@@ -81,8 +81,13 @@ uptime_kuma_backups:
 
 # Reboot pendente há mais de 3 dias, apt-daily-upgrade falhando ou
 # repositório do apt quebrado (role reboot_watch): {inventory_hostname:
-# rótulo}. Só host de verdade: em LXC o kernel é o do Proxmox e o
-# reboot_watch não roda.
+# rótulo}. Nos LXCs o aviso é só do apt (o kernel é o do Proxmox). A VM do
+# runner fica fora: a rede isolada dela não alcança o Uptime Kuma (ADR 0027).
 uptime_kuma_reboot_watch:
   pi: Raspberry Pi
   hetzner: VPS
+  pve: Proxmox
+  caddy: LXC Caddy
+  forgejo: LXC Forgejo
+  vaultwarden: LXC Vaultwarden
+  bread-of-life: LXC Bread of Life

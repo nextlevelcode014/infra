@@ -213,9 +213,11 @@ Para interrupção ou manutenção, execute na VM
 Inventarie resíduos com `sudo docker ps -a; sudo docker network ls;
 sudo docker volume ls`. Remova só os resíduos identificados com
 `sudo docker rm <container>`, `sudo docker network rm <rede>` ou
-`sudo docker volume rm <volume>`. Para atualizar, revise a versão e
-o SHA256 no role e o digest da imagem, reaplique com a ativação e rode
-novamente o piloto. Para rotacionar, pare o serviço, revogue o registro
+`sudo docker volume rm <volume>`. Para atualizar o runner, revise a
+versão e o SHA256 no role e o digest da imagem, reaplique com a ativação e
+rode novamente o piloto. Os pacotes do SO, o Docker incluído, são do
+`proxmox-atualizar.yml` (`docs/proxmox.md`, "Atualizar"): ele espera o job,
+para o runner, confere o isolamento e religa. Para rotacionar, pare o serviço, revogue o registro
 no mesmo painel e repita o registro e a ativação.
 
 Se o isolamento falhar, pare o serviço, desligue a VM e revogue o
@@ -224,3 +226,48 @@ do Forgejo. A reconstrução repete a preparação da rede, o provisionamento
 e o registro novo. Se precisar remover a exceção do Anubis, reverta as
 regras específicas do CI e reaplique o playbook da VPS. Confira o desafio
 e o acesso normal ao Forgejo depois da reaplicação.
+
+## QEMU guest agent
+
+Com o agent, o `qm guest exec 300` responde e o backup do Proxmox congela o
+disco antes da cópia. O pacote vem do role (`forgejo-runner.yml`); o canal
+é do Terraform (`agent` no `terraform/runner.tf`) e só aparece depois que a
+VM desliga e liga de novo. Um reboot de dentro do guest não basta. Feito uma
+vez, nesta ordem:
+
+1. Reaplique o `forgejo-runner.yml` com a ativação (seção "Publicar a imagem
+   e registrar"). Confira na VM:
+   `ssh -J root@<proxmox_host> ubuntu@10.70.0.2 dpkg -s qemu-guest-agent | grep Status`
+   mostra `install ok installed`.
+2. Na pasta `terraform/`, aplique só a VM:
+
+   ```bash
+   terraform plan -target=proxmox_virtual_environment_vm.forgejo_runner
+   terraform apply -target=proxmox_virtual_environment_vm.forgejo_runner
+   ```
+
+   O plan deve mostrar `update in-place`, com o bloco `agent` e
+   `reboot_after_update = false`; nada de `must be replaced`. O `-target`
+   é porque o plan completo de 2026-12-02 também trazia drift do DNS de
+   bootstrap dos LXCs, que não é deste passo. Com `reboot_after_update =
+   false` o provider não reinicia a VM: o agent fica pendente no Proxmox, e
+   o apply avisa que falta reiniciar. Se ele falhar em vez de avisar, faça o
+   passo 3 com a VM desligada e repita o apply antes do `qm start`.
+3. Desative o runner (ele fica `enabled` e subiria sozinho no boot, antes
+   da conferência), desligue e ligue a VM:
+
+   ```bash
+   ssh -J root@<proxmox_host> ubuntu@10.70.0.2 sudo systemctl disable --now forgejo-runner
+   ssh root@<proxmox_host> 'qm shutdown 300 && qm start 300'
+   ```
+
+4. Confira o agent e a rede:
+
+   ```bash
+   ssh root@<proxmox_host> 'qm agent 300 ping && qm guest exec 300 -- systemctl is-active unattended-upgrades'
+   ```
+
+   O `ping` sai sem erro e o `exec` responde `"out-data" : "active\n"`.
+   Depois, faça "Conferir rede e HTTPS" e religue o runner
+   (`sudo systemctl enable --now forgejo-runner`).
+

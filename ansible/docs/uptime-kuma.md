@@ -153,14 +153,16 @@ e reaplicar `playbooks/uptime-kuma.yml`. Item que sai da lista tem o monitor
 
 ### Atualizações dos hosts: reboot pendente e apt
 
-O role `reboot_watch` (dependência do `vps_host` e do `pi_host`) põe em cada
-host um timer de hora em hora que empurra um monitor push do grupo
+O role `reboot_watch` (dependência do `vps_host`, do `pi_host` e do
+`proxmox_host`; nos LXCs de produção, pelo `lxc.yml`) põe em cada host um
+timer de hora em hora que empurra um monitor push do grupo
 *Atualizações*:
 
 | Situação no host | Monitor |
 |---|---|
 | tudo certo | up |
 | `/var/run/reboot-required` com mais de 3 dias (`reboot_watch_grace_days`) | down, com os pacotes que pediram o reboot |
+| Debian (host do Proxmox): kernel em `/boot` mais novo que o que roda, instalado há mais de 3 dias | down, com os dois kernels |
 | `apt-daily-upgrade.service` (quem roda o unattended-upgrades) em `failed` | down, com o motivo |
 | um repositório do apt falhando no `apt-get update` | down, com a URL que falhou |
 | host fora ou timer parado | down quando passa 2 h sem push |
@@ -183,7 +185,11 @@ anterior.
 O token sai da senha do Borg + `reboot-<host>`, como o do backup
 (`reboot_watch_push_token` em `group_vars/all`). Host novo: uma linha em
 `uptime_kuma_reboot_watch` (`group_vars/vps/monitors.yml`), com o
-`inventory_hostname` dele. LXC não entra: o kernel é o do Proxmox.
+`inventory_hostname` dele. Nos LXCs o monitor só olha o apt: o kernel é o do
+Proxmox, e o script não confere reboot dentro do container. O Debian não cria
+o `/var/run/reboot-required`; lá a idade do kernel novo conta do ctime do
+`vmlinuz` (a hora da instalação). A VM do runner não tem monitor: a rede
+isolada não alcança o Uptime Kuma (ADR 0027).
 
 Confira depois de aplicar, no host (o `start` também serve para não esperar a
 hora cheia):

@@ -67,6 +67,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0030](0030-trocar-o-mx-em-lote-depois-da-autenticacao.md) | Autenticação antes do corte e troca dos MX em lote | Proposta |
 | [0031](0031-retirar-o-proton-do-spf-ao-encerrar-a-transicao.md) | O SPF passa a autorizar só a VPS ao encerrar a transição | Proposta |
 | [0032](0032-config-do-claude-code-deste-repo-fica-no-repo.md) | A config do Claude Code específica do infra fica versionada no repo | Aceita |
+| [0033](0033-proxmox-e-convidados-atualizados-por-um-playbook-generico.md) | Proxmox e convidados atualizados por um playbook genérico, com segurança automática | Aceita |
 
 ## Modelo
 

@@ -1,8 +1,18 @@
 ---
 # Avisa no Uptime Kuma quando o host pede reboot há tempo demais, quando o
 # apt-daily-upgrade (quem roda o unattended-upgrades) falhou ou quando um
-# repositório do apt para de responder. Dependência do vps_host e do pi_host.
-# O token e a URL do push vêm do group_vars/all.
+# repositório do apt para de responder. Dependência do vps_host, do pi_host
+# e do proxmox_host; os LXCs de produção recebem pelo lxc.yml. O token e a
+# URL do push vêm do group_vars/all.
+
+# Roda também em LXC, só com as checagens do apt. Fica false no role e o
+# lxc.yml liga: o pi-lab é LXC e recebe o reboot_watch pelo pi_host, mas não
+# tem monitor.
+reboot_watch_em_lxc: false
+
+# O Debian não cria o /var/run/reboot-required. Nele, a pendência de reboot
+# é um kernel em /boot mais novo que o que está rodando.
+reboot_watch_kernel_novo: "{{ ansible_facts.distribution == 'Debian' and ansible_facts.virtualization_type != 'lxc' }}"
 
 # Tolerância antes de o reboot pendente virar aviso. Sem ela, toda
 # atualização de kernel vira e-mail na hora e o aviso passa a ser ignorado.

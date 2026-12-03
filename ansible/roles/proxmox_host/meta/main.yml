@@ -1,0 +1,7 @@
+---
+# Base de atualização do host, como no vps_host: segurança automática (só a
+# origem Debian-Security) e o aviso no Uptime Kuma de reboot pendente
+# (kernel novo), apt-daily-upgrade falhando ou repositório quebrado.
+dependencies:
+  - role: atualizacao_seguranca
+  - role: reboot_watch
