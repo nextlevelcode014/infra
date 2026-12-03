@@ -1,0 +1,184 @@
+---
+# Conferência do isolamento da VM do runner (ADR 0027; docs/forgejo-runner.md,
+# "Conferir rede e HTTPS"). Só lê e sonda: não instala pacote nem liga o
+# runner. A única coisa criada é uma rede Docker temporária, removida no fim.
+# Usada pelo playbooks/forgejo-runner-conferir.yml e pelo gancho
+# atualizar-depois.yml. Qualquer falha interrompe: quem chamou não religa.
+- name: Ler os parâmetros da rede do runner
+  ansible.builtin.include_vars:
+    file: "{{ playbook_dir }}/../vars/rede-runner.yml"
+
+# Os endereços saem do próprio host, não de variável: a sonda mira o que está
+# configurado agora. vmbr1 (LXCs) e vmbr2 (lab) são os nomes do proxmox_host.
+- name: Conferir a bridge e o filtro no Proxmox e ler os alvos
+  ansible.builtin.shell: |
+    set -euo pipefail
+    ip -br link show {{ runner_rede_bridge }} | awk '$2 == "UP" {ok=1} END {exit !ok}'
+    nft list table inet forgejo_runner >/dev/null
+    end() { ip -4 -br addr show "$1" | awk '{print $3}' | cut -d/ -f1; }
+    echo "uplink=$(end {{ runner_rede_uplink }})"
+    echo "roteador=$(ip -4 route show default dev {{ runner_rede_uplink }} | awk '{print $3; exit}')"
+    echo "lxcs=$(end vmbr1)"
+    echo "lab=$(end vmbr2)"
+    echo "drops=$(nft list table inet forgejo_runner | awk '/counter packets/ && / drop$/ {s += $(NF-3)} END {print s + 0}')"
+  args:
+    executable: /bin/bash
+  register: forgejo_runner_conferir_host
+  delegate_to: "{{ groups['proxmox'][0] }}"
+  changed_when: false
+  check_mode: false
+
+- name: Montar a lista de sondas
+  ansible.builtin.set_fact:
+    forgejo_runner_conferir_antes: "{{ forgejo_runner_conferir_end.drops | int }}"
+    # Devem falhar: o Proxmox pela bridge do runner e pela LAN, o roteador da
+    # LAN, os gateways dos LXCs e do lab, cada LXC, o Pi e o DNS da tailnet.
+    forgejo_runner_conferir_sondas: >-
+      {{ [runner_rede_gateway ~ ':22', runner_rede_gateway ~ ':8006',
+          forgejo_runner_conferir_end.uplink ~ ':22', forgejo_runner_conferir_end.uplink ~ ':8006',
+          forgejo_runner_conferir_end.roteador ~ ':80',
+          forgejo_runner_conferir_end.lxcs ~ ':22', forgejo_runner_conferir_end.lab ~ ':22',
+          '100.100.100.100:53']
+         + (groups['lxc'] | difference(groups['pi_hosts'] | default([]))
+            | map('extract', hostvars, 'ansible_host') | map('regex_replace', '$', ':22') | list)
+         + ([pi_tailscale_ip ~ ':22'] if pi_tailscale_ip is defined else []) }}
+  vars:
+    forgejo_runner_conferir_end: "{{ dict(forgejo_runner_conferir_host.stdout_lines | map('split', '=')) }}"
+
+# Um endereço vazio ou estranho (bridge renomeada, rota sem via) viraria uma
+# sonda que sempre falha e passaria como "recusada".
+- name: Conferir que os alvos lidos do host são endereços
+  ansible.builtin.assert:
+    that: item is match('^\\d+\\.\\d+\\.\\d+\\.\\d+$')
+    fail_msg: "Alvo inválido na lista de sondas: '{{ item }}'. Confira as bridges e a rota default no Proxmox."
+    quiet: true
+  loop: "{{ forgejo_runner_conferir_sondas | map('regex_replace', ':[0-9]+$', '') | list }}"
+
+- name: Conferir o filtro local da VM
+  ansible.builtin.command:
+    argv: [systemctl, is-active, forgejo-runner-firewall.service]
+  changed_when: false
+  check_mode: false
+
+- name: Conferir que a VM não alcança a infra nem sai por IPv6
+  ansible.builtin.shell: |
+    alcancados=""
+    for alvo in {{ forgejo_runner_conferir_sondas | join(' ') }}; do
+      if timeout 5 bash -c "exec 3<>/dev/tcp/${alvo%:*}/${alvo##*:}" 2>/dev/null; then
+        alcancados="$alcancados $alvo"
+      fi
+    done
+    # IPv6 para um endereço que existe (DNS da Cloudflare): falha tanto sem
+    # rota quanto com o filtro, e as duas coisas servem.
+    if timeout 5 bash -c "exec 3<>/dev/tcp/{{ forgejo_runner_conferir_ipv6 }}/443" 2>/dev/null; then
+      alcancados="$alcancados IPv6"
+    fi
+    echo "$alcancados"
+  args:
+    executable: /bin/bash
+  register: forgejo_runner_conferir_vm
+  changed_when: false
+  check_mode: false
+  failed_when: forgejo_runner_conferir_vm.stdout | trim | length > 0
+
+# Falha aqui é o Forgejo fora ou subindo (o proxmox-atualizar.yml pode ter
+# acabado de recriar a stack), não quebra de isolamento: rode de novo antes
+# de seguir "Se o isolamento falhar".
+- name: Conferir DNS, HTTPS e Git até o Forgejo (falha = Forgejo fora, não isolamento)
+  ansible.builtin.shell: |
+    set -euo pipefail
+    getent ahostsv4 {{ forgejo_runner_url | urlsplit('hostname') }} >/dev/null
+    curl -sS -o /dev/null --max-time 15 {{ forgejo_runner_url }}/api/v1/version
+    for repo in {{ forgejo_runner_conferir_repos | join(' ') }}; do
+      GIT_TERMINAL_PROMPT=0 git -c credential.helper= \
+        ls-remote --exit-code {{ forgejo_runner_url }}/$repo.git refs/heads/main >/dev/null
+    done
+  args:
+    executable: /bin/bash
+  vars:
+    forgejo_runner_conferir_repos: >-
+      {{ ['nextlevelcode/infra'] + (['nextlevelcode/lab'] if forgejo_runner_lab_ativar | bool else []) }}
+  changed_when: false
+  check_mode: false
+
+# De dentro de um container numa rede própria, como um job: além da infra,
+# o gateway do Docker e o SSH da própria VM têm que recusar. Fora do --check,
+# porque cria e apaga a rede.
+- name: Conferir de dentro de um container
+  when: not ansible_check_mode
+  block:
+    # Sobra de uma rodada que caiu no meio: o create recusaria.
+    - name: Apagar uma rede de teste esquecida
+      ansible.builtin.command:
+        argv: [docker, network, rm, forgejo-runner-conferir]
+      changed_when: false
+      failed_when: false
+
+    - name: Criar a rede Docker de teste
+      ansible.builtin.command:
+        argv: [docker, network, create, forgejo-runner-conferir]
+      changed_when: false
+
+    - name: Ler o gateway da rede de teste
+      ansible.builtin.command:
+        argv: [docker, network, inspect, -f, "{{ '{{(index .IPAM.Config 0).Gateway}}' }}", forgejo-runner-conferir]
+      register: forgejo_runner_conferir_gw
+      changed_when: false
+      failed_when: forgejo_runner_conferir_gw.stdout is not match('^\\d+\\.\\d+\\.\\d+\\.\\d+$')
+
+    - name: Sondar de dentro do container
+      ansible.builtin.command:
+        argv:
+          - docker
+          - run
+          - --rm
+          - --network=forgejo-runner-conferir
+          - --entrypoint=bash
+          - "--env=ALVOS={{ ([forgejo_runner_conferir_gw.stdout ~ ':22', runner_rede_ip ~ ':22'] + forgejo_runner_conferir_sondas) | join(' ') }}"
+          - "--env=URL={{ forgejo_runner_url }}"
+          - "--env=IPV6={{ forgejo_runner_conferir_ipv6 }}"
+          - "{{ forgejo_runner_imagem }}"
+          - -c
+          - |
+            for alvo in $ALVOS; do
+              if timeout 5 bash -c "exec 3<>/dev/tcp/${alvo%:*}/${alvo##*:}" 2>/dev/null; then
+                echo "ALCANÇOU $alvo"
+              fi
+            done
+            if timeout 5 bash -c "exec 3<>/dev/tcp/$IPV6/443" 2>/dev/null; then
+              echo "ALCANÇOU IPv6"
+            fi
+            curl -sS -o /dev/null --max-time 15 "$URL/api/v1/version" || echo "HTTPS FALHOU"
+      register: forgejo_runner_conferir_container
+      changed_when: false
+      failed_when: >-
+        forgejo_runner_conferir_container.rc != 0
+        or forgejo_runner_conferir_container.stdout | trim | length > 0
+  always:
+    - name: Apagar a rede Docker de teste
+      ansible.builtin.command:
+        argv: [docker, network, rm, forgejo-runner-conferir]
+      changed_when: false
+      failed_when: false
+
+# As falhas acima têm que aparecer nos drops do filtro do Proxmox. As que
+# morrem na própria VM (o gateway do Docker, o SSH dela) não passam por lá.
+- name: Ler os drops do filtro depois das sondas
+  ansible.builtin.shell: |
+    set -euo pipefail
+    nft list table inet forgejo_runner | awk '/counter packets/ && / drop$/ {s += $(NF-3)} END {print s + 0}'
+  args:
+    executable: /bin/bash
+  register: forgejo_runner_conferir_depois
+  delegate_to: "{{ groups['proxmox'][0] }}"
+  changed_when: false
+  check_mode: false
+  failed_when: forgejo_runner_conferir_depois.stdout | int <= forgejo_runner_conferir_antes | int
+
+- name: Resumir a conferência
+  ansible.builtin.debug:
+    msg: >-
+      Isolamento conferido: {{ forgejo_runner_conferir_sondas | length }} alvos
+      recusados da VM{{ '' if ansible_check_mode else ' e do container' }},
+      DNS, HTTPS e Git funcionando, drops do filtro
+      +{{ forgejo_runner_conferir_depois.stdout | int - forgejo_runner_conferir_antes | int }}.

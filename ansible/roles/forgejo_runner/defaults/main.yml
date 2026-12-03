@@ -12,3 +12,7 @@ forgejo_runner_ativar: false
 forgejo_runner_uuid: ""
 forgejo_runner_lab_ativar: false
 forgejo_runner_lab_uuid: ""
+
+# Alvo da sonda IPv6 da conferência de rede (tasks/conferir.yml): um
+# endereço IPv6 que existe, o DNS público da Cloudflare.
+forgejo_runner_conferir_ipv6: "2606:4700:4700::1111"

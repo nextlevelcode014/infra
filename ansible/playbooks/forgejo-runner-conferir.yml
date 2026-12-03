@@ -1,0 +1,15 @@
+---
+# Confere o isolamento da VM do runner sem mudar nada nela: bridge e filtro
+# no Proxmox, filtro local, sondas que devem falhar da VM e de um container
+# numa rede própria, DNS/HTTPS/Git até o Forgejo e os drops do filtro antes e
+# depois (roles/forgejo_runner/tasks/conferir.yml). Não liga o runner: rode
+# depois de um reboot da VM ou do host, antes do enable --now
+# (docs/forgejo-runner.md, "Conferir rede e HTTPS").
+- name: Conferir o isolamento da VM do runner
+  hosts: forgejo_runners
+  gather_facts: false
+  tasks:
+    - name: Conferir a rede
+      ansible.builtin.include_role:
+        name: forgejo_runner
+        tasks_from: conferir

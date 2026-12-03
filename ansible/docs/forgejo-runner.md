@@ -61,31 +61,47 @@ Com autorização de aplicação e a revisão mergeada:
 
 ## Conferir rede e HTTPS
 
-Use alvos autorizados e registre os contadores do
-`nft list table inet forgejo_runner` no Proxmox. Da VM e de um container
-Docker com rede separada, confirme que um resolvedor designado atende
-consultas e que um download HTTPS funciona. Faça sondas com timeout de
-conexão para LAN, Proxmox, Pi, lab, LXCs, tailnet e destinos IPv6. Todas
-devem falhar. No container, confirme também que o gateway Docker e os
-serviços da VM não aceitam conexões novas. A falha e o contador do filtro
-devem concordar. Confira a interface e a tabela no Proxmox após reboot
-antes de voltar a aceitar jobs.
-
-A política da VPS, aplicada separadamente com
-`ansible-playbook playbooks/anubis.yml --ask-vault-pass --limit vps` na
-pasta `ansible/`, prevê passagem para RPC com os cabeçalhos de runner e
-Git de leitura de `infra` e `lab`. Com a aplicação autorizada, confirme:
+Da pasta `ansible/`, com o runner parado ou ocioso:
 
 ```bash
-GIT_TERMINAL_PROMPT=0 git -c credential.helper= \
-  ls-remote https://forge.nextlevelcode.pro/nextlevelcode/infra.git refs/heads/main
-GIT_TERMINAL_PROMPT=0 git -c credential.helper= \
-  ls-remote https://forge.nextlevelcode.pro/nextlevelcode/lab.git refs/heads/main
-curl -sS -o /dev/null -w '%{content_type}\n' https://forge.nextlevelcode.pro/api/v1/version
+ansible-playbook playbooks/forgejo-runner-conferir.yml --ask-vault-pass
 ```
 
-O Git deve imprimir a ref de cada repositório. A API anônima continua sob o desafio. Confira
-também um fetch real por HTTPS e o envio de logs do runner no piloto.
+Ele só confere: não instala nada e não liga o runner. Em ordem:
+
+1. no Proxmox, a bridge `UP`, a tabela `inet forgejo_runner` e os drops do
+   filtro;
+2. na VM, o filtro local ativo;
+3. sondas que devem falhar: o Proxmox pela bridge do runner e pela LAN, o
+   roteador, os gateways dos LXCs e do lab, cada LXC, o Pi pela tailnet, o
+   DNS da tailnet e o IPv6;
+4. DNS, HTTPS e `git ls-remote` do `infra` (e do `lab`, se ativado). Falha
+   nesse passo é o Forgejo fora ou subindo, não quebra de isolamento: rode
+   de novo antes de seguir "Se o isolamento falhar";
+5. as mesmas sondas de dentro de um container numa rede Docker própria (o
+   IPv6 incluído), mais o gateway do Docker e o SSH da própria VM; a rede é
+   criada e apagada;
+6. os drops do filtro de novo, que têm que ter subido.
+
+Qualquer falha interrompe. O fim mostra quantos alvos recusaram e quanto os
+drops subiram. Os endereços do Proxmox (LAN, roteador, `vmbr1`, `vmbr2`) são
+lidos do host na hora. O `proxmox-atualizar.yml` roda a mesma conferência
+antes de religar o runner (`roles/forgejo_runner/tasks/conferir.yml`).
+
+O que continua manual:
+
+- **O desafio do Anubis na API anônima.** A política da VPS
+  (`playbooks/anubis.yml`) libera o RPC do runner e o Git de leitura, mas a
+  API anônima tem que continuar sob o desafio:
+
+  ```bash
+  curl -sS -o /dev/null -w '%{content_type}\n' https://forge.nextlevelcode.pro/api/v1/version
+  ```
+
+  De fora da VM, a resposta deve ser a página do desafio (`text/html`), não
+  JSON.
+- **O fetch com o token do job e o envio de logs:** conferidos no piloto
+  ("Piloto, atualização e recuperação").
 
 ## Atualizar os resolvedores do runner
 
@@ -108,7 +124,7 @@ porque a atualização afeta a resolução dos jobs.
    com `ssh -J root@<proxmox_host> ubuntu@10.70.0.2 'resolvectl status'`.
    Se a VM ainda mostrar a lista anterior, mantenha o serviço parado até
    verificar a atualização no guest. Antes de devolver o runner à fila,
-   repita as verificações de DNS e HTTPS da seção anterior. Na VM, execute
+   rode o `forgejo-runner-conferir.yml` ("Conferir rede e HTTPS"). Na VM, execute
    `sudo systemctl start forgejo-runner` e confirme no Forgejo que o
    registro voltou a receber jobs.
 
@@ -283,6 +299,6 @@ vez, nesta ordem:
    ```
 
    O `ping` sai sem erro e o `exec` responde `"out-data" : "active\n"`.
-   Depois, faça "Conferir rede e HTTPS" e religue o runner
-   (`sudo systemctl enable --now forgejo-runner`).
+   Depois, rode o `forgejo-runner-conferir.yml` ("Conferir rede e HTTPS")
+   e religue o runner (`sudo systemctl enable --now forgejo-runner`).
 

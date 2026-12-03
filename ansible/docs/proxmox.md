@@ -351,12 +351,13 @@ mandar aviso de queda e de volta.
 Na VM do runner, o gancho espera o job em andamento (até 17 min), para o
 runner, e depois do apt confere o isolamento (bridge e filtro no Proxmox,
 filtro local da VM, sondas que devem falhar até o Proxmox, os LXCs e a
-tailnet, HTTPS até o Forgejo) antes de religá-lo. Religa se o serviço está
-ativado (`enabled`), então uma segunda rodada depois de uma falha também o
-religa. Se uma sonda passar, o playbook falha e o runner fica parado: siga
-"Se o isolamento falhar" no `docs/forgejo-runner.md`. As sondas são um
-subconjunto do "Conferir rede e HTTPS": Pi, lab, IPv6 e a sonda de dentro
-de um container de job continuam manuais.
+tailnet, HTTPS até o Forgejo) antes de religá-lo. A conferência é a mesma do
+`forgejo-runner-conferir.yml` (`docs/forgejo-runner.md`, "Conferir rede e
+HTTPS"), com Pi, lab, IPv6, a sonda de dentro de um container e os drops do
+filtro. Religa se o serviço está ativado (`enabled`), então uma segunda
+rodada depois de uma falha também o religa. Se uma sonda passar, o playbook
+falha e o runner fica parado: siga "Se o isolamento falhar" no
+`docs/forgejo-runner.md`.
 
 Os LXCs e a VM rodam em paralelo: enquanto o gancho espera o job, o
 `dockerd` do LXC do Forgejo pode reiniciar e o job falhar mesmo assim. Para
@@ -385,8 +386,12 @@ Não reinicia. Se falta reboot, o playbook avisa no fim:
   ssh root@<proxmox_host> qm reboot 300
   ```
 
-  Faça "Conferir rede e HTTPS" (`docs/forgejo-runner.md`) e religue com
-  `sudo systemctl enable --now forgejo-runner` na VM.
+  Confira a rede e religue:
+
+  ```bash
+  ansible-playbook playbooks/forgejo-runner-conferir.yml --ask-vault-pass
+  ssh -J root@<proxmox_host> ubuntu@10.70.0.2 sudo systemctl enable --now forgejo-runner
+  ```
 - **Host:** kernel novo. O reboot derruba **todos** os LXCs e a VM. Escolha
   uma hora quieta:
 
@@ -398,7 +403,7 @@ Não reinicia. Se falta reboot, o playbook avisa no fim:
   novo e os LXCs `running`, e o monitor *Atualizações Proxmox* fica verde.
   A VM do runner não sobe sozinha (`on_boot = false`). Antes do reboot do
   host, desative o runner como no item acima; depois, `qm start 300`,
-  confira a rede e religue com `enable --now`.
+  rode o `forgejo-runner-conferir.yml` e religue com `enable --now`.
 
 O monitor *Atualizações* de cada máquina avisa se o reboot (host) fica
 pendente há mais de 3 dias, se o `unattended-upgrades` falha ou se um
