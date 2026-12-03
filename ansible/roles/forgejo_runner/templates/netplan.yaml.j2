@@ -1,0 +1,22 @@
+# Gerido pelo Ansible (roles/forgejo_runner) — não editar à mão.
+# Rede da VM do runner a partir de ansible/vars/rede-runner.yml, o mesmo
+# arquivo que o filtro do Proxmox lê (ADR 0035). Sem search: a VM não
+# alcança a tailnet, e um search domain mandaria nomes curtos dos jobs para
+# o DNS público.
+network:
+  version: 2
+  ethernets:
+    {{ forgejo_runner_rede_iface }}:
+      match:
+        macaddress: "{{ forgejo_runner_rede_mac }}"
+      set-name: "{{ forgejo_runner_rede_iface }}"
+      addresses:
+        - "{{ runner_rede_ip }}/{{ runner_rede_cidr.split('/')[1] }}"
+      routes:
+        - to: default
+          via: "{{ runner_rede_gateway }}"
+      nameservers:
+        addresses:
+{% for servidor in runner_rede_dns %}
+          - {{ servidor }}
+{% endfor %}

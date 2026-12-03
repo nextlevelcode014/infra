@@ -69,6 +69,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0032](0032-config-do-claude-code-deste-repo-fica-no-repo.md) | A config do Claude Code específica do infra fica versionada no repo | Aceita |
 | [0033](0033-proxmox-e-convidados-atualizados-por-um-playbook-generico.md) | Proxmox e convidados atualizados por um playbook genérico, com segurança automática | Aceita |
 | [0034](0034-registro-do-runner-declarado-no-group-vars.md) | Os registros do runner ficam declarados no group_vars, não em `-e` | Aceita |
+| [0035](0035-cloud-init-do-runner-so-no-primeiro-boot.md) | O cloud-init da VM do runner só roda no primeiro boot | Aceita |
 
 ## Modelo
 

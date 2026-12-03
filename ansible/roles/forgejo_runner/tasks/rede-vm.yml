@@ -1,0 +1,102 @@
+---
+# Rede e DNS da VM pelo Ansible, e o cloud-init desligado depois do primeiro
+# boot (ADR 0035). O cloud-init trata cada mudança da configuração dele no
+# Proxmox como instância nova: reaplica a rede e recria as chaves de host do
+# SSH. Aqui ele fica só com a criação da VM.
+- name: Escolher a interface da VM
+  ansible.builtin.set_fact:
+    forgejo_runner_rede_iface: "{{ ansible_facts.default_ipv4.interface }}"
+
+- name: Ver se o cloud-init já foi desligado
+  ansible.builtin.stat:
+    path: /etc/cloud/cloud-init.disabled
+  register: forgejo_runner_cloud_init_marcador
+
+# Só antes do marcador: com ele, o cloud-init responde "status: disabled".
+# Rodar antes do primeiro boot terminar desligaria o cloud-init no meio.
+- name: Conferir que o cloud-init terminou o primeiro boot
+  ansible.builtin.command:
+    argv: [cloud-init, status]
+  register: forgejo_runner_cloud_init
+  changed_when: false
+  failed_when: >-
+    forgejo_runner_cloud_init.rc not in [0, 2]
+    or 'status: done' not in forgejo_runner_cloud_init.stdout
+  check_mode: false
+  when: not forgejo_runner_cloud_init_marcador.stat.exists
+
+- name: Gravar a rede da VM
+  ansible.builtin.template:
+    src: netplan.yaml.j2
+    dest: /etc/netplan/60-forgejo-runner.yaml
+    owner: root
+    group: root
+    mode: "0600"
+  vars:
+    forgejo_runner_rede_mac: "{{ ansible_facts[forgejo_runner_rede_iface].macaddress }}"
+  register: forgejo_runner_netplan
+
+# Sai junto com o cloud-init: com os dois arquivos, o netplan juntaria as
+# listas de DNS e o search antigo.
+- name: Tirar a rede gerada pelo cloud-init
+  ansible.builtin.file:
+    path: /etc/netplan/50-cloud-init.yaml
+    state: absent
+  register: forgejo_runner_netplan_antigo
+
+# O apply depende do estado efetivo, não só do "changed": uma rodada que caiu
+# entre o template e o apply deixaria o arquivo novo sem efeito para sempre.
+- name: Ler o DNS efetivo da VM
+  ansible.builtin.shell: |
+    set -euo pipefail
+    echo "dns=$(resolvectl dns {{ forgejo_runner_rede_iface }} | sed 's/^[^:]*: *//')"
+    echo "dominios=$(resolvectl domain {{ forgejo_runner_rede_iface }} | sed 's/^[^:]*: *//')"
+  args:
+    executable: /bin/bash
+  register: forgejo_runner_rede_efetiva
+  changed_when: false
+  check_mode: false
+
+# O generate confere o YAML antes de mexer na interface. O apply mantém o
+# mesmo endereço, então a sessão SSH do Ansible sobrevive. Se a rede cair,
+# a volta é pelo guest agent (docs/forgejo-runner.md, "Rede e cloud-init").
+- name: Aplicar a rede da VM
+  ansible.builtin.shell: |
+    set -euo pipefail
+    netplan generate
+    netplan apply
+  args:
+    executable: /bin/bash
+  when:
+    - not ansible_check_mode
+    - >-
+      forgejo_runner_netplan is changed
+      or forgejo_runner_netplan_antigo is changed
+      or forgejo_runner_rede_antes.dns.split() != runner_rede_dns
+      or forgejo_runner_rede_antes.dominios | trim | length > 0
+  vars:
+    forgejo_runner_rede_antes: "{{ dict(forgejo_runner_rede_efetiva.stdout_lines | map('split', '=')) }}"
+
+- name: Conferir o DNS efetivo depois da aplicação
+  ansible.builtin.shell: |
+    set -euo pipefail
+    echo "dns=$(resolvectl dns {{ forgejo_runner_rede_iface }} | sed 's/^[^:]*: *//')"
+    echo "dominios=$(resolvectl domain {{ forgejo_runner_rede_iface }} | sed 's/^[^:]*: *//')"
+  args:
+    executable: /bin/bash
+  register: forgejo_runner_rede_depois
+  changed_when: false
+  failed_when: >-
+    (dict(forgejo_runner_rede_depois.stdout_lines | map('split', '=')).dns.split() != runner_rede_dns)
+    or (dict(forgejo_runner_rede_depois.stdout_lines | map('split', '=')).dominios | trim | length > 0)
+  when: not ansible_check_mode
+
+- name: Desligar o cloud-init nos próximos boots
+  ansible.builtin.copy:
+    dest: /etc/cloud/cloud-init.disabled
+    content: |
+      Gerido pelo Ansible (roles/forgejo_runner): a rede e o DNS da VM são do
+      Ansible depois do primeiro boot (ADR 0035).
+    owner: root
+    group: root
+    mode: "0644"

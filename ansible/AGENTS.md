@@ -67,7 +67,7 @@ usadas depois.
 | `playbooks/forgejo.yml` | `forgejo` | stack do Forgejo + backup Borg |
 | `playbooks/forgejo-runner-rede.yml` | `proxmox` | bridge e filtro exclusivos da VM do CI |
 | `playbooks/forgejo-runner-conferir.yml` | `forgejo_runners` | só confere o isolamento da VM (Proxmox, VM, container de teste, drops do filtro), sem mudar nada nem ligar o runner; o mesmo que o gancho do `proxmox-atualizar.yml` roda ([guia](docs/forgejo-runner.md)) |
-| `playbooks/forgejo-runner.yml` | `forgejo_runners` | Docker, firewall e serviço do CI; registro e imagem declarados em `group_vars/forgejo_runners` (ADR 0034, [guia](docs/forgejo-runner.md)) |
+| `playbooks/forgejo-runner.yml` | `forgejo_runners` | rede e DNS da VM (cloud-init só no primeiro boot, ADR 0035), Docker, firewall e serviço do CI; registro e imagem declarados em `group_vars/forgejo_runners` (ADR 0034, [guia](docs/forgejo-runner.md)) |
 | `playbooks/forgejo-repositorios.yml` | `localhost` | colaboradores e proteção de branches pela API; execução própria, fora do `site.yml` |
 | `playbooks/vaultwarden.yml` | `vaultwarden` | stack do Vaultwarden + backup Borg |
 | `playbooks/bread-of-life.yml` | `bread-of-life` | sincronização Bread of Life, com HTTPS pelo Caddy do Proxmox |

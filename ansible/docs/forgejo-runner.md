@@ -53,7 +53,10 @@ Com autorização de aplicação e a revisão mergeada:
    ```
 
    Docker e firewall devem estar ativos. O runner deve aparecer
-   `inactive`. Os dois `-e` são obrigatórios aqui: o
+   `inactive`. Esse primeiro playbook também assume a rede da VM e desliga
+   o cloud-init ("Rede e cloud-init"): rode-o depois que
+   `ssh -J root@<proxmox_host> ubuntu@10.70.0.2 cloud-init status` disser
+   `done`. Os dois `-e` são obrigatórios aqui: o
    `group_vars/forgejo_runners` declara os registros ativados (ADR 0034).
    Sem o primeiro, o runner subiria e aceitaria job antes de "Conferir rede
    e HTTPS". Sem o segundo, o preparo exigiria o token do lab no vault mesmo
@@ -106,27 +109,119 @@ O que continua manual:
 ## Atualizar os resolvedores do runner
 
 `ansible/vars/rede-runner.yml` alimenta a lista de destinos DNS permitidos
-no Proxmox e o DNS do cloud-init da VM. Faça a troca em janela autorizada
-porque a atualização afeta a resolução dos jobs.
+no Proxmox e o DNS da VM, que o Ansible grava no netplan (ADR 0035). Faça a
+troca em janela autorizada, porque ela afeta a resolução dos jobs.
 
-1. De `terraform/`, execute `terraform plan`. Confira que a mudança
-   esperada é a lista DNS da VM do runner, sem recriação ou alterações em
-   outros recursos. Espere os jobs ativos terminarem e, na VM, execute
-   `sudo systemctl stop forgejo-runner`. Confira com
-   `systemctl is-active forgejo-runner` que o serviço está inativo.
-2. De `ansible/`, execute
-   `ansible-playbook playbooks/forgejo-runner-rede.yml --ask-vault-pass --limit proxmox`.
+1. Troque `runner_rede_dns` num PR. Depois do merge, espere os jobs ativos
+   terminarem e desative o runner (`ssh -J root@<proxmox_host>
+   ubuntu@10.70.0.2 sudo systemctl disable --now forgejo-runner`).
+2. Da pasta `ansible/`, libere os resolvedores novos no filtro do Proxmox:
+
+   ```bash
+   ansible-playbook playbooks/forgejo-runner-rede.yml --ask-vault-pass --limit proxmox
+   ```
+
    Confira com `ssh root@<proxmox_host> 'nft list table inet forgejo_runner'`
-   que os endereços desejados estão liberados em UDP e TCP na porta 53.
-3. De `terraform/`, execute `terraform apply` e confirme o plano revisado.
-   Confira a lista gerada com
-   `ssh root@<proxmox_host> 'qm cloudinit dump 300 network'` e a lista efetiva
-   com `ssh -J root@<proxmox_host> ubuntu@10.70.0.2 'resolvectl status'`.
-   Se a VM ainda mostrar a lista anterior, mantenha o serviço parado até
-   verificar a atualização no guest. Antes de devolver o runner à fila,
-   rode o `forgejo-runner-conferir.yml` ("Conferir rede e HTTPS"). Na VM, execute
-   `sudo systemctl start forgejo-runner` e confirme no Forgejo que o
-   registro voltou a receber jobs.
+   que os endereços novos estão liberados em UDP e TCP na porta 53.
+3. Grave o DNS na VM, com o runner ainda desligado:
+
+   ```bash
+   ansible-playbook playbooks/forgejo-runner.yml --ask-vault-pass --limit forgejo-runner \
+     -e forgejo_runner_ativar=false
+   ```
+
+   Confira com `ssh -J root@<proxmox_host> ubuntu@10.70.0.2 resolvectl dns eth0`
+   que a lista é a nova.
+4. De `terraform/`, alinhe o state ao YAML:
+   `terraform apply -target=proxmox_virtual_environment_vm.forgejo_runner`.
+   O plan deve mostrar só o DNS do `initialization`. Ele muda o drive do
+   cloud-init, que a VM ignora: um aviso de reboot pendente pode aparecer, e
+   não há o que reiniciar.
+5. Rode o `forgejo-runner-conferir.yml` ("Conferir rede e HTTPS"), religue o
+   runner (`sudo systemctl enable --now forgejo-runner` na VM) e confirme no
+   Forgejo que os registros voltaram a receber jobs.
+
+## Rede e cloud-init
+
+O cloud-init só roda no primeiro boot (ADR 0035). O primeiro
+`forgejo-runner.yml` depois dele ("Preparar e criar", passo 5) grava a rede
+em `/etc/netplan/60-forgejo-runner.yaml`, apaga o `50-cloud-init.yaml` e cria
+`/etc/cloud/cloud-init.disabled`. Na primeira vez, ele recusa rodar antes
+de o `cloud-init status` dizer `done`; depois do marcador, o status passa a
+ser `disabled` e a conferência não se aplica. O `netplan apply` roda quando o
+arquivo muda ou quando o DNS efetivo da VM diverge do `rede-runner.yml`, e o
+role confere o DNS depois.
+
+**Migrar a VM que já existe.** A VM criada antes do ADR 0035 ainda tem o
+cloud-init ligado e o `search` da tailnet. A próxima execução do
+`forgejo-runner.yml` faz o `netplan apply` ao vivo, então faça a migração com
+o runner desligado, numa janela:
+
+1. Espere os jobs terminarem e desative o runner:
+
+   ```bash
+   ssh -J root@<proxmox_host> ubuntu@10.70.0.2 sudo systemctl disable --now forgejo-runner
+   ```
+
+2. Aplique, sem religar:
+
+   ```bash
+   ansible-playbook playbooks/forgejo-runner.yml --ask-vault-pass --limit forgejo-runner \
+     -e forgejo_runner_ativar=false
+   ```
+
+3. Confira na VM:
+
+   ```bash
+   ssh -J root@<proxmox_host> ubuntu@10.70.0.2 'ls /etc/netplan; resolvectl dns eth0; resolvectl domain eth0; cloud-init status'
+   ```
+
+   Deve listar só o `60-forgejo-runner.yaml`, os resolvedores do
+   `rede-runner.yml`, nenhum domínio em `eth0` e `status: disabled`.
+4. Rode o `forgejo-runner-conferir.yml` ("Conferir rede e HTTPS") e religue
+   (`sudo systemctl enable --now forgejo-runner` na VM).
+
+**Chave de host mudou.** Com o cloud-init desligado, um desliga-e-liga não
+troca mais a chave. Se o SSH reclamar de `REMOTE HOST IDENTIFICATION HAS
+CHANGED`, não aceite antes de comparar com a chave em disco, lida pelo guest
+agent, que não passa pela rede:
+
+```bash
+ssh root@<proxmox_host> 'qm guest exec 300 -- ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub'
+```
+
+Só se a impressão for a mesma que o SSH mostrou, troque a entrada:
+
+```bash
+ssh-keygen -R 10.70.0.2
+ssh -o StrictHostKeyChecking=ask -J root@<proxmox_host> ubuntu@10.70.0.2 true
+```
+
+Impressão diferente é incidente: siga "Se o isolamento falhar".
+
+**A rede caiu depois do `netplan apply`.** O SSH some, mas o guest agent
+continua. Leia o estado e o arquivo:
+
+```bash
+ssh root@<proxmox_host> 'qm guest exec 300 -- networkctl status eth0'
+ssh root@<proxmox_host> 'qm guest exec 300 -- cat /etc/netplan/60-forgejo-runner.yaml'
+```
+
+Corrija o `rede-runner.yml` no repo e monte, na sua máquina, o arquivo
+certo a partir de `roles/forgejo_runner/templates/netplan.yaml.j2`: os
+valores do `rede-runner.yml`, a interface `eth0` e o MAC de
+`ssh root@<proxmox_host> 'qm config 300 | grep ^net0'`. Grave-o na VM pelo
+guest agent, que recebe o conteúdo pela entrada padrão, e aplique:
+
+```bash
+ssh root@<proxmox_host> 'qm guest exec 300 --pass-stdin 1 -- tee /etc/netplan/60-forgejo-runner.yaml' < 60-forgejo-runner.yaml
+ssh root@<proxmox_host> 'qm guest exec 300 -- bash -c "chmod 600 /etc/netplan/60-forgejo-runner.yaml && netplan generate && netplan apply"'
+```
+
+Confira: `ssh root@<proxmox_host> 'qm guest exec 300 -- networkctl status eth0'`
+mostra `routable`, e
+`ssh -J root@<proxmox_host> ubuntu@10.70.0.2 true` conecta. Depois,
+reaplique o `forgejo-runner.yml` para o arquivo voltar a ser o do Ansible.
 
 ## Publicar a imagem e registrar
 
@@ -299,6 +394,9 @@ vez, nesta ordem:
    ```
 
    O `ping` sai sem erro e o `exec` responde `"out-data" : "active\n"`.
+   Se o SSH reclamar de chave de host mudada, veja "Rede e cloud-init": numa
+   VM em que o cloud-init ainda estava ligado, o desliga-e-liga recriou as
+   chaves.
    Depois, rode o `forgejo-runner-conferir.yml` ("Conferir rede e HTTPS")
    e religue o runner (`sudo systemctl enable --now forgejo-runner`).
 

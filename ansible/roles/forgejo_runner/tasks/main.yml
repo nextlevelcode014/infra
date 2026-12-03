@@ -17,6 +17,10 @@
       - not (forgejo_runner_lab_ativar | bool) or vault_forgejo_runner_lab_token != vault_forgejo_runner_token | default('')
   no_log: true
 
+# Antes de qualquer apt: o DNS da VM passa a vir daqui (ADR 0035).
+- name: Configurar a rede da VM e desligar o cloud-init
+  ansible.builtin.include_tasks: rede-vm.yml
+
 - name: Preparar os diretórios públicos de configuração
   ansible.builtin.file:
     path: "{{ item }}"
