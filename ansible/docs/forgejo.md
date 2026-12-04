@@ -186,9 +186,32 @@ o que já foi aplicado e o snapshot antes de repetir.
    ```
 
    Confira: `ssh -T forgejo-agent` identifica `agent`. O alias não troca os
-   remotes ou o login padrão do `tea`. A conta separada não isola credenciais
+   remotes nem a conta ativa do `gt`. A conta separada não isola credenciais
    se o agente continua no ambiente do responsável; investigação na
    [issue #78](https://forge.nextlevelcode.pro/nextlevelcode/infra/issues/78).
+
+4. **Conta `agent` no `gt`.** O ensaio abre o PR e tenta o merge pela API
+   como `agent`. O `gt` guarda várias contas por instância e escolhe pela
+   flag `--user`; a conta ativa responde quando a flag falta. É manual
+   porque o token só se gera no navegador, logado como `agent`.
+
+   1. Logado como `agent`, em **Settings → Applications → Generate new
+      token**, gere um token com `read:user` (o `gt` precisa saber de quem
+      é o token) e `write:repository` (PR e merge), com acesso a
+      **All (public, private, and limited)**. Guarde-o no Bitwarden.
+   2. No terminal, cole o token quando pedir e devolva a conta ativa ao
+      responsável, para que o `gt` sem `--user` (e o `/entregar`) continue
+      agindo como `nextlevelcode`:
+
+      ```bash
+      gt auth login --host https://forge.nextlevelcode.pro --with-token
+      gt auth switch nextlevelcode
+      gt auth status --verify
+      ```
+
+   Confira: o `gt auth status --verify` lista `nextlevelcode` e `agent` no
+   host, com `nextlevelcode` ativa, e `gt api --user agent user -q .login`
+   imprime `agent`.
 
 ### Ensaio operacional em branch temporária
 
@@ -198,16 +221,18 @@ usa `lab`; para repetir no `infra`, altere somente a variável do passo 1.
 Preserve qualquer regra de `main` já existente. O merge positivo é manual
 pelo responsável. Os comandos não provisionam ambientes do laboratório.
 
-1. No terminal usado para todo o ensaio, selecione o repositório. Confira que
-   as duas branches e a regra temporária ainda não existem; se existirem,
-   interrompa antes de criar ou sobrescrever recursos. Salve as regras atuais
-   para comparar ao final.
+1. No terminal usado para todo o ensaio, selecione o repositório. Confira
+   que o `gt` tem a conta `agent` (passo 4 da preparação) e que as duas
+   branches e a regra temporária ainda não existem; se faltar a conta ou
+   existirem as branches, interrompa antes de criar ou sobrescrever
+   recursos. Salve as regras atuais para comparar ao final.
 
    ```bash
    export FORGEJO_ENSAIO_REPO=lab
+   gt api --user agent user -q .login
    git remote -v
    git ls-remote "ssh://git@forgejo-lxc:2222/nextlevelcode/${FORGEJO_ENSAIO_REPO}.git" refs/heads/teste-protecao-main refs/heads/teste-protecao-origem
-   tea api --login forgejo --method GET "repos/nextlevelcode/${FORGEJO_ENSAIO_REPO}/branch_protections" > "/tmp/forgejo-ensaio-${FORGEJO_ENSAIO_REPO}-regras-antes.json"
+   gt api --user nextlevelcode "repos/nextlevelcode/${FORGEJO_ENSAIO_REPO}/branch_protections" > "/tmp/forgejo-ensaio-${FORGEJO_ENSAIO_REPO}-regras-antes.json"
    git clone "ssh://git@forgejo-lxc:2222/nextlevelcode/${FORGEJO_ENSAIO_REPO}.git" "/tmp/forgejo-ensaio-${FORGEJO_ENSAIO_REPO}"
    git -C "/tmp/forgejo-ensaio-${FORGEJO_ENSAIO_REPO}" remote -v
    git -C "/tmp/forgejo-ensaio-${FORGEJO_ENSAIO_REPO}" switch -c teste-protecao-main origin/main
@@ -220,7 +245,8 @@ pelo responsável. Os comandos não provisionam ambientes do laboratório.
    git -C "/tmp/forgejo-ensaio-${FORGEJO_ENSAIO_REPO}" push "forgejo-agent:nextlevelcode/${FORGEJO_ENSAIO_REPO}.git" HEAD:refs/heads/teste-protecao-origem
    ```
 
-   Confira: os pushes funcionam como `agent`; o commit de origem está
+   Confira: o `gt api` imprime `agent`; os pushes funcionam como `agent`;
+   o commit de origem está
    assinado (`git -C "/tmp/forgejo-ensaio-${FORGEJO_ENSAIO_REPO}" log -1 --show-signature`).
    Falha de conexão, autenticação ou assinatura invalida o controle positivo.
 
@@ -259,17 +285,33 @@ pelo responsável. Os comandos não provisionam ambientes do laboratório.
    ```bash
    git -C "/tmp/forgejo-ensaio-${FORGEJO_ENSAIO_REPO}" push "forgejo-agent:nextlevelcode/${FORGEJO_ENSAIO_REPO}.git" HEAD:refs/heads/teste-protecao-main
    git -C "/tmp/forgejo-ensaio-${FORGEJO_ENSAIO_REPO}" push "forgejo-agent:nextlevelcode/${FORGEJO_ENSAIO_REPO}.git" :refs/heads/teste-protecao-main
-   tea pr create --login forgejo-agent --repo "nextlevelcode/${FORGEJO_ENSAIO_REPO}" --base teste-protecao-main --head teste-protecao-origem --title 'Teste temporário de proteção' --description 'Ensaio autorizado; destino temporário, sem alteração em main.'
-   tea api --include --login forgejo-agent --method POST "repos/nextlevelcode/${FORGEJO_ENSAIO_REPO}/pulls/<numero-do-pr>/merge" --data '{"Do":"squash"}'
+   FORGEJO_ENSAIO_PR=$(gt pr create --user agent -R "nextlevelcode/${FORGEJO_ENSAIO_REPO}" -B teste-protecao-main -H teste-protecao-origem -t 'Teste temporário de proteção' -b 'Ensaio autorizado; destino temporário, sem alteração em main.' --json number -q .number)
+   echo "PR #${FORGEJO_ENSAIO_PR}"
+   test -n "$FORGEJO_ENSAIO_PR" && gt api -i --user agent -X POST "repos/nextlevelcode/${FORGEJO_ENSAIO_REPO}/pulls/${FORGEJO_ENSAIO_PR}/merge" -f Do=squash
    ```
 
    Confira: push e exclusão rejeitados pelo Forgejo; criação do PR permitida;
-   merge pela conta `agent` rejeitado. Substitua `<numero-do-pr>` pelo PR
-   recém-criado. Use o status HTTP e a mensagem de proteção/allowlist como
+   merge pela conta `agent` rejeitado. O `echo` mostra o número do PR
+   recém-criado; vazio quer dizer que a criação falhou, e aí o merge nem é
+   tentado. Use o status HTTP e a mensagem de proteção/allowlist como
    evidência; erro de rede, token, assinatura ou PR sem diferença não
    comprova bloqueio de merge.
 
-4. Revise e faça o squash merge do PR pela sua conta, manualmente na web.
+4. A regra copiada exige o check do PR, e ele falha no `teste-protecao.txt`:
+   o caminho não tem regra de seleção (a mesma falha útil do ensaio dos
+   checks, abaixo). Renomeie o arquivo para `.md` na origem, como `agent`,
+   e espere o check do novo SHA passar:
+
+   ```bash
+   git -C "/tmp/forgejo-ensaio-${FORGEJO_ENSAIO_REPO}" mv teste-protecao.txt teste-protecao.md
+   git -C "/tmp/forgejo-ensaio-${FORGEJO_ENSAIO_REPO}" commit -S -m "Use extensão com regra de seleção no ensaio"
+   git -C "/tmp/forgejo-ensaio-${FORGEJO_ENSAIO_REPO}" push "forgejo-agent:nextlevelcode/${FORGEJO_ENSAIO_REPO}.git" HEAD:refs/heads/teste-protecao-origem
+   gt api --user nextlevelcode "repos/nextlevelcode/${FORGEJO_ENSAIO_REPO}/commits/$(git -C "/tmp/forgejo-ensaio-${FORGEJO_ENSAIO_REPO}" rev-parse HEAD)/status" -q .state
+   ```
+
+   Confira: a última linha imprime `success` (repita enquanto for
+   `pending`). Então revise e faça o squash merge do PR pela sua conta,
+   manualmente na web.
    A origem pode ser excluída após o merge; preserve o clone local até o fim.
    Confira que o destino avançou e a branch local ainda aponta para o commit
    anterior. O primeiro comando de ancestralidade deve retornar 0; o inverso,
@@ -289,7 +331,7 @@ pelo responsável. Os comandos não provisionam ambientes do laboratório.
    destino de teste pela identidade humana, com autorização para a limpeza:
 
    ```bash
-   tea api --login forgejo --method DELETE "repos/nextlevelcode/${FORGEJO_ENSAIO_REPO}/branch_protections/teste-protecao-main"
+   gt api --user nextlevelcode -X DELETE "repos/nextlevelcode/${FORGEJO_ENSAIO_REPO}/branch_protections/teste-protecao-main"
    git -C "/tmp/forgejo-ensaio-${FORGEJO_ENSAIO_REPO}" push origin --delete teste-protecao-main
    git -C "/tmp/forgejo-ensaio-${FORGEJO_ENSAIO_REPO}" ls-remote origin refs/heads/teste-protecao-origem
    ```
@@ -303,19 +345,21 @@ pelo responsável. Os comandos não provisionam ambientes do laboratório.
    Confira: branches e regra temporárias ausentes. Reconsulte as proteções:
 
    ```bash
-   tea api --login forgejo --method GET "repos/nextlevelcode/${FORGEJO_ENSAIO_REPO}/branch_protections"
+   gt api --user nextlevelcode "repos/nextlevelcode/${FORGEJO_ENSAIO_REPO}/branch_protections" > "/tmp/forgejo-ensaio-${FORGEJO_ENSAIO_REPO}-regras-depois.json"
+   diff "/tmp/forgejo-ensaio-${FORGEJO_ENSAIO_REPO}-regras-antes.json" "/tmp/forgejo-ensaio-${FORGEJO_ENSAIO_REPO}-regras-depois.json"
    ```
 
-   O resultado deve corresponder ao JSON salvo antes do ensaio. O PR mergeado
-   permanece como registro. Depois de guardar as evidências, remova o clone
-   e as variáveis temporárias:
+   O `diff` não deve imprimir nada: as regras voltaram ao JSON salvo antes
+   do ensaio. O PR mergeado permanece como registro. Depois de guardar as
+   evidências, remova o clone, as variáveis e as regras temporárias:
 
    ```bash
    rm -r "/tmp/forgejo-ensaio-${FORGEJO_ENSAIO_REPO}"
    rm "/tmp/forgejo-ensaio-${FORGEJO_ENSAIO_REPO}-vars.json"
+   rm "/tmp/forgejo-ensaio-${FORGEJO_ENSAIO_REPO}-regras-antes.json" "/tmp/forgejo-ensaio-${FORGEJO_ENSAIO_REPO}-regras-depois.json"
    ```
 
-   Confira: os dois caminhos não existem mais. Não exclua a proteção de
+   Confira: os quatro caminhos não existem mais. Não exclua a proteção de
    `main`. Com o ensaio aprovado, siga para sua ativação na seção seguinte.
 
 
@@ -334,7 +378,7 @@ novo SHA recebe seu próprio check e que o botão de merge fica disponível
 após o sucesso. Para ler os status, use o SHA completo de cada revisão:
 
 ```bash
-tea api --login forgejo --method GET "repos/nextlevelcode/${FORGEJO_ENSAIO_REPO}/commits/<sha-do-head>/status"
+gt api --user nextlevelcode "repos/nextlevelcode/${FORGEJO_ENSAIO_REPO}/commits/<sha-do-head>/status"
 ```
 
 Avance o destino temporário com outro PR e squash manual. Observe que a
@@ -369,7 +413,7 @@ que divergirem e confirma os valores com uma nova leitura da API. Confira
 a aplicação no repositório escolhido:
 
 ```bash
-tea api --login forgejo repos/nextlevelcode/lab | python3 -c 'import json,sys; repo=json.load(sys.stdin); print(repo["default_merge_style"], repo["default_delete_branch_after_merge"])'
+gt api --user nextlevelcode repos/nextlevelcode/lab | python3 -c 'import json,sys; repo=json.load(sys.stdin); print(repo["default_merge_style"], repo["default_delete_branch_after_merge"])'
 ```
 
 O esperado é `squash True`. No outro repositório, substitua `lab` por `infra`.
@@ -457,7 +501,7 @@ processados; alvo desconhecido ou duplicado falha antes de consultar a API.
    também a regra pela identidade humana:
 
    ```bash
-   tea api --login forgejo --method GET repos/nextlevelcode/lab/branch_protections/main
+   gt api --user nextlevelcode repos/nextlevelcode/lab/branch_protections/main
    ```
 
    Essa leitura confirma a configuração; a eficácia dos bloqueios exige o
@@ -490,8 +534,8 @@ assert regra['before'] is not None, 'Regra não existia; avaliar a recuperação
 payload = {k: regra['before'][k] for k in regra['after'] if k != 'rule_name'}
 Path('/tmp/forgejo-regra-anterior.json').write_text(json.dumps(payload))
 PY
-tea api --login forgejo --method PATCH "repos/nextlevelcode/${FORGEJO_RECUPERACAO_REPO}/branch_protections/main" --data @/tmp/forgejo-regra-anterior.json
-tea api --login forgejo --method GET "repos/nextlevelcode/${FORGEJO_RECUPERACAO_REPO}/branch_protections/main"
+gt api --user nextlevelcode -X PATCH "repos/nextlevelcode/${FORGEJO_RECUPERACAO_REPO}/branch_protections/main" --input /tmp/forgejo-regra-anterior.json
+gt api --user nextlevelcode "repos/nextlevelcode/${FORGEJO_RECUPERACAO_REPO}/branch_protections/main"
 ```
 
 Confira: os campos voltaram aos valores do snapshot; preserve a proteção
@@ -506,7 +550,7 @@ de repositório. Envie apenas o mapa anterior de preferências:
 
 ```bash
 set -o pipefail
-python3 - "$FORGEJO_RECUPERACAO_SNAPSHOT" "$FORGEJO_RECUPERACAO_REPO" <<'PY_RECUPERAR' | tea api --login forgejo --method PATCH "repos/nextlevelcode/${FORGEJO_RECUPERACAO_REPO}" --data @- > /dev/null
+python3 - "$FORGEJO_RECUPERACAO_SNAPSHOT" "$FORGEJO_RECUPERACAO_REPO" <<'PY_RECUPERAR' | gt api --user nextlevelcode -X PATCH "repos/nextlevelcode/${FORGEJO_RECUPERACAO_REPO}" --input - > /dev/null
 import json, sys
 from pathlib import Path
 snapshot = json.loads(Path(sys.argv[1]).read_text())
@@ -526,16 +570,16 @@ snapshot. Confira esse registro antes de restaurar **somente** o usuário
 afetado; para uma associação anterior com `permission: write`:
 
 ```bash
-tea api --login forgejo --method PUT "repos/nextlevelcode/${FORGEJO_RECUPERACAO_REPO}/collaborators/agent" --data '{"permission":"write"}'
-tea api --login forgejo --method GET "repos/nextlevelcode/${FORGEJO_RECUPERACAO_REPO}/collaborators/agent/permission"
+gt api --user nextlevelcode -X PUT "repos/nextlevelcode/${FORGEJO_RECUPERACAO_REPO}/collaborators/agent" -f permission=write
+gt api --user nextlevelcode "repos/nextlevelcode/${FORGEJO_RECUPERACAO_REPO}/collaborators/agent/permission"
 ```
 
 Se o usuário não era colaborador (`member: false`), remover a associação
 nova é uma operação separada, após revisão e autorização:
 
 ```bash
-tea api --login forgejo --method DELETE "repos/nextlevelcode/${FORGEJO_RECUPERACAO_REPO}/collaborators/agent"
-tea api --login forgejo --method GET "repos/nextlevelcode/${FORGEJO_RECUPERACAO_REPO}/collaborators/agent"
+gt api --user nextlevelcode -X DELETE "repos/nextlevelcode/${FORGEJO_RECUPERACAO_REPO}/collaborators/agent"
+gt api --user nextlevelcode "repos/nextlevelcode/${FORGEJO_RECUPERACAO_REPO}/collaborators/agent"
 ```
 
 Confira: HTTP 404 na associação; acesso de leitura pública pode continuar

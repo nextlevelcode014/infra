@@ -112,7 +112,7 @@ anubis_instances:
                 (method == "PUT" && path.matches("^/v2/nextlevelcode/infra-ci/manifests/[^/]+$"))
         # Feeds .rss/.atom dos repositórios, para leitores de feed.
         - import: (data)/apps/gitea-rss-feeds.yaml
-        # API com token (o tea usa https://forge.nextlevelcode.pro/api/v1).
+        # API com token (o gt usa https://forge.nextlevelcode.pro/api/v1).
         # A API anônima continua desafiada.
         - name: forgejo-api-com-token
           action: ALLOW

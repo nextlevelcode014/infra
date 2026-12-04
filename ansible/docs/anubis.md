@@ -71,8 +71,8 @@ de propósito (um segredo a menos). O que precisa existir é a instância em
 
    Desafio nas linhas 1 e 4, `200` na 2, clone sem erro, versão na 5. Abra os
    dois num navegador: passam depois de ~1 s, e o login do FMD funciona. O
-   `tea pr ls` continua funcionando, e o app do celular continua
-   sincronizando pela tailnet.
+   `gt pr list -R nextlevelcode/infra` continua funcionando, e o app do
+   celular continua sincronizando pela tailnet.
 
 ## Backup
 
@@ -93,7 +93,7 @@ Brasil. Cada serviço acrescenta o que precisa passar sem JavaScript:
 | Forgejo | buscadores verificados por IP | sem isso o forge some das buscas |
 | Forgejo | clientes git (`(data)/clients/git.yaml`) | `git clone` por HTTPS |
 | Forgejo | `*.rss`, `*.atom` | leitores de feed |
-| Forgejo | `/api/*` **com** header `Authorization` | o `tea` e scripts com token; API anônima segue desafiada |
+| Forgejo | `/api/*` **com** header `Authorization` | o `gt` e scripts com token; API anônima segue desafiada |
 | Forgejo | `/api/healthz` | monitor do Uptime Kuma |
 | FMD | tudo o que vem da **tailnet** (sem o header `Tailscale-Funnel-Request`) | o app do celular; o `tailscale serve` apaga esse header do cliente e só o põe em requisição do Funnel, então não dá para forjar |
 | FMD | `/api/v1/version` | monitor do Uptime Kuma |

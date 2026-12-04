@@ -105,7 +105,7 @@ pelo gerenciador dela.
 1. **Pacotes:**
 
    ```bash
-   sudo pacman -S --needed git ansible terraform tea tailscale keepassxc nextcloud-client zen-browser-bin
+   sudo pacman -S --needed git ansible terraform gitea-cli tailscale keepassxc nextcloud-client zen-browser-bin
    ```
 
    O `zen-browser-bin` vem do repositório `omarchy`. O pacote `ansible` já
@@ -282,16 +282,20 @@ pelo gerenciador dela.
    todos. O inventário aponta para a `id_ed25519.pub`
    (`terraform/inventory.tf`): o ssh pede a privada ao agente.
 
-10. **`tea`.** Passo manual: o token se gera na interface web do Forgejo.
+10. **`gt`** (pacote `gitea-cli`). Passo manual: o token se gera na
+    interface web do Forgejo.
 
     1. `https://forge.nextlevelcode.pro` → **Settings → Applications →
        Generate new token**, com escopo de leitura e escrita em `repository`
-       e `issue`.
+       e `issue`, e leitura em `user` (o `gt` precisa saber de quem é o
+       token para fazer o login).
     2. ```bash
-       tea login add --name forgejo --url https://forge.nextlevelcode.pro --token <token>
+       gt auth login --host https://forge.nextlevelcode.pro --with-token
        ```
 
-    Confira: `tea issues list --repo nextlevelcode/infra` lista as issues.
+    Cole o token quando pedir; ele fica no keyring do sistema.
+
+    Confira: `gt issue list -R nextlevelcode/infra` lista as issues.
 
 11. **Claude Code e o `claude-config`.** O clone voltou com o `~/Work`, mas o
     `~/.claude` não: o `CLAUDE.md` global, os comandos (`/comecar`,
@@ -309,7 +313,7 @@ pelo gerenciador dela.
     2. Abra o Claude Code **dentro** de `~/Work/dev/claude-config` e rode
        `/instalar`. O comando é do próprio repo (só existe dentro do clone)
        e conduz o resto: roda o `instalar.sh`, explica cada aviso dele e
-       confere o Tailscale e o `tea`, que a esta altura já estão de pé. Sem
+       confere o Tailscale e o `gt`, que a esta altura já estão de pé. Sem
        o Nextcloud, clone antes
        (`git clone ssh://git@forgejo-lxc:2222/nextlevelcode/claude-config.git ~/Work/dev/claude-config`).
        Sem o Claude Code à mão, o mesmo link sai direto:
