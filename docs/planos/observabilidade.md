@@ -5,8 +5,9 @@ de saída cumprido. Etapa 4 (Kubernetes) descartada. Etapa 5 em andamento:
 o LXC de observabilidade coleta métricas e logs do Caddy da VPS, e as
 regras de alerta avisam pelo ntfy do próprio LXC
 ([ADR 0038](../decisoes/0038-alertas-da-observabilidade-pelo-ntfy-do-proprio-lxc.md)).
-`4xx` fica só no painel até haver linha de base. Seguem os outros alvos e,
-por último, o investigador.
+`4xx` fica só no painel até haver linha de base. A degradação com o serviço
+no ar já foi diagnosticada no Grafana. Seguem a recuperação da stack, o
+consumo, os outros alvos e, por último, o investigador.
 
 O [Uptime Kuma na Hetzner](../../ansible/docs/uptime-kuma.md) já avisa quando
 um serviço fica inacessível. A observabilidade deve ajudar a investigar
@@ -318,6 +319,28 @@ cenário distinto de degradação com o serviço ainda acessível. Conferir
 a reaplicação do Ansible, a exposição privada, o consumo de recursos e a
 recuperação da stack. Na ativação do investigador, verificar o relatório e
 a continuidade do alerta com o agente indisponível.
+
+**Degradação diagnosticada em 04/12/2026**, às cegas, em produção (o
+roteiro está no [guia](../../ansible/docs/observabilidade.md#exercício-de-degradação)).
+Com 1,5 s de atraso na saída do Forgejo pela tailnet, das 16:49 às 17:05:
+
+- o p95 do Caddy da VPS passou de 0,24 s a 2,4 s em 3 min, e o aviso
+  *Latência alta* chegou ao celular ~11 min depois da injeção;
+- o Kuma ficou verde o tempo todo, com o ping do Forgejo de 0,2 s a 1,7 s:
+  o caso que só a observabilidade pega;
+- o responsável achou a latência, o serviço no ar e o `forge` como o
+  afetado. Leu os `404` do painel como "muitos erros", mas a taxa não
+  mudou (2 em 30 min antes, 2 em 24 min durante). Lição: em incidente,
+  comparar a taxa com a de antes, e não a lista; reforça o `4xx` fora dos
+  alertas;
+- **limite da telemetria:** o `/api/healthz`, trivial, ficou tão lento
+  quanto o resto (mediana 1,69 s), o que põe a causa abaixo do Caddy e
+  aponta para um atraso fixo, de rede. Mas só com o Caddy não se separa o
+  Anubis, a rede e o Forgejo. As métricas do Forgejo (ou do Anubis) são o
+  alvo que fecharia essa lacuna.
+
+Do critério ficam a recuperação da stack e o consumo de recursos
+([#158](https://forge.nextlevelcode.pro/nextlevelcode/infra/issues/158)).
 
 Para cada ensaio, registrar os SHAs do cenário e do código correspondente,
 comandos literais, versões, resultado, alcance e limites. Usar cópias

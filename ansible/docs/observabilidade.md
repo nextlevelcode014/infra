@@ -197,6 +197,63 @@ ssh root@proxmox 'pct exec 205 -- du -sh /var/lib/docker/volumes/observabilidade
 E, no Grafana, a taxa de ingestão do Loki:
 `sum(rate(loki_distributor_bytes_received_total[1d]))`.
 
+### Exercício de degradação
+
+Confere que uma lentidão com o serviço no ar chega como alerta e se
+diagnostica no Grafana. Feito em 04/12/2026: 1,5 s de atraso no Forgejo,
+alerta *Latência alta* ~11 min depois, Kuma verde o tempo todo
+(`docs/planos/observabilidade.md`, etapa 5). Deixa o Forgejo de produção
+lento enquanto dura: combine antes. O melhor formato é às cegas: quem
+aplica não conta o quê; quem diagnostica usa só o Grafana.
+
+1. **Carregar o netem no host.** Um LXC sem privilégio não carrega módulo
+   do kernel; o `modprobe` não persiste no reboot.
+
+   ```bash
+   ssh root@proxmox 'modprobe sch_netem'
+   ```
+
+2. **Agendar a remoção antes de injetar**, para o atraso sair sozinho se a
+   sessão cair no meio:
+
+   ```bash
+   ssh root@proxmox 'pct exec 201 -- systemd-run --unit=exercicio-degradacao-fim --on-active=25min /sbin/tc qdisc del dev tailscale0 root'
+   ```
+
+   Confira: `systemctl list-timers exercicio-degradacao-fim.timer` no LXC
+   mostra o horário da remoção.
+
+3. **Injetar:** 1,5 s em toda resposta que sai do Forgejo pela tailnet.
+
+   ```bash
+   ssh root@proxmox 'pct exec 201 -- tc qdisc add dev tailscale0 root netem delay 1500ms'
+   ```
+
+   Confira: em ~3 min o p95 do painel passa de 1 s; o monitor *Forgejo* do
+   Kuma segue verde, com o ping ~1,5 s maior. O aviso *Latência alta* chega
+   ~11 min depois (10 min do `for` e a avaliação).
+
+4. **Diagnosticar** no painel *Caddy da VPS* e no Explore. Consultas úteis:
+
+   - p95 por host: `histogram_quantile(0.95, sum by (host, le) (rate(caddy_http_request_duration_seconds_bucket{handler!="metrics"}[5m])))`;
+   - mediana por caminho, no Loki:
+     `quantile_over_time(0.5, {servico="caddy-vps"} | json | logger="http.log.access.log0" | unwrap duration [10m]) by (request_uri)`;
+   - a taxa de `4xx` e `5xx` comparada com a de antes, e não a lista do
+     painel de erros: `4xx` de robô aparece sempre.
+
+   Um caminho trivial (`/api/healthz`) tão lento quanto o resto quer dizer
+   atraso somado abaixo do Caddy, não rota pesada nem carga.
+
+5. **Remover**, sem esperar o timer:
+
+   ```bash
+   ssh root@proxmox 'pct exec 201 -- sh -c "tc qdisc del dev tailscale0 root; systemctl stop exercicio-degradacao-fim.timer"'
+   ```
+
+   Confira: `tc qdisc show dev tailscale0` no LXC volta a `mq`, e o aviso de
+   resolvido chega quando o p95 de 5 min cai abaixo de 1 s, mais o
+   `group_interval`.
+
 ### Trocar a senha do Grafana
 
 O Grafana só lê a senha do ambiente quando cria o banco. Trocar no vault e
