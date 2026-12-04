@@ -23,6 +23,38 @@ Pi pode subir antes de o IP Tailscale existir.
 Token na Cloudflare com escopo **Zone:DNS:Edit** na zona `nextlevelcode.pro`,
 no vault com o nome da tabela (`vault.yml.example`).
 
+## Log de acesso
+
+Só o Caddy da VPS grava log de acesso, no bloco dos domínios públicos. Ele
+vai ao journal, junto do log do serviço, em JSON. A query string sai trocada
+por `?REDACTED` e os cabeçalhos são apagados; o `User-Agent` fica no campo
+`user_agent`. O log padrão, onde sai o de erro, leva o mesmo filtro
+([ADR 0036](../../docs/decisoes/0036-log-de-acesso-do-caddy-sem-query-string-nem-cabecalhos.md)).
+
+Confira depois de aplicar. O `forge` tem tráfego constante (o runner
+consulta o Forgejo a cada poucos segundos), então a requisição de teste leva
+um `User-Agent` próprio, que o filtro não apaga, para ser achada no meio das
+outras:
+
+```bash
+curl -s -o /dev/null -A conferir-log-caddy "https://forge.nextlevelcode.pro/?segredo=1"
+ssh hetzner@hetzner 'sudo journalctl -u caddy --since "-2 min" -o cat | grep conferir-log-caddy'
+```
+
+Deve aparecer uma linha com `"uri":"/?REDACTED"`, `status`, `duration`,
+`remote_ip` e `"user_agent":"conferir-log-caddy"`, sem `segredo` e sem
+`headers`.
+
+O log de erro não se provoca sob demanda. Confira que nada desde a aplicação
+saiu com cabeçalhos ou com query string, trocando a hora pela da aplicação:
+
+```bash
+ssh hetzner@hetzner 'sudo journalctl -u caddy --since "<hora da aplicação>" -o cat | grep -v "\"logger\":\"admin.api\"" | grep -c -e "\"headers\":" -e "\"uri\":\"[^\"]*?[^R]"'
+```
+
+Deve dar `0`. O `admin.api` fica de fora porque registra o próprio reload, um
+`POST /load` de `127.0.0.1` com cabeçalhos do cliente local, sem segredo.
+
 ## Operação
 
 ### Trocar o token da Cloudflare

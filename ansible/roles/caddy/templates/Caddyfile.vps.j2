@@ -1,6 +1,19 @@
 # Gerido pelo Ansible — não editar à mão. Caddy da VPS.
 {
 	email {{ caddy_email }}
+
+	# O log de erro (http.log.error) grava a requisição que falhou: o mesmo
+	# filtro do log de acesso, abaixo (ADR 0036).
+	log default {
+		output stderr
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp [?].* ?REDACTED
+				request>headers delete
+			}
+		}
+	}
 }
 
 # --- Domínios públicos ------------------------------------------------------
@@ -8,6 +21,23 @@
 	tls {
 		dns cloudflare {env.{{ caddy_cloudflare_env_var }}}
 	}
+
+	# Log de acesso no stderr, que o systemd leva ao journal (ADR 0036). A
+	# query string sai inteira, porque o Forgejo aceita token na URL; os
+	# cabeçalhos também, e o User-Agent volta como campo próprio. Sem
+	# trusted_proxies: o DNS é "DNS only", então o remote_ip já é o cliente.
+	log {
+		output stderr
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp [?].* ?REDACTED
+				request>headers delete
+				resp_headers delete
+			}
+		}
+	}
+	log_append user_agent {http.request.header.User-Agent}
 
 	@forge host forge.nextlevelcode.pro
 	# O upstream é o Anubis, que exige o IP do cliente em X-Real-Ip.

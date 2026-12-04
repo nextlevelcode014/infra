@@ -1,7 +1,8 @@
 # Plano de observabilidade do homelab
 
-**Status em 02/12/2026:** etapas 1 a 3 ensaiadas no `lab`, com o critério
-de saída cumprido. Etapa 4 (Kubernetes) descartada. Próxima: etapa 5.
+**Status em 04/12/2026:** etapas 1 a 3 ensaiadas no `lab`, com o critério
+de saída cumprido. Etapa 4 (Kubernetes) descartada. Etapa 5 em andamento:
+o log de acesso do Caddy da VPS está ligado.
 
 O [Uptime Kuma na Hetzner](../../ansible/docs/uptime-kuma.md) já avisa quando
 um serviço fica inacessível. A observabilidade deve ajudar a investigar
@@ -281,16 +282,15 @@ para outros serviços conforme a utilidade e o volume medido. Por
 exemplo, a investigação de lentidão do Forgejo começa por métricas do
 caminho HTTP e logs do proxy.
 
-O Caddy hoje não grava log de acesso: nenhum Caddyfile tem a diretiva
-`log`. Ligá-la é o primeiro passo dos logs do proxy, com método, caminho,
+O log de acesso é o primeiro passo dos logs do proxy, com método, caminho,
 status, duração e IP de origem. O caminho pedido e a origem faltaram ao
-agente no ensaio de veneno da etapa 2 ([lab#29](https://forge.nextlevelcode.pro/nextlevelcode/lab/pulls/29)). O Caddy roda pelo
-systemd; conferir se o log de acesso chega ao journal, a fonte que o Alloy
-leu no lab. Antes de mandar ao Loki, decidir o que fica de fora: o Caddy
-omite `Authorization` e `Cookie` por padrão (conferir na versão instalada),
-mas a query string vai inteira no `uri`, e o filtro de segredo do Alloy
-cobre só os padrões listados. Atrás de outro proxy, o IP de origem só vem
-certo com `trusted_proxies`.
+agente no ensaio de veneno da etapa 2 ([lab#29](https://forge.nextlevelcode.pro/nextlevelcode/lab/pulls/29)). **Feito** no Caddy da VPS, o
+do caminho do Forgejo: ele vai ao journal, a fonte que o Alloy leu no lab,
+sem query string e sem cabeçalhos, e o log de erro leva o mesmo filtro
+([ADR 0036](../decisoes/0036-log-de-acesso-do-caddy-sem-query-string-nem-cabecalhos.md)).
+Os Caddys do Proxmox e do Pi ganham o log quando forem alvo da coleta, com o
+mesmo filtro; atrás de outro proxy, o IP de origem só vem certo com
+`trusted_proxies`.
 
 Junto, decidir se uma rajada de `4xx` merece alerta. Das regras do
 ensaio (erros, latência e coleta), a de erros conta só `5xx`, e 60

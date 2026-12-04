@@ -70,6 +70,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0033](0033-proxmox-e-convidados-atualizados-por-um-playbook-generico.md) | Proxmox e convidados atualizados por um playbook genérico, com segurança automática | Aceita |
 | [0034](0034-registro-do-runner-declarado-no-group-vars.md) | Os registros do runner ficam declarados no group_vars, não em `-e` | Aceita |
 | [0035](0035-cloud-init-do-runner-so-no-primeiro-boot.md) | O cloud-init da VM do runner só roda no primeiro boot | Aceita |
+| [0036](0036-log-de-acesso-do-caddy-sem-query-string-nem-cabecalhos.md) | O log de acesso do Caddy sai sem query string nem cabeçalhos | Aceita |
 
 ## Modelo
 
