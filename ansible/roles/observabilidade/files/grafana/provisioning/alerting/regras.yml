@@ -1,0 +1,169 @@
+# Gerido pelo Ansible. Regras de alerta da observabilidade (ADR 0038),
+# avaliadas pelo próprio Grafana a cada minuto. Cada regra devolve uma
+# instância por série (uma por servico): alvos disparam e se resolvem
+# separados.
+#
+# noDataState e execErrState explícitos: sem dado e consulta com erro não são
+# "tudo bem". Viram DatasourceNoData e DatasourceError e chegam ao ntfy com o
+# nome da regra. Nesses avisos não há valor nem série: o resumo testa
+# $values.A antes de usá-lo, senão o template falha e o texto sai cru.
+#
+# 4xx fica fora (plano, decisão de 04/12/2026): só no painel até a linha de
+# base dizer qual 4xx indica algo nosso quebrado.
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: infra
+    folder: Infra
+    interval: 1m
+    rules:
+      # A regra que pega o que as outras não veem (lição do ensaio): quando o
+      # alvo para de responder, as séries dele somem, e uma regra sobre elas
+      # não tem o que avaliar. O up é escrito pelo próprio Prometheus a cada
+      # coleta, com ou sem resposta do alvo.
+      - uid: infra-coleta
+        title: Alvo sem coleta
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: up{ambiente="producao"}
+              instant: true
+              range: false
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              datasource: { type: __expr__, uid: __expr__ }
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+        noDataState: NoData
+        execErrState: Error
+        for: 2m
+        labels:
+          severidade: critico
+        annotations:
+          summary: >-
+            {{ if $values.A }}O Prometheus não consegue coletar {{ $labels.servico }}{{ else }}sem valor para avaliar a coleta{{ end }}
+
+      # Razão de 5xx e um mínimo absoluto juntos: com ~1 req/s, uma falha
+      # isolada numa janela quieta passaria dos 5 % sozinha. O "or ... * 0"
+      # faz a série de 5xx começar em zero, com o mesmo servico (lição do
+      # ensaio): sem ela, a razão sai vazia antes da primeira falha.
+      - uid: infra-erros
+        title: Taxa de erros 5xx alta
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: >-
+                (sum by (servico) (rate(caddy_http_request_duration_seconds_count{handler!="metrics", code=~"5.."}[5m]))
+                or sum by (servico) (rate(caddy_http_request_duration_seconds_count{handler!="metrics"}[5m])) * 0)
+                / sum by (servico) (rate(caddy_http_request_duration_seconds_count{handler!="metrics"}[5m]))
+              instant: true
+              range: false
+          - refId: B
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: B
+              expr: >-
+                sum by (servico) (increase(caddy_http_request_duration_seconds_count{handler!="metrics", code=~"5.."}[5m]))
+                or sum by (servico) (increase(caddy_http_request_duration_seconds_count{handler!="metrics"}[5m])) * 0
+              instant: true
+              range: false
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: $A > 0.05 && $B >= 5
+              datasource: { type: __expr__, uid: __expr__ }
+        noDataState: NoData
+        execErrState: Error
+        for: 5m
+        labels:
+          severidade: aviso
+        annotations:
+          summary: >-
+            {{ if $values.A }}{{ $labels.servico }} com {{ humanizePercentage $values.A.Value }} de respostas 5xx ({{ humanize $values.B.Value }} em 5 min){{ else }}sem valor para avaliar a taxa de erros{{ end }}
+
+      # 1 s é limite de faixa do histograma do Caddy (0,25 / 0,5 / 1 / 2,5):
+      # ali o p95 é exato, e não interpolado entre faixas (lição do ensaio).
+      # O normal medido em 04/12/2026 é 0,25 s.
+      - uid: infra-latencia
+        title: Latência alta
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: >-
+                histogram_quantile(0.95, sum by (servico, le)
+                (rate(caddy_http_request_duration_seconds_bucket{handler!="metrics"}[5m])))
+              instant: true
+              range: false
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              datasource: { type: __expr__, uid: __expr__ }
+              conditions:
+                - evaluator: { type: gt, params: [1] }
+        noDataState: NoData
+        execErrState: Error
+        for: 10m
+        labels:
+          severidade: aviso
+        annotations:
+          summary: >-
+            {{ if $values.A }}{{ $labels.servico }} com p95 de {{ humanizeDuration $values.A.Value }}{{ else }}sem valor para avaliar a latência{{ end }}
+
+      # O Alloy não é coletado pelo Prometheus: se ele para, os logs só param
+      # de chegar, sem up a 0. Mesmo de madrugada chegam ~1 linha/s (o runner
+      # do Forgejo consulta o FetchTask) e, sem o runner, as do Uptime Kuma
+      # (1/min). 15 min sem nenhuma é o Alloy, o Caddy ou o caminho até o Loki.
+      # Fonte nova de logs ganha uma consulta igual, com o servico dela.
+      - uid: infra-logs
+        title: Fonte sem logs
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 900, to: 0 }
+            datasourceUid: loki
+            model:
+              refId: A
+              expr: absent_over_time({servico="caddy-vps"}[15m])
+              queryType: instant
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              datasource: { type: __expr__, uid: __expr__ }
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        # O absent_over_time só devolve série quando falta log: resultado
+        # vazio é o normal.
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels:
+          severidade: critico
+        annotations:
+          summary: >-
+            {{ if $values.A }}Nenhuma linha de {{ $labels.servico }} no Loki em 15 min{{ else }}sem valor para avaliar os logs{{ end }}

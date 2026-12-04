@@ -29,7 +29,7 @@ Todo container gerenciado aqui usa a **faixa 200-299**, e hostname, VMID e
 | vaultwarden | 202 | 10.50.0.202 | senhas |
 | pi-lab | 203 | 10.50.0.203 | staging do Raspberry Pi: grupos `staging` + `pi_staging`, volume `/mnt/secure` no papel do LUKS |
 | bread-of-life | 204 | 10.50.0.204 | sincronização privada do Bread of Life |
-| observabilidade | 205 | 10.50.0.205 | Prometheus, Loki e Grafana |
+| observabilidade | 205 | 10.50.0.205 | Prometheus, Loki, Grafana e o ntfy dos avisos |
 
 `pi_staging` fica sob `pi_hosts` no Ansible, o grupo que recebe os playbooks
 do Raspberry Pi.

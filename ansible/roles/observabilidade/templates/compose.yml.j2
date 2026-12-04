@@ -64,9 +64,25 @@ services:
     logging: *logging
     restart: unless-stopped
 
+  # Canal dos avisos (ADR 0038). O Grafana publica pela rede do compose
+  # (http://ntfy); o celular lê por ntfy.lab, pelo Caddy do Proxmox.
+  ntfy:
+    image: {{ observabilidade_ntfy_image }}
+    # Lê o /etc/ntfy/server.yml, o caminho padrão.
+    command: ["serve"]
+    volumes:
+      - ./ntfy.yml:/etc/ntfy/server.yml:ro
+      - ntfy-dados:/var/lib/ntfy
+    ports:
+      - "{{ observabilidade_ts_ip }}:{{ observabilidade_ntfy_porta }}:80"
+    logging: *logging
+    restart: unless-stopped
+
 # Sem backup (ADR 0037): a configuração volta do Git e do vault; o
 # histórico de métricas e logs se perde com o LXC.
 volumes:
   prometheus-dados:
   loki-dados:
   grafana-dados:
+  # Cache de 72 h das mensagens e o user.db, que o ntfy.yml recria.
+  ntfy-dados:

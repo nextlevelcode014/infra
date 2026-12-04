@@ -21,6 +21,15 @@
         reverse_proxy observabilidade-lxc:3000
     }
 
+    # O app do ntfy mantém a assinatura numa resposta que não termina:
+    # flush_interval -1 entrega cada aviso na hora, sem buffer.
+    @ntfy host ntfy.{{ caddy_domain }}
+    handle @ntfy {
+        reverse_proxy observabilidade-lxc:2586 {
+            flush_interval -1
+        }
+    }
+
     @bread_of_life host bread-of-life.{{ caddy_domain }}
     handle @bread_of_life {
 {% if caddy_bread_of_life_client_ips %}

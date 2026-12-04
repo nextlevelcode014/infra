@@ -187,3 +187,12 @@ vault_mailserver_principal:
 # Senha do admin do Grafana da observabilidade (grafana.lab). Gere com:
 #   openssl rand -base64 32
 vault_observabilidade_grafana_senha: "CHANGE-ME"
+
+# ntfy dos avisos da observabilidade (ntfy.lab, ADR 0038).
+# Senha do usuário leitor, a que o app do celular usa. Gere com:
+#   openssl rand -hex 16
+vault_observabilidade_ntfy_leitor_senha: "CHANGE-ME"
+# Token com que o Grafana publica no tópico avisos: tk_ e 29 caracteres
+# minúsculos ou dígitos. Gere com:
+#   printf 'tk_%s\n' "$(openssl rand -hex 15 | cut -c1-29)"
+vault_observabilidade_ntfy_grafana_token: "tk_CHANGE-ME"

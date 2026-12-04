@@ -62,6 +62,11 @@ uptime_kuma_monitors:
   # --- Proxmox --------------------------------------------------------------
   - {id: proxmox-ping, group: proxmox, type: ping, name: "Proxmox (ping)", hostname: "{{ proxmox_host }}"}
   - {id: vaultwarden, group: proxmox, type: http, name: Vaultwarden, url: "https://vault.lab.nextlevelcode.pro/alive"}
+  # A observabilidade não avisa da própria queda: quem avisa é o Kuma, por
+  # e-mail. O ntfy cai junto com o LXC, então o Grafana fora e o ntfy fora
+  # só chegam por aqui (ADR 0038).
+  - {id: grafana, group: proxmox, type: http, name: Grafana, url: "https://grafana.lab.nextlevelcode.pro/api/health"}
+  - {id: ntfy, group: proxmox, type: http, name: ntfy, url: "https://ntfy.lab.nextlevelcode.pro/v1/health"}
   - {id: forgejo-ssh, group: proxmox, type: port, name: "Forgejo (SSH)", hostname: "{{ forgejo_tailscale_ip }}", port: 2222}
 
   # --- VPS: o que a internet vê ---------------------------------------------

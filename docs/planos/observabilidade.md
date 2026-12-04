@@ -2,8 +2,11 @@
 
 **Status em 04/12/2026:** etapas 1 a 3 ensaiadas no `lab`, com o critério
 de saída cumprido. Etapa 4 (Kubernetes) descartada. Etapa 5 em andamento:
-o log de acesso do Caddy da VPS está ligado, e `4xx` fica só no painel até
-haver linha de base.
+o LXC de observabilidade coleta métricas e logs do Caddy da VPS, e as
+regras de alerta avisam pelo ntfy do próprio LXC
+([ADR 0038](../decisoes/0038-alertas-da-observabilidade-pelo-ntfy-do-proprio-lxc.md)).
+`4xx` fica só no painel até haver linha de base. Seguem os outros alvos e,
+por último, o investigador.
 
 O [Uptime Kuma na Hetzner](../../ansible/docs/uptime-kuma.md) já avisa quando
 um serviço fica inacessível. A observabilidade deve ajudar a investigar

@@ -1,0 +1,31 @@
+# Gerido pelo Ansible. ntfy dos avisos da observabilidade (ADR 0038). Leva
+# hashes e token: modo 0600.
+#
+# Tudo negado por padrão. Usuários, permissões e tokens são declarados aqui e
+# sincronizados a cada partida (v2.14+): tirar um daqui o apaga do user.db.
+base-url: "https://{{ observabilidade_ntfy_dominio }}"
+listen-http: ":80"
+# Atrás do Caddy do Proxmox: o IP do cliente vem do X-Forwarded-For.
+behind-proxy: true
+
+cache-file: /var/lib/ntfy/cache.db
+cache-duration: 72h
+auth-file: /var/lib/ntfy/user.db
+auth-default-access: deny-all
+enable-signup: false
+enable-login: true
+
+# Sem upstream: o app Android recebe por conexão direta (instant delivery),
+# pela tailnet. Um iPhone precisaria do upstream-base-url do ntfy.sh.
+
+auth-users:
+  - "leitor:{{ observabilidade_ntfy_hashes.leitor }}:user"
+  - "grafana:{{ observabilidade_ntfy_hashes.grafana }}:user"
+
+# O tópico avisos também está fixo no notificacao.yml do Grafana e no guia.
+auth-access:
+  - "leitor:avisos:ro"
+  - "grafana:avisos:wo"
+
+auth-tokens:
+  - "grafana:{{ observabilidade_ntfy_grafana_token }}:grafana"

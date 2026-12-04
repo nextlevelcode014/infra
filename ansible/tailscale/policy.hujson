@@ -156,6 +156,13 @@
             "dst": ["tag:observabilidade"],
             "ip":  ["tcp:3100"],
         },
+        // O ntfy dos avisos (2586), atrás do Caddy do Proxmox (ntfy.lab). Só
+        // neste LXC: o grant dos backends acima vale para todo proxmox-lxc.
+        {
+            "src": ["tag:caddy"],
+            "dst": ["tag:observabilidade"],
+            "ip":  ["tcp:2586"],
+        },
         {
             "src": ["tag:observabilidade"],
             "dst": ["tag:caddy-vps"],
@@ -311,7 +318,7 @@
         {
             "src":    "tag:vps",
             "accept": ["tag:observabilidade:3100"],
-            "deny":   ["tag:observabilidade:22", "tag:observabilidade:9090"],
+            "deny":   ["tag:observabilidade:22", "tag:observabilidade:9090", "tag:observabilidade:2586"],
         },
         {
             "src": "infra-admin-1",
@@ -338,7 +345,7 @@
                 "tag:proxmox:22",
                 "tag:proxmox:8006",
                 "tag:proxmox-lxc:8080",
-                "tag:observabilidade:3000", "tag:observabilidade:3100",
+                "tag:observabilidade:3000", "tag:observabilidade:3100", "tag:observabilidade:2586",
                 "tag:caddy-vps:2020",
             ],
         },
@@ -349,8 +356,8 @@
         // O Caddy do Proxmox alcança os backends e o Uptime Kuma, e só eles.
         {
             "src":    "tag:caddy",
-            "accept": ["tag:pi:6868", "tag:pi:11000", "tag:proxmox-lxc:3000", "tag:proxmox-lxc:8080", "tag:proxmox-lxc:4000", "tag:caddy-vps:443"],
-            "deny":   ["tag:pi:22", "tag:pi:53", "tag:proxmox:8006", "tag:vps:22"],
+            "accept": ["tag:pi:6868", "tag:pi:11000", "tag:proxmox-lxc:3000", "tag:proxmox-lxc:8080", "tag:proxmox-lxc:4000", "tag:observabilidade:2586", "tag:caddy-vps:443"],
+            "deny":   ["tag:pi:22", "tag:pi:53", "tag:proxmox:8006", "tag:vps:22", "tag:observabilidade:3100"],
         },
         // O host do Proxmox só avisa o Uptime Kuma; não administra a VPS.
         {
@@ -396,7 +403,7 @@
                 "tag:forgejo:2222", "tag:forgejo:3000",
                 "tag:caddy:443", "tag:caddy-vps:443",
                 "tag:vps:22", "tag:vps:587", "tag:vps:993",
-                "tag:observabilidade:3000", "tag:observabilidade:3100", "tag:caddy-vps:2020",
+                "tag:observabilidade:3000", "tag:observabilidade:3100", "tag:observabilidade:2586", "tag:caddy-vps:2020",
             ],
         },
         // O CI do lab chega no Coolify do lab, e em mais nada.
@@ -410,7 +417,7 @@
                 "tag:proxmox-lxc:22", "tag:forgejo:3000",
                 "tag:caddy:443", "tag:caddy-vps:443",
                 "tag:vps:22",
-                "tag:observabilidade:3000", "tag:observabilidade:3100", "tag:caddy-vps:2020",
+                "tag:observabilidade:3000", "tag:observabilidade:3100", "tag:observabilidade:2586", "tag:caddy-vps:2020",
             ],
         },
         // Os LXCs só avisam o Uptime Kuma; não administram a VPS.

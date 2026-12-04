@@ -1,0 +1,36 @@
+# Gerido pelo Ansible. Para onde os alertas vão (ADR 0038): o tópico avisos
+# do ntfy do próprio LXC, que o app do celular assina pela tailnet.
+#
+# É o aviso original, que o plano manda manter independente do investigador.
+# Quando ele entrar, a rota dele vem como irmã desta, com continue: true,
+# como no ensaio (lab#30): uma rota lenta ou falhando não segura a outra.
+#
+# O $NTFY_TOKEN_GRAFANA vem do grafana.env (vault). Variável ausente vira
+# texto vazio, e o ntfy recusa o envio.
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: ntfy
+    receivers:
+      # Template grafana embutido no ntfy (v2.14+): transforma o JSON do
+      # webhook em título e texto legíveis.
+      - uid: aviso-ntfy
+        type: webhook
+        disableResolveMessage: false
+        settings:
+          url: http://ntfy/avisos?template=grafana
+          httpMethod: POST
+          authorization_scheme: Bearer
+          authorization_credentials: $NTFY_TOKEN_GRAFANA
+
+# Os tempos padrão do Alertmanager, não os curtos do ensaio: o primeiro aviso
+# de um grupo espera 30 s para juntar os irmãos, um alerta novo num grupo
+# aberto sai em até 5 min, e o que continua disparando é lembrado a cada 4 h.
+policies:
+  - orgId: 1
+    receiver: ntfy
+    group_by: ['alertname', 'servico']
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 4h

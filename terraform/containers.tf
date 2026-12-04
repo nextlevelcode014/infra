@@ -107,9 +107,10 @@ module "bread_of_life" {
   nesting          = true
 }
 
-# Prometheus, Loki e Grafana (docs/planos/observabilidade.md, etapa 5). O
-# tamanho é um ponto de partida: o plano pede medir CPU, RAM e disco com a
-# coleta real antes de fixar retenção e volumes.
+# Prometheus, Loki, Grafana e o ntfy dos avisos
+# (docs/planos/observabilidade.md, etapa 5). O tamanho é um ponto de
+# partida: o plano pede medir CPU, RAM e disco com a coleta real antes de
+# fixar retenção e volumes.
 module "observabilidade" {
   source           = "./modules/lxc"
   node_name        = var.node_name
