@@ -52,6 +52,12 @@ services:
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
       GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
       GF_NEWS_NEWS_FEED_ENABLED: "false"
+      # Plugins só pela imagem (ADR 0039): sem baixar nada do grafana.com ao
+      # subir, sem instalar pela interface. A tag fixa o que roda.
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_PLUGINS_PLUGIN_ADMIN_ENABLED: "false"
+      # Cada fonte de dados com backend é um processo próprio, mesmo sem uso.
+      GF_PLUGINS_DISABLE_PLUGINS: "{{ observabilidade_grafana_plugins_desligados | join(',') }}"
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/paineis:/etc/grafana/paineis:ro

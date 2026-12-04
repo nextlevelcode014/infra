@@ -222,6 +222,15 @@ ssh root@proxmox 'pct exec 205 -- du -sh /var/lib/docker/volumes/observabilidade
 E, no Grafana, a taxa de ingestão do Loki:
 `sum(rate(loki_distributor_bytes_received_total[1d]))`.
 
+No volume do Grafana, o `plugins/` fica vazio e o Grafana tem um processo
+`gpx_` por fonte de dados ligada (só Prometheus e Loki), porque os plugins
+vêm só da imagem (ADR 0039). Se o volume crescer por ali ou aparecerem
+mais processos, a configuração não está valendo:
+
+```bash
+ssh root@proxmox 'pct exec 205 -- docker top observabilidade-grafana-1 -o pid,rss,args' | grep gpx_
+```
+
 ### Exercício de degradação
 
 Confere que uma lentidão com o serviço no ar chega como alerta e se

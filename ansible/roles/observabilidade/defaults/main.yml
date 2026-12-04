@@ -4,6 +4,9 @@ observabilidade_dir: /opt/observabilidade
 # Versões do ensaio no lab (lab#31), exatas (ADR 0005).
 observabilidade_prometheus_image: "prom/prometheus:v3.16.0"
 observabilidade_loki_image: "grafana/loki:3.7.11"
+# Ao trocar a tag do Grafana, confira os processos gpx_ (docs/observabilidade.md,
+# "Medir"): fonte de dados nova na imagem sobe processo até entrar em
+# observabilidade_grafana_plugins_desligados.
 observabilidade_grafana_image: "grafana/grafana:13.3.2"
 observabilidade_ntfy_image: "binwiederhier/ntfy:v2.38.3"
 
@@ -13,6 +16,22 @@ observabilidade_prometheus_retencao: 30d
 observabilidade_loki_retencao: 720h
 
 observabilidade_ambiente: producao
+
+# Fontes de dados da imagem que a stack não usa (ADR 0039). Cada uma rodaria
+# como um processo próprio (~25 MiB). Para usar uma, tire o nome daqui.
+observabilidade_grafana_plugins_desligados:
+  - cloudwatch
+  - elasticsearch
+  - grafana-postgresql-datasource
+  - grafana-pyroscope-datasource
+  - influxdb
+  - jaeger
+  - mssql
+  - mysql
+  - opentsdb
+  - stackdriver
+  - tempo
+  - zipkin
 
 # Grafana e Loki publicados no IP Tailscale do LXC; o Prometheus só no
 # 127.0.0.1, porque quem o consulta é o Grafana, pela rede do compose.

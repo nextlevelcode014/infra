@@ -140,6 +140,26 @@
   no_log: true
   register: observabilidade_grafana_env
 
+# Plugins só pela imagem (ADR 0039). O que estiver no plugins/ do volume vale
+# sobre a versão da imagem: é o que sobrou da pré-instalação, ou algo posto à
+# mão. Apaga o conteúdo, não o diretório, para o vazio dar changed=0. Num host
+# novo o volume ainda não existe e o find só avisa.
+- name: Listar os plugins baixados no volume do Grafana
+  ansible.builtin.find:
+    paths: /var/lib/docker/volumes/observabilidade_grafana-dados/_data/plugins
+    file_type: any
+    hidden: true
+  register: observabilidade_grafana_plugins_baixados
+
+- name: Apagar os plugins baixados no volume do Grafana
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ observabilidade_grafana_plugins_baixados.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  register: observabilidade_grafana_plugins_apagados
+
 - name: Subir a stack de observabilidade
   ansible.builtin.include_role:
     name: compose_stack
@@ -161,7 +181,10 @@
     - {servico: [loki], mudou: "{{ observabilidade_loki_config is changed }}"}
     - {servico: [ntfy], mudou: "{{ observabilidade_ntfy_config is changed }}"}
     - servico: [grafana]
-      mudou: "{{ observabilidade_grafana_arquivos is changed or observabilidade_grafana_env is changed }}"
+      mudou: >-
+        {{ observabilidade_grafana_arquivos is changed
+           or observabilidade_grafana_env is changed
+           or observabilidade_grafana_plugins_apagados is changed }}
   loop_control:
     label: "{{ item.servico[0] }}"
   when:
