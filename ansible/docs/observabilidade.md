@@ -212,15 +212,59 @@ Confira no plan: `1 to add, 0 to change, 1 to destroy`, só o container.
 
 ### Medir
 
-O plano pede medir antes de fixar retenção e tamanho. Depois de uma semana:
+O plano pede medir antes de fixar retenção e tamanho: uma leitura com 24 h
+e outra com uma semana, contadas da última mudança que altera o consumo.
+
+O retrato do momento:
 
 ```bash
 ssh root@proxmox 'pct exec 205 -- docker stats --no-stream'
 ssh root@proxmox 'pct exec 205 -- du -sh /var/lib/docker/volumes/observabilidade_*'
+ssh root@proxmox 'pct exec 205 -- df -h /'
 ```
 
-E, no Grafana, a taxa de ingestão do Loki:
-`sum(rate(loki_distributor_bytes_received_total[1d]))`.
+A janela inteira vem do Prometheus, que coleta a si mesmo, o Loki e o
+Grafana. A consulta vai pela API dentro do container, sem login no Grafana.
+Salve o bloco num arquivo (`medir.sh`), ajuste `j` (`24h` ou `7d`) e rode
+`ssh root@proxmox 'pct exec 205 -- sh -s' < medir.sh`:
+
+```sh
+j=24h
+q() {
+  echo "# $1"
+  { docker exec observabilidade-prometheus-1 wget -qO- \
+      "http://127.0.0.1:9090/api/v1/query?query=$(echo "$1" | sed 's/ /%20/g')"
+    echo; } |
+    tr '{' '\n' | sed -n 's/.*"job":"\([^"]*\)"},"value":\[[^,]*,"\([^"]*\)".*/  \1 \2/p'
+}
+q "sum by(job)(rate(process_cpu_seconds_total[$j]))"
+q "max by(job)(max_over_time(process_resident_memory_bytes[$j]))"
+q "sum by(job)(rate(loki_distributor_bytes_received_total[$j]))"
+q "sum by(job)(rate(prometheus_tsdb_head_samples_appended_total[$j]))"
+q "max by(job)(prometheus_tsdb_head_series)"
+q "max by(job)(prometheus_tsdb_storage_blocks_bytes)"
+q "max by(job)(prometheus_tsdb_wal_storage_size_bytes)"
+```
+
+Como ler, na ordem:
+
+- **CPU:** média na janela, em fração de um núcleo (`0.016` = 1,6 %).
+- **RSS máximo:** pico na janela, em bytes. Só do processo principal, sem
+  os `gpx_` do Grafana, e conta as páginas do binário mapeado: sai acima
+  do `docker stats` (Grafana ~370 MB contra ~190 MiB). Serve para ver
+  pico; a RAM de referência é a do `docker stats`.
+- **Ingestão do Loki:** bytes por segundo, antes da compressão. Vezes
+  86 400 dá o volume bruto por dia.
+- **Amostras e séries do Prometheus:** amostras por segundo e séries
+  ativas. Uma amostra ocupa cerca de 1 a 2 bytes no bloco compactado:
+  amostras/s × 86 400 × 2 dá o teto do crescimento diário.
+- **Blocos e WAL:** o disco do Prometheus (e o WAL do Loki). Os blocos
+  ficam em zero nas primeiras horas e o WAL cresce até a compactação, de
+  2 em 2 h; por isso o `du` de um momento só não mede crescimento. Compare
+  os blocos entre a leitura de 24 h e a de uma semana.
+
+A escrita em disco do `docker stats` (`BLOCK I/O`) acumula desde que o
+container subiu; `docker ps` dá há quanto tempo foi.
 
 No volume do Grafana, o `plugins/` fica vazio e o Grafana tem um processo
 `gpx_` por fonte de dados ligada (só Prometheus e Loki), porque os plugins
