@@ -1,0 +1,72 @@
+# Gerido pelo Ansible. Stack de observabilidade (docs/observabilidade.md).
+
+# Todo container escreve no journal do LXC, com o nome do serviço num campo
+# próprio: é de lá que um Alloy local vai ler quando a stack se observar.
+x-logging: &logging
+  driver: journald
+  options:
+    tag: "{% raw %}{{.Name}}{% endraw %}"
+    labels: com.docker.compose.service
+
+services:
+  prometheus:
+    image: {{ observabilidade_prometheus_image }}
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time={{ observabilidade_prometheus_retencao }}
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-dados:/prometheus
+    ports:
+      - "127.0.0.1:{{ observabilidade_prometheus_porta }}:9090"
+    logging: *logging
+    restart: unless-stopped
+
+  # Monolítico, em disco local: o modo ensaiado no lab. Sem autenticação:
+  # quem alcança a porta escreve e lê. Por isso ela fica só no IP Tailscale,
+  # e o grant da tailnet diz quem chega (tailscale/policy.hujson).
+  loki:
+    image: {{ observabilidade_loki_image }}
+    command: ["-config.file=/etc/loki/loki.yml"]
+    volumes:
+      - ./loki.yml:/etc/loki/loki.yml:ro
+      - loki-dados:/loki
+    ports:
+      - "{{ observabilidade_ts_ip }}:{{ observabilidade_loki_porta }}:3100"
+    logging: *logging
+    restart: unless-stopped
+
+  grafana:
+    image: {{ observabilidade_grafana_image }}
+    env_file:
+      - grafana.env
+    environment:
+      # Entra nos links que o Grafana gera.
+      GF_SERVER_ROOT_URL: "https://{{ observabilidade_grafana_dominio }}/"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      # Nada sai do LXC sem pedido: sem estatística de uso, sem checar
+      # versão nova, sem feed de notícias.
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/paineis:/etc/grafana/paineis:ro
+      - grafana-dados:/var/lib/grafana
+    ports:
+      - "{{ observabilidade_ts_ip }}:{{ observabilidade_grafana_porta }}:3000"
+    depends_on:
+      - prometheus
+      - loki
+    logging: *logging
+    restart: unless-stopped
+
+# Sem backup (ADR 0037): a configuração volta do Git e do vault; o
+# histórico de métricas e logs se perde com o LXC.
+volumes:
+  prometheus-dados:
+  loki-dados:
+  grafana-dados:

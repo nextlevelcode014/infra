@@ -2,6 +2,10 @@
 {
 	email {{ caddy_email }}
 
+	# Métricas HTTP (requisições, status, duração), servidas no site de
+	# métricas no fim deste arquivo.
+	metrics
+
 	# O log de erro (http.log.error) grava a requisição que falhou: o mesmo
 	# filtro do log de acesso, abaixo (ADR 0036).
 	log default {
@@ -89,3 +93,14 @@
 	reverse_proxy {{ site.upstream }}
 }
 {% endfor %}
+
+# --- Métricas (só tailnet) ----------------------------------------------------
+# Para o Prometheus da observabilidade. O UFW fecha a porta para a internet
+# (só 80/443 e a tailscale0 passam); o so_tailnet corta o que chegar por fora
+# mesmo assim. Em todas as interfaces, e não só no IP Tailscale: um bind nele
+# derrubaria o Caddy inteiro, os sites públicos junto, num boot em que o
+# tailscaled ainda não atribuiu o IP.
+http://:{{ caddy_vps_metricas_porta }} {
+	import so_tailnet
+	metrics
+}

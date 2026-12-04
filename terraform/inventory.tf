@@ -62,3 +62,16 @@ resource "ansible_host" "bread_of_life" {
     lxc_vmid                     = module.bread_of_life.vm_id
   }
 }
+
+resource "ansible_host" "observabilidade" {
+  name   = "observabilidade"
+  groups = ["lxc"]
+
+  depends_on = [module.observabilidade]
+  variables = {
+    ansible_host                 = module.observabilidade.ip_address
+    ansible_user                 = "root"
+    ansible_ssh_private_key_file = "~/.ssh/id_ed25519.pub"
+    lxc_vmid                     = module.observabilidade.vm_id
+  }
+}

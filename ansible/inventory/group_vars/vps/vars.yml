@@ -125,3 +125,7 @@ anubis_instances:
         - name: forgejo-healthz
           action: ALLOW
           path_regex: ^/api/healthz$
+
+# Alloy: o que do journal da VPS vai ao Loki da observabilidade.
+alloy_unidades:
+  - {unidade: caddy.service, servico: caddy-vps}

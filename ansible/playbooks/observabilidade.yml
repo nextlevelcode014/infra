@@ -1,0 +1,9 @@
+---
+# O container é criado pelo Terraform (terraform/containers.tf), e a base
+# dele (Tailscale, DNS, Docker) vem do lxc.yml. Aqui entra só a stack.
+# Ordem e passos manuais: docs/observabilidade.md.
+- name: Configurar a observabilidade
+  hosts: observabilidade
+  gather_facts: true
+  roles:
+    - role: observabilidade

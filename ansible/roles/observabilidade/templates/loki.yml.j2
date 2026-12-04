@@ -1,0 +1,44 @@
+# Gerido pelo Ansible. Loki monolítico com disco local, como no ensaio do
+# lab: um processo, sem anel distribuído, sem objeto em nuvem.
+auth_enabled: false
+
+server:
+  http_listen_port: 3100
+  log_level: warn
+
+common:
+  path_prefix: /loki
+  replication_factor: 1
+  ring:
+    kvstore:
+      store: inmemory
+  storage:
+    filesystem:
+      chunks_directory: /loki/chunks
+      rules_directory: /loki/rules
+
+schema_config:
+  configs:
+    - from: "2026-12-01"
+      store: tsdb
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+
+limits_config:
+  retention_period: {{ observabilidade_loki_retencao }}
+  # O Loki 3 cria sozinho um rótulo service_name. Os rótulos são os do
+  # Alloy, e só eles (ADR 0037).
+  discover_service_name: []
+  # O journal da VPS guarda até 12 h de Caddy antes da primeira leitura.
+  reject_old_samples_max_age: 24h
+
+compactor:
+  working_directory: /loki/compactor
+  retention_enabled: true
+  delete_request_store: filesystem
+
+analytics:
+  reporting_enabled: false

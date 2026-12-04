@@ -1,0 +1,29 @@
+---
+observabilidade_dir: /opt/observabilidade
+
+# Versões do ensaio no lab (lab#31), exatas (ADR 0005).
+observabilidade_prometheus_image: "prom/prometheus:v3.16.0"
+observabilidade_loki_image: "grafana/loki:3.7.11"
+observabilidade_grafana_image: "grafana/grafana:13.3.2"
+
+# Retenção de partida. O plano pede medir o crescimento com a coleta real
+# antes de fixar (docs/observabilidade.md, "Medir").
+observabilidade_prometheus_retencao: 30d
+observabilidade_loki_retencao: 720h
+
+observabilidade_ambiente: producao
+
+# Grafana e Loki publicados no IP Tailscale do LXC; o Prometheus só no
+# 127.0.0.1, porque quem o consulta é o Grafana, pela rede do compose.
+observabilidade_ts_ip: "{{ ansible_facts['tailscale0']['ipv4']['address'] }}"
+observabilidade_grafana_porta: 3000
+observabilidade_prometheus_porta: 9090
+observabilidade_grafana_dominio: "grafana.{{ caddy_domain }}"
+observabilidade_grafana_senha: "{{ vault_observabilidade_grafana_senha }}"
+
+# Alvos de métricas fora do LXC. O LXC resolve nomes da tailnet (lxc_dns),
+# e cada porta precisa de grant no tailscale/policy.hujson.
+observabilidade_alvos:
+  - job: caddy
+    alvo: "hetzner.{{ tailnet }}:{{ caddy_vps_metricas_porta }}"
+    servico: caddy-vps

@@ -5,6 +5,7 @@
 #   vaultwarden  -> vmid 202 -> 10.50.0.202
 #   pi-lab       -> vmid 203 -> 10.50.0.203  (staging do Raspberry Pi)
 #   bread-of-life -> vmid 204 -> 10.50.0.204
+#   observabilidade -> vmid 205 -> 10.50.0.205
 # O Ansible consome isso pelo grupo "lxc" (ver inventory.tf).
 
 module "caddy" {
@@ -106,6 +107,28 @@ module "bread_of_life" {
   nesting          = true
 }
 
+# Prometheus, Loki e Grafana (docs/planos/observabilidade.md, etapa 5). O
+# tamanho é um ponto de partida: o plano pede medir CPU, RAM e disco com a
+# coleta real antes de fixar retenção e volumes.
+module "observabilidade" {
+  source           = "./modules/lxc"
+  node_name        = var.node_name
+  vm_id            = 205
+  hostname         = "observabilidade"
+  ip_address       = "10.50.0.205/24"
+  bridge           = local.lxc_bridge
+  gateway          = local.lxc_gateway
+  cores            = 2
+  memory           = 2048
+  disk_size        = 30
+  datastore_id     = "local-lvm"
+  template_file_id = local.ubuntu_template
+  template_type    = local.template_type
+  dns_servers      = local.dns_servers
+  ssh_public_key   = local.ssh_public_key
+  nesting          = true
+}
+
 output "caddy" {
   description = "Container Caddy IP"
   value       = module.caddy.ip_address
@@ -124,4 +147,9 @@ output "vaultwarden" {
 output "pi_lab" {
   description = "Container pi-lab IP"
   value       = module.pi_lab.ip_address
+}
+
+output "observabilidade" {
+  description = "Container observabilidade IP"
+  value       = module.observabilidade.ip_address
 }

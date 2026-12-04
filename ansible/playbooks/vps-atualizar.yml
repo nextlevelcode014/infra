@@ -17,6 +17,7 @@
     vps_atualizar_composes:
       - /opt/anubis/compose.yml
       - /opt/uptime-kuma/compose.yml
+      - /opt/alloy/compose.yml
   tasks:
     - name: Registrar as versões dos containers
       ansible.builtin.include_role:

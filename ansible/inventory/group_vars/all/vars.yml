@@ -55,6 +55,16 @@ forgejo_signing_ssh_public_key: "{{ vault_forgejo_signing_ssh_public_key }}"
 caddy_email: "work@nextlevelcode.pro"
 caddy_domain: "lab.nextlevelcode.pro"
 
+# Porta das métricas do Caddy da VPS, que o Prometheus da observabilidade
+# coleta pela tailnet. Aqui, e não no group_vars/vps, porque os dois lados
+# leem: o Caddyfile.vps.j2 e o prometheus.yml.j2 (grant no policy.hujson).
+caddy_vps_metricas_porta: 2020
+
+# LXC de observabilidade (docs/observabilidade.md). O Alloy da VPS envia ao
+# Loki pelo IP Tailscale, porque a VPS não resolve nomes da tailnet.
+observabilidade_loki_porta: 3100
+observabilidade_tailscale_ip: "{{ vault_observabilidade_tailscale_ip }}"
+
 # Sites do *.lab que moram no Pi: <host>.lab -> porta publicada no IP
 # Tailscale dele. O Caddy do Proxmox e o reserva do Pi leem daqui, e cada
 # porta precisa de grant no tailscale/policy.hujson.

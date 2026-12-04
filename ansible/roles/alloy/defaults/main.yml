@@ -1,0 +1,15 @@
+---
+alloy_dir: /opt/alloy
+# Versão do ensaio no lab (lab#31), exata (ADR 0005).
+alloy_image: "grafana/alloy:v1.22.0"
+
+# Rótulos só servico e ambiente (ADR 0037). O servico vem da unidade do
+# systemd; só as unidades listadas vão ao Loki.
+alloy_ambiente: producao
+alloy_unidades: []
+#   - {unidade: caddy.service, servico: caddy-vps}
+
+alloy_loki_url: "http://{{ observabilidade_tailscale_ip }}:{{ observabilidade_loki_porta }}/loki/api/v1/push"
+
+# Na primeira leitura, não volta mais que isto no journal.
+alloy_max_age: 12h

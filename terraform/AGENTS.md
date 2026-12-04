@@ -29,12 +29,13 @@ Todo container gerenciado aqui usa a **faixa 200-299**, e hostname, VMID e
 | vaultwarden | 202 | 10.50.0.202 | senhas |
 | pi-lab | 203 | 10.50.0.203 | staging do Raspberry Pi: grupos `staging` + `pi_staging`, volume `/mnt/secure` no papel do LUKS |
 | bread-of-life | 204 | 10.50.0.204 | sincronização privada do Bread of Life |
+| observabilidade | 205 | 10.50.0.205 | Prometheus, Loki e Grafana |
 
 `pi_staging` fica sob `pi_hosts` no Ansible, o grupo que recebe os playbooks
 do Raspberry Pi.
 
 O módulo `lxc` **valida** a faixa e falha o plano se você sair dela. Próximo
-container livre: `205`.
+container livre: `206`.
 
 Rede padrão (`local.tf`): bridge `vmbr1`, só do Proxmox, gateway
 `10.50.0.1` (o próprio Proxmox, com NAT para fora), bootstrap DNS4EU Unfiltered

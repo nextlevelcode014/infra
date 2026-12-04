@@ -1,0 +1,12 @@
+# Gerido pelo Ansible. Os painéis vêm do diretório versionado; edição pela
+# interface não é salva: mudança vai no JSON e passa pelo PR.
+apiVersion: 1
+
+providers:
+  - name: infra
+    folder: Infra
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/paineis

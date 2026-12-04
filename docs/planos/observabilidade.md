@@ -300,7 +300,9 @@ de observabilidade existir. Num serviço aberto à internet, a maior parte dos
 `4xx` é ruído (robôs procurando caminhos, URL errada), e um alerta que
 dispara com isso acaba ignorado. Com a máquina no ar, os logs acumulados no
 journal da VPS desde a ativação servem de linha de base para decidir se
-algum `4xx` vira alerta. Os candidatos são os que indicam algo nosso
+algum `4xx` vira alerta. A linha de base se lê com `journalctl` na VPS: na
+primeira leitura, o Alloy só envia ao Loki as últimas 12 h, para não levar
+linhas de antes do filtro do #153. Os candidatos são os que indicam algo nosso
 quebrado: o runner recebendo `401`/`404` no `FetchTask` e `401`/`403`
 repetidos de um mesmo IP no login ou na API.
 

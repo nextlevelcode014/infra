@@ -91,3 +91,4 @@ uptime_kuma_reboot_watch:
   forgejo: LXC Forgejo
   vaultwarden: LXC Vaultwarden
   bread-of-life: LXC Bread of Life
+  observabilidade: LXC Observabilidade

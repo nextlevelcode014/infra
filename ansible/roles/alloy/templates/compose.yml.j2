@@ -1,0 +1,29 @@
+# Gerido pelo Ansible. Alloy lendo o journal do host e enviando ao Loki da
+# observabilidade (docs/observabilidade.md).
+services:
+  alloy:
+    image: {{ alloy_image }}
+    command:
+      - run
+      # Só dentro do container: ninguém de fora consulta o Alloy.
+      - --server.http.listen-addr=127.0.0.1:12345
+      - --storage.path=/var/lib/alloy/data
+      # Sem estatística de uso para a Grafana Labs.
+      - --disable-reporting
+      - /etc/alloy/config.alloy
+    # Usuário alloy da própria imagem (ela roda como root por padrão) e só o
+    # grupo que lê o journal. Sem o socket do Docker, que daria a ele o
+    # controle do host.
+    user: "473:473"
+    group_add:
+      - "{{ alloy_journal_gid }}"
+    volumes:
+      - ./config.alloy:/etc/alloy/config.alloy:ro
+      - /var/log/journal:/var/log/journal:ro
+      # É pelo machine-id que a biblioteca acha o diretório certo do journal.
+      - /etc/machine-id:/etc/machine-id:ro
+      - alloy-dados:/var/lib/alloy/data
+    restart: unless-stopped
+
+volumes:
+  alloy-dados:

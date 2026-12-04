@@ -25,6 +25,7 @@
 - import_playbook: playbooks/forgejo.yml
 - import_playbook: playbooks/vaultwarden.yml
 - import_playbook: playbooks/bread-of-life.yml
+- import_playbook: playbooks/observabilidade.yml
 - import_playbook: playbooks/pi.yml
 - import_playbook: playbooks/gluetun.yml
 - import_playbook: playbooks/arr-stack.yml
@@ -39,3 +40,4 @@
 - import_playbook: playbooks/anubis.yml
 - import_playbook: playbooks/caddy-vps.yml
 - import_playbook: playbooks/uptime-kuma.yml
+- import_playbook: playbooks/alloy-vps.yml

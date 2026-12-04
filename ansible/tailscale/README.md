@@ -36,16 +36,6 @@ Depois de salvar, com o Tailscale conectado em cada dispositivo, confirme
 que o app sincroniza a caixa via IMAPS e consegue enviar uma mensagem via
 SMTP autenticado. Use as configurações do [guia do Mailserver](../docs/mailserver.md).
 
-### Funnel do webhook temporário
-
-O alias `webhook-temporario` autoriza o Funnel para um único nó, preservando
-sua identidade na tailnet. A publicação é configurada no próprio nó e deve
-apontar para o proxy local dedicado ao webhook. Depois de publicar, rode
-`sudo tailscale funnel status` no nó para conferir a origem configurada e
-valide de fora da tailnet que o proxy aceita a rota do webhook e rejeita
-as demais. Ao encerrar o uso temporário, desative a publicação e remova
-o alias e seu atributo em um PR.
-
 ## Mudou no console?
 
 Qualquer edição feita direto no console precisa voltar para cá num PR — senão
@@ -64,6 +54,7 @@ nome do nó antes: o nome MagicDNS pode diferir do hostname.
 | LXC do Forgejo | `tag:proxmox-lxc`, `tag:forgejo` |
 | LXC do Vaultwarden | `tag:proxmox-lxc`, `tag:vaultwarden` |
 | LXC do Bread of Life | `tag:proxmox-lxc` |
+| LXC de observabilidade | `tag:proxmox-lxc`, `tag:observabilidade` |
 | VPS | `tag:vps`, `tag:caddy-vps` |
 | Nós Tailscale em container (sidecar do FMD, exit node) | `tag:containers`; o FMD também `tag:public` (Funnel) |
 | Máquinas do repo `lab` | `tag:lab`, pela auth key efêmera (não se aplica à mão) |

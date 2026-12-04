@@ -1,0 +1,64 @@
+// Gerido pelo Ansible. Do journal do host ao Loki da observabilidade.
+// Só entram as unidades de alloy_unidades, cada uma com o seu servico.
+//
+// Rótulos: servico e ambiente, e mais nada (ADR 0037). Status, caminho e
+// duração estão no JSON da linha e se filtram com `| json` na consulta.
+
+loki.relabel "journal" {
+  forward_to = []
+
+  rule {
+    source_labels = ["__journal__systemd_unit"]
+    regex         = `{{ alloy_unidades | map(attribute='unidade') | map('regex_escape') | join('|') }}`
+    action        = "keep"
+  }
+{% for u in alloy_unidades %}
+
+  rule {
+    source_labels = ["__journal__systemd_unit"]
+    regex         = `{{ u.unidade | regex_escape }}`
+    target_label  = "servico"
+    replacement   = "{{ u.servico }}"
+  }
+{% endfor %}
+}
+
+loki.source.journal "host" {
+  max_age       = "{{ alloy_max_age }}"
+  labels        = { ambiente = "{{ alloy_ambiente }}" }
+  relabel_rules = loki.relabel.journal.rules
+  forward_to    = [loki.process.conteudo.receiver]
+}
+
+// Segunda camada: o Caddy já tira a query string e os cabeçalhos (ADR
+// 0036), mas uma unidade nova pode não tirar. O valor sai, o nome fica.
+// Isto protege o Loki, não o journal do host.
+loki.process "conteudo" {
+  forward_to = [loki.relabel.rotulos.receiver]
+
+  stage.replace {
+    expression = `(?i)authorization:\s*bearer\s+([^\s"&]+)`
+    replace    = "<removido>"
+  }
+
+  stage.replace {
+    expression = `(?i)(?:token|senha|password|passwd|secret|api[_-]?key)=([^&\s"]+)`
+    replace    = "<removido>"
+  }
+}
+
+// O loki.source.journal põe sozinho um rótulo job; sai aqui.
+loki.relabel "rotulos" {
+  forward_to = [loki.write.observabilidade.receiver]
+
+  rule {
+    action = "labeldrop"
+    regex  = "job"
+  }
+}
+
+loki.write "observabilidade" {
+  endpoint {
+    url = "{{ alloy_loki_url }}"
+  }
+}

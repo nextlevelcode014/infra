@@ -1,0 +1,97 @@
+---
+# A porta do Loki e a do Grafana ficam no IP Tailscale. No boot, o Docker
+# pode subir antes de o tailscaled atribuir o IP, e o container falharia com
+# "cannot assign requested address" sem tentar de novo. Com nonlocal_bind o
+# bind passa, e a porta começa a responder quando o IP chega. Vale só para a
+# rede deste container (cada LXC tem a sua).
+# O Loki publica no IP do fato e o Alloy da VPS envia ao IP do vault. Se os
+# dois divergirem (LXC recriado, vault esquecido), os logs param sem erro.
+- name: Conferir o IP Tailscale do LXC contra o vault
+  ansible.builtin.assert:
+    that:
+      - "'tailscale0' in ansible_facts"
+      - observabilidade_ts_ip == observabilidade_tailscale_ip
+    fail_msg: >-
+      Sem tailscale0 ou com IP diferente do vault_observabilidade_tailscale_ip.
+      Rode antes o lxc.yml e atualize o vault (docs/observabilidade.md).
+
+- name: Permitir bind num IP que ainda não existe
+  ansible.posix.sysctl:
+    name: net.ipv4.ip_nonlocal_bind
+    value: "1"
+    sysctl_file: /etc/sysctl.d/60-observabilidade.conf
+    state: present
+
+- name: Preparar o diretório da stack
+  ansible.builtin.include_role:
+    name: compose_stack
+    tasks_from: dir
+  vars:
+    compose_stack_dir: "{{ observabilidade_dir }}"
+
+- name: Renderizar o prometheus.yml
+  ansible.builtin.template:
+    src: prometheus.yml.j2
+    dest: "{{ observabilidade_dir }}/prometheus.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  register: observabilidade_prometheus_config
+
+- name: Renderizar o loki.yml
+  ansible.builtin.template:
+    src: loki.yml.j2
+    dest: "{{ observabilidade_dir }}/loki.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  register: observabilidade_loki_config
+
+# Fontes de dados e painéis em arquivo: recriar o LXC devolve o mesmo
+# Grafana, sem clique. O copy não apaga do host o que saiu do role: painel
+# removido do Git sai também à mão (docs/observabilidade.md).
+- name: Copiar o provisionamento e os painéis do Grafana
+  ansible.builtin.copy:
+    src: grafana/
+    dest: "{{ observabilidade_dir }}/grafana/"
+    owner: root
+    group: root
+    mode: "0644"
+    directory_mode: "0755"
+  register: observabilidade_grafana_arquivos
+
+- name: Renderizar o grafana.env
+  ansible.builtin.template:
+    src: grafana.env.j2
+    dest: "{{ observabilidade_dir }}/grafana.env"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  register: observabilidade_grafana_env
+
+- name: Subir a stack de observabilidade
+  ansible.builtin.include_role:
+    name: compose_stack
+  vars:
+    compose_stack_dir: "{{ observabilidade_dir }}"
+
+# Os três só leem a configuração ao subir. Se o compose mudou, o passo
+# acima já recriou todos; isto cobre a troca só da configuração. Fora do
+# --check: no primeiro run a stack ainda não existe.
+- name: Reiniciar o que teve a configuração trocada
+  community.docker.docker_compose_v2:
+    project_src: "{{ observabilidade_dir }}"
+    services: "{{ item.servico }}"
+    state: restarted
+  loop:
+    - {servico: [prometheus], mudou: "{{ observabilidade_prometheus_config is changed }}"}
+    - {servico: [loki], mudou: "{{ observabilidade_loki_config is changed }}"}
+    - servico: [grafana]
+      mudou: "{{ observabilidade_grafana_arquivos is changed or observabilidade_grafana_env is changed }}"
+  loop_control:
+    label: "{{ item.servico[0] }}"
+  when:
+    - not ansible_check_mode
+    - item.mudou | bool
+    - compose_stack_render is not changed

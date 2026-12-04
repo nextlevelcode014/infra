@@ -1,0 +1,48 @@
+---
+- name: Exigir ao menos uma unidade do journal
+  ansible.builtin.assert:
+    that: alloy_unidades | length > 0
+    fail_msg: Defina alloy_unidades no group_vars do host.
+
+- name: Preparar o diretório da stack
+  ansible.builtin.include_role:
+    name: compose_stack
+    tasks_from: dir
+  vars:
+    compose_stack_dir: "{{ alloy_dir }}"
+
+# O container lê o journal só com o grupo, sem root (ADR 0037). O gid muda
+# de host para host.
+- name: Ler o gid do systemd-journal
+  ansible.builtin.getent:
+    database: group
+    key: systemd-journal
+
+- name: Renderizar a configuração do Alloy
+  ansible.builtin.template:
+    src: config.alloy.j2
+    dest: "{{ alloy_dir }}/config.alloy"
+    owner: root
+    group: root
+    mode: "0644"
+  register: alloy_config
+
+- name: Subir o Alloy
+  ansible.builtin.include_role:
+    name: compose_stack
+  vars:
+    compose_stack_dir: "{{ alloy_dir }}"
+    alloy_journal_gid: "{{ ansible_facts.getent_group['systemd-journal'][1] }}"
+
+# O Alloy só lê a configuração ao subir. Se o compose mudou, o passo acima
+# já recriou o container; isto cobre a troca só da configuração. Fora do
+# --check: no primeiro run a stack ainda não existe.
+- name: Reiniciar o Alloy para ler a configuração nova
+  community.docker.docker_compose_v2:
+    project_src: "{{ alloy_dir }}"
+    services: [alloy]
+    state: restarted
+  when:
+    - not ansible_check_mode
+    - alloy_config is changed
+    - compose_stack_render is not changed

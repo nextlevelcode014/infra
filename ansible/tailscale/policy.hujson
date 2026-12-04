@@ -8,7 +8,7 @@
 
     "ipsets": {},
 
-    // IPs Tailscale dos dispositivos de administração, correio e webhook.
+    // IPs Tailscale dos dispositivos de administração e correio.
     // Os IPs reais ficam fora do repo: troque os placeholders no console
     // (tailscale/README.md).
     "hosts": {
@@ -16,7 +16,6 @@
         "infra-admin-2": "<ip-tailscale-do-desktop-2>",
         "correio-desktop": "<ip-tailscale-do-desktop-de-correio>",
         "correio-celular": "<ip-tailscale-do-celular-de-correio>",
-        "webhook-temporario": "<ip-tailscale-do-webhook>",
     },
 
     "grants": [
@@ -148,6 +147,21 @@
             "ip":  ["tcp:443"],
         },
 
+        // --- Observabilidade ---------------------------------------------------
+        // O Alloy da VPS envia o journal do Caddy ao Loki (3100), e o
+        // Prometheus coleta as métricas do Caddy da VPS (2020). O Grafana
+        // (3000) passa pelo grant do Caddy do Proxmox acima.
+        {
+            "src": ["tag:vps"],
+            "dst": ["tag:observabilidade"],
+            "ip":  ["tcp:3100"],
+        },
+        {
+            "src": ["tag:observabilidade"],
+            "dst": ["tag:caddy-vps"],
+            "ip":  ["tcp:2020"],
+        },
+
         // --- VPS --------------------------------------------------------------
         // Caddy público -> Forgejo de produção (forge.nextlevelcode.pro).
         {
@@ -270,6 +284,8 @@
         "tag:pi":          ["autogroup:admin"],
         "tag:vps":         ["autogroup:admin"],
         "tag:caddy-vps":   ["autogroup:admin"],
+        // LXC de observabilidade: recebe logs e coleta métricas.
+        "tag:observabilidade": ["autogroup:admin"],
         // Máquinas do repo lab (auth key efêmera). Não alcançam nada da infra.
         "tag:lab":         ["autogroup:admin"],
         // Runner do GitHub Actions dos testes do lab (OAuth client com esta
@@ -280,13 +296,23 @@
     "nodeAttrs": [
         // Funnel dos serviços que optam explicitamente via tag.
         {"target": ["tag:public"], "attr": ["funnel"]},
-        // Webhook temporário: mantenha a identidade atual do nó.
-        {"target": ["host:webhook-temporario"], "attr": ["funnel"]},
     ],
 
     // Rodam a cada save no console: se uma edição reabrir um acesso, o save
     // falha em vez de passar despercebido.
     "tests": [
+        // A observabilidade só coleta métricas do Caddy da VPS; não administra
+        // nada, e a VPS só alcança o Loki dela.
+        {
+            "src":    "tag:observabilidade",
+            "accept": ["tag:caddy-vps:2020"],
+            "deny":   ["tag:vps:22", "tag:pi:22", "tag:proxmox:22", "tag:proxmox:8006", "tag:caddy-vps:2019"],
+        },
+        {
+            "src":    "tag:vps",
+            "accept": ["tag:observabilidade:3100"],
+            "deny":   ["tag:observabilidade:22", "tag:observabilidade:9090"],
+        },
         {
             "src": "infra-admin-1",
             "accept": ["tag:vps:587", "tag:vps:993"],
@@ -312,6 +338,8 @@
                 "tag:proxmox:22",
                 "tag:proxmox:8006",
                 "tag:proxmox-lxc:8080",
+                "tag:observabilidade:3000", "tag:observabilidade:3100",
+                "tag:caddy-vps:2020",
             ],
         },
         {
@@ -368,6 +396,7 @@
                 "tag:forgejo:2222", "tag:forgejo:3000",
                 "tag:caddy:443", "tag:caddy-vps:443",
                 "tag:vps:22", "tag:vps:587", "tag:vps:993",
+                "tag:observabilidade:3000", "tag:observabilidade:3100", "tag:caddy-vps:2020",
             ],
         },
         // O CI do lab chega no Coolify do lab, e em mais nada.
@@ -381,6 +410,7 @@
                 "tag:proxmox-lxc:22", "tag:forgejo:3000",
                 "tag:caddy:443", "tag:caddy-vps:443",
                 "tag:vps:22",
+                "tag:observabilidade:3000", "tag:observabilidade:3100", "tag:caddy-vps:2020",
             ],
         },
         // Os LXCs só avisam o Uptime Kuma; não administram a VPS.

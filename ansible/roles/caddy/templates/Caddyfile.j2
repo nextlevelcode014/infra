@@ -16,6 +16,11 @@
         reverse_proxy vaultwarden-lxc:8080
     }
 
+    @grafana host grafana.{{ caddy_domain }}
+    handle @grafana {
+        reverse_proxy observabilidade-lxc:3000
+    }
+
     @bread_of_life host bread-of-life.{{ caddy_domain }}
     handle @bread_of_life {
 {% if caddy_bread_of_life_client_ips %}
