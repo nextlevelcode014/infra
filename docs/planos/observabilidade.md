@@ -2,7 +2,8 @@
 
 **Status em 04/12/2026:** etapas 1 a 3 ensaiadas no `lab`, com o critério
 de saída cumprido. Etapa 4 (Kubernetes) descartada. Etapa 5 em andamento:
-o log de acesso do Caddy da VPS está ligado.
+o log de acesso do Caddy da VPS está ligado, e `4xx` fica só no painel até
+haver linha de base.
 
 O [Uptime Kuma na Hetzner](../../ansible/docs/uptime-kuma.md) já avisa quando
 um serviço fica inacessível. A observabilidade deve ajudar a investigar
@@ -292,9 +293,16 @@ Os Caddys do Proxmox e do Pi ganham o log quando forem alvo da coleta, com o
 mesmo filtro; atrás de outro proxy, o IP de origem só vem certo com
 `trusted_proxies`.
 
-Junto, decidir se uma rajada de `4xx` merece alerta. Das regras do
-ensaio (erros, latência e coleta), a de erros conta só `5xx`, e 60
-requisições a um caminho inexistente passaram sem aviso.
+Das regras do ensaio (erros, latência e coleta), a de erros conta só `5xx`,
+e 60 requisições a um caminho inexistente passaram sem aviso. **Decidido em
+04/12/2026:** `4xx` entra só no painel, sem alerta, até a primeira máquina
+de observabilidade existir. Num serviço aberto à internet, a maior parte dos
+`4xx` é ruído (robôs procurando caminhos, URL errada), e um alerta que
+dispara com isso acaba ignorado. Com a máquina no ar, os logs acumulados no
+journal da VPS desde a ativação servem de linha de base para decidir se
+algum `4xx` vira alerta. Os candidatos são os que indicam algo nosso
+quebrado: o runner recebendo `401`/`404` no `FetchTask` e `401`/`403`
+repetidos de um mesmo IP no login ou na API.
 
 Habilitar a investigação automática depois de validar acesso, retenção,
 conteúdo e recuperação com a coleta real.
