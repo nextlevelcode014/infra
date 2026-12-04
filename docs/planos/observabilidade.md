@@ -6,8 +6,8 @@ o LXC de observabilidade coleta métricas e logs do Caddy da VPS, e as
 regras de alerta avisam pelo ntfy do próprio LXC
 ([ADR 0038](../decisoes/0038-alertas-da-observabilidade-pelo-ntfy-do-proprio-lxc.md)).
 `4xx` fica só no painel até haver linha de base. A degradação com o serviço
-no ar já foi diagnosticada no Grafana. Seguem a recuperação da stack, o
-consumo, os outros alvos e, por último, o investigador.
+no ar já foi diagnosticada no Grafana, e a stack foi recriada pelo guia.
+Seguem o consumo, os outros alvos e, por último, o investigador.
 
 O [Uptime Kuma na Hetzner](../../ansible/docs/uptime-kuma.md) já avisa quando
 um serviço fica inacessível. A observabilidade deve ajudar a investigar
@@ -339,8 +339,31 @@ Com 1,5 s de atraso na saída do Forgejo pela tailnet, das 16:49 às 17:05:
   Anubis, a rede e o Forgejo. As métricas do Forgejo (ou do Anubis) são o
   alvo que fecharia essa lacuna.
 
-Do critério ficam a recuperação da stack e o consumo de recursos
-([#158](https://forge.nextlevelcode.pro/nextlevelcode/infra/issues/158)).
+**Stack recuperada em 04/12/2026** pelo
+[guia](../../ansible/docs/observabilidade.md#backup), com o LXC inteiro
+recriado a partir do `bb660f6` (`terraform apply` com `-replace`, depois os
+playbooks). Do destroy (17:25) ao aviso de teste no celular, ~15 min:
+
+- a configuração voltou só do Git e do vault. Mudou um valor, o IP
+  Tailscale do LXC; senhas e token do ntfy continuaram valendo, e o app do
+  celular recebeu o teste sem novo login;
+- o `caddy-vps.yml` e o `caddy.yml` deram `changed=0` no `--check`, e o
+  `uptime-kuma.yml` aplicado também; só o Alloy mudou (o IP do Loki). A reaplicação do
+  `observabilidade.yml` no fim deu `changed=0`;
+- conferido: `up=1` nos quatro jobs, a requisição de teste no Loki com
+  `?REDACTED` e sem o parâmetro, as quatro regras em *Normal*, o Kuma verde;
+- **perda esperada:** ~1 dia de métricas e logs (sem backup, ADR 0037),
+  mais os logs da VPS entre o destroy e o `alloy-vps.yml` (~6 min), que o
+  Alloy descarta ao esgotar as tentativas contra o IP antigo. O guia agora
+  manda rodar o Alloy logo depois da stack;
+- o guia ganhou as notas de recriação (chave SSH antiga, ACL e tag que já
+  existem) e um confere do Alloy que não conta `node exited without error`
+  como erro.
+
+Do critério fica o consumo de recursos
+([#158](https://forge.nextlevelcode.pro/nextlevelcode/infra/issues/158)),
+contado a partir da recriação; as janelas de 05/12 (24 h) e 11/12 (uma
+semana) continuam valendo.
 
 Para cada ensaio, registrar os SHAs do cenário e do código correspondente,
 comandos literais, versões, resultado, alcance e limites. Usar cópias

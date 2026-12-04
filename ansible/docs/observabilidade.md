@@ -50,7 +50,9 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
 2. **Base do LXC:** flags, Tailscale, DNS e Docker. Se for recriação,
    apague antes o nó antigo `observabilidade-lxc` no console (*Machines* →
    nó → *Remove*): senão o novo entra como `observabilidade-lxc-1`, e o
-   Caddy continua mandando o `grafana.lab` para o antigo.
+   Caddy continua mandando o `grafana.lab` para o antigo. Tire também a
+   chave SSH antiga, para o salto não esbarrar no aviso de chave trocada:
+   `ssh-keygen -R 10.50.0.205`.
 
    ```bash
    ansible-playbook playbooks/lxc.yml --ask-vault-pass --limit proxmox,observabilidade \
@@ -64,9 +66,13 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
 
    Confira: o save completa, o que quer dizer que os `tests` passaram.
 
+   Na recriação, pule: a ACL não mudou.
+
 4. **Tags no console**, à mão: *Machines* → `observabilidade-lxc` → *Edit
    ACL tags* → `tag:proxmox-lxc` e `tag:observabilidade`. Manual porque as
-   tags da tailnet não são do Ansible (`tailscale/README.md`).
+   tags da tailnet não são do Ansible (`tailscale/README.md`). A
+   `tag:proxmox-lxc` costuma já vir da chave de autenticação; aí só falta a
+   outra.
 
    Confira: as duas tags aparecem na linha do nó.
 
@@ -115,8 +121,13 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
    ansible-playbook playbooks/alloy-vps.yml --ask-vault-pass
    ```
 
-   Confira: `ssh hetzner@hetzner 'sudo docker logs alloy-alloy-1 2>&1 | grep -ci error'`
-   dá `0`.
+   Confira: `ssh hetzner@hetzner 'sudo docker logs --since 5m alloy-alloy-1 2>&1 | grep -c level=error'`
+   dá `0`. Procure o nível, e não a palavra: todo restart do Alloy escreve
+   `node exited without error` em `level=info`.
+
+   Na recriação, rode este passo logo depois do 6: até aqui o Alloy envia
+   ao IP do LXC apagado e, esgotadas as tentativas, descarta o lote
+   (`dropping data`). Os logs desse intervalo não voltam.
 
 9. **Rotas do Grafana e do ntfy no Caddy do Proxmox:**
 
@@ -181,7 +192,21 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
 
 Nenhum (ADR 0037). A configuração volta do Git e do vault; perder o LXC
 perde o histórico de métricas e logs. Recriar é a instalação acima, a partir
-do passo 1, com a remoção do nó antigo do passo 2.
+do passo 1, com as notas de recriação dos passos 2, 3, 4 e 8. O IP Tailscale
+muda: o passo 5 só troca o `vault_observabilidade_tailscale_ip`, e as senhas
+e o token continuam valendo (o app do celular não precisa de login de novo).
+Ensaiado em 04/12/2026: ~15 min do destroy ao alerta de teste no celular
+(`docs/planos/observabilidade.md`, etapa 5).
+
+No passo 1, `-replace` força a recriação de um LXC que ainda existe:
+
+```bash
+terraform plan -replace=module.observabilidade.proxmox_virtual_environment_container.this \
+  -target=module.observabilidade -target=ansible_host.observabilidade -out=recriar.tfplan
+terraform apply recriar.tfplan
+```
+
+Confira no plan: `1 to add, 0 to change, 1 to destroy`, só o container.
 
 ## Operação
 
