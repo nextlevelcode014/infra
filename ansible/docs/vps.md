@@ -126,6 +126,19 @@ O que vem antes de o Ansible conseguir entrar, mais o DNS público:
    A tag da VPS e a policy do Tailscale SSH precisam permitir o usuário
    `hetzner`.
 
+   O nó novo costuma vir com outro IP Tailscale. A entrada do Loki reconhece
+   a VPS por ele (ADR 0041): grave-o em `vault_vps_tailscale_ip` e reaplique
+   a observabilidade. Sem isso, todo envio de logs da VPS leva `403` e se
+   perde, e o `alloy-vps.yml` recusa aplicar.
+
+   ```bash
+   ansible-vault edit inventory/group_vars/all/vault.yml   # vault_vps_tailscale_ip
+   ansible-playbook playbooks/observabilidade.yml --ask-vault-pass
+   ```
+
+   Confira: `ansible -m debug -a var=vps_tailscale_ip localhost --ask-vault-pass`
+   mostra o mesmo IP do `tailscale ip -4`.
+
 3. **Cloudflare** (zona `nextlevelcode.pro`, DNS only):
 
    | Nome | Tipo | Valor |

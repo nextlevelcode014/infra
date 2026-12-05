@@ -109,7 +109,7 @@
       "title": "4xx e 5xx por status (log)",
       "datasource": {
         "type": "loki",
-        "uid": "loki"
+        "uid": "loki-vps"
       },
       "gridPos": {
         "h": 8,
@@ -122,7 +122,7 @@
           "refId": "A",
           "datasource": {
             "type": "loki",
-            "uid": "loki"
+            "uid": "loki-vps"
           },
           "expr": "sum by (status) (count_over_time({servico=\"caddy-vps\"} | json | logger=\"http.log.access.log0\" | status >= 400 [5m]))",
           "legendFormat": "{{status}}"
@@ -135,7 +135,7 @@
       "title": "Requisições com erro (4xx e 5xx)",
       "datasource": {
         "type": "loki",
-        "uid": "loki"
+        "uid": "loki-vps"
       },
       "gridPos": {
         "h": 12,
@@ -153,7 +153,7 @@
           "refId": "A",
           "datasource": {
             "type": "loki",
-            "uid": "loki"
+            "uid": "loki-vps"
           },
           "expr": "{servico=\"caddy-vps\"} | json | logger=\"http.log.access.log0\" | status >= 400 | line_format `{{.status}} {{.request_method}} {{.request_host}}{{.request_uri}}  {{.request_client_ip}}  {{.user_agent}}`"
         }

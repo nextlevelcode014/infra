@@ -1,0 +1,28 @@
+# Gerido pelo Ansible. Uma fonte de dados por tenant do Loki (ADR 0041): o
+# painel e as regras de uma fonte leem só o tenant dela, e um servico forjado
+# noutro tenant não aparece ali. O uid (loki-<tenant>) é o que os painéis e
+# as regras referenciam.
+apiVersion: 1
+
+# A fonte única de antes do multi-tenant, que lia o tenant padrão (fake).
+# Remover do arquivo não a apaga do Grafana; isto apaga, e não faz nada se
+# ela já não existir.
+deleteDatasources:
+  - name: Loki
+    orgId: 1
+
+datasources:
+{% for fonte in observabilidade_loki_fontes %}
+  - name: Loki ({{ fonte.tenant }})
+    uid: loki-{{ fonte.tenant }}
+    type: loki
+    access: proxy
+    url: http://loki:3100
+    editable: false
+    jsonData:
+      # O painel mostra uma amostra; as contagens vêm de count_over_time.
+      maxLines: 1000
+      httpHeaderName1: X-Scope-OrgID
+    secureJsonData:
+      httpHeaderValue1: {{ fonte.tenant }}
+{% endfor %}

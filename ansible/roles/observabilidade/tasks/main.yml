@@ -49,9 +49,9 @@
 
 # Caddyfile errado derrubaria a única entrada de logs: o validate roda a
 # mesma imagem que vai servir, antes de o arquivo chegar ao lugar.
-- name: Copiar o Caddyfile da entrada do Loki
-  ansible.builtin.copy:
-    src: loki-entrada.Caddyfile
+- name: Renderizar o Caddyfile da entrada do Loki
+  ansible.builtin.template:
+    src: loki-entrada.Caddyfile.j2
     dest: "{{ observabilidade_dir }}/loki-entrada.Caddyfile"
     owner: root
     group: root
@@ -73,6 +73,16 @@
     mode: "0644"
     directory_mode: "0755"
   register: observabilidade_grafana_arquivos
+
+# Uma fonte de dados por tenant, da mesma lista que a loki-entrada usa.
+- name: Renderizar as fontes de dados do Loki
+  ansible.builtin.template:
+    src: grafana-loki.yml.j2
+    dest: "{{ observabilidade_dir }}/grafana/provisioning/datasources/loki.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  register: observabilidade_grafana_loki
 
 # O ntfy só aceita bcrypt no auth-users, e nem o Python da estação nem o do
 # LXC têm bcrypt sem pacote extra: quem gera o hash é o próprio ntfy (como no
@@ -199,6 +209,7 @@
     - servico: [grafana]
       mudou: >-
         {{ observabilidade_grafana_arquivos is changed
+           or observabilidade_grafana_loki is changed
            or observabilidade_grafana_env is changed
            or observabilidade_grafana_plugins_apagados is changed }}
   loop_control:

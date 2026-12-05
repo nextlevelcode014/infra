@@ -64,6 +64,8 @@ caddy_vps_metricas_porta: 2020
 # Loki pelo IP Tailscale, porque a VPS não resolve nomes da tailnet.
 observabilidade_loki_porta: 3100
 observabilidade_tailscale_ip: "{{ vault_observabilidade_tailscale_ip }}"
+# A loki-entrada reconhece a VPS por ele (ADR 0041).
+vps_tailscale_ip: "{{ vault_vps_tailscale_ip }}"
 
 # Sites do *.lab que moram no Pi: <host>.lab -> porta publicada no IP
 # Tailscale dele. O Caddy do Proxmox e o reserva do Pi leem daqui, e cada

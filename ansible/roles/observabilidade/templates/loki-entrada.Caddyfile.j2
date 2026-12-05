@@ -1,0 +1,38 @@
+# Gerido pelo Ansible. Entrada do Loki pela tailnet: de fora, só o envio de
+# logs passa (ADR 0040), e cada fonte escreve só no tenant dela (ADR 0041).
+# O Grafana e o Prometheus falam com o Loki pela rede do compose, sem passar
+# por aqui.
+{
+	# Sem API de administração e sem certificado: HTTP dentro da tailnet,
+	# configuração só por este arquivo.
+	admin off
+	auto_https off
+}
+
+:3100 {
+{% for fonte in observabilidade_loki_fontes %}
+	# Na tailnet, o IP de origem é amarrado à chave do nó: é ele que diz o
+	# tenant, e não um cabeçalho que a fonte mande.
+	@{{ fonte.tenant }} {
+		method POST
+		path /loki/api/v1/push
+		remote_ip {{ fonte.ip }}
+	}
+
+	handle @{{ fonte.tenant }} {
+		# Substitui o que a fonte tiver mandado.
+		request_header X-Scope-OrgID {{ fonte.tenant }}
+		# O matcher compara o caminho normalizado (sem diferenciar maiúsculas,
+		# com "//" e ".." resolvidos), mas o proxy repassaria o original.
+		# Reescrever manda ao Loki exatamente o caminho que foi aceito; o "?"
+		# no fim descarta a query string.
+		rewrite * /loki/api/v1/push?
+		reverse_proxy loki:3100
+	}
+
+{% endfor %}
+	# Consulta, /config, exclusão, /metrics, IP fora da lista e tudo o mais.
+	handle {
+		respond 403
+	}
+}

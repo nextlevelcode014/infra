@@ -21,15 +21,18 @@ As decisões estão nos ADRs
 [0037](../../docs/decisoes/0037-observabilidade-com-o-que-o-ensaio-fixou.md)
 (coleta, rótulos, `up` e backup) e
 [0038](../../docs/decisoes/0038-alertas-da-observabilidade-pelo-ntfy-do-proprio-lxc.md)
-(regras de alerta e o ntfy) e
+(regras de alerta e o ntfy),
 [0040](../../docs/decisoes/0040-loki-so-recebe-envio-de-fora.md)
-(o Loki só recebe o envio de fora).
+(o Loki só recebe o envio de fora) e
+[0041](../../docs/decisoes/0041-cada-fonte-de-logs-no-seu-tenant.md)
+(cada fonte de logs no seu tenant).
 
 ## Antes de aplicar
 
 - **No vault** (`vault.yml.example`): `vault_observabilidade_grafana_senha`,
-  `vault_observabilidade_tailscale_ip`, `vault_observabilidade_ntfy_leitor_senha`
-  e `vault_observabilidade_ntfy_grafana_token`. O IP só existe depois do
+  `vault_observabilidade_tailscale_ip`, `vault_observabilidade_ntfy_leitor_senha`,
+  `vault_observabilidade_ntfy_grafana_token` e `vault_vps_tailscale_ip`, pelo
+  qual a entrada do Loki reconhece a VPS. O IP do LXC só existe depois do
   passo 2 da instalação.
 - **Na ACL** (`tailscale/policy.hujson`): a tag `tag:observabilidade` e os
   grants VPS → `tcp:3100`, observabilidade → Caddy da VPS `tcp:2020` e Caddy
@@ -78,11 +81,13 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
 
    Confira: as duas tags aparecem na linha do nó.
 
-5. **Vault:** o IP Tailscale do LXC, a senha do Grafana, a senha do
-   `leitor` do ntfy e o token com que o Grafana publica nele.
+5. **Vault:** o IP Tailscale do LXC, o da VPS (é por ele que a entrada do
+   Loki a reconhece, ADR 0041), a senha do Grafana, a senha do `leitor` do
+   ntfy e o token com que o Grafana publica nele.
 
    ```bash
    ssh root@proxmox 'pct exec 205 -- tailscale ip -4'
+   ssh hetzner@hetzner 'tailscale ip -4'                 # vault_vps_tailscale_ip
    openssl rand -base64 32                                # senha do Grafana
    openssl rand -hex 16                                   # senha do leitor
    printf 'tk_%s\n' "$(openssl rand -hex 15 | cut -c1-29)"  # token do Grafana no ntfy
@@ -93,7 +98,7 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
    entra no app do celular (passo 12).
 
    Confira: `ansible -m debug -a var=observabilidade_tailscale_ip localhost --ask-vault-pass`
-   mostra o mesmo IP.
+   mostra o mesmo IP do LXC, e `-a var=vps_tailscale_ip`, o da VPS.
 
 6. **A stack:**
 
@@ -137,6 +142,13 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
        "http://<ts_ip do LXC>:3100/loki/api/v1/delete?query=%7Bservico%3D%22x%22%7D"'
    ```
 
+   E que uma origem fora de `observabilidade_loki_fontes` não envia
+   (ADR 0041). O próprio LXC não está na lista, e a linha dá `403`:
+
+   ```bash
+   ssh root@proxmox 'pct exec 205 -- curl -s -o /dev/null -w "%{http_code}\n" -X POST http://<ts_ip do LXC>:3100/loki/api/v1/push'
+   ```
+
    Na recriação, rode este passo logo depois do 6: até aqui o Alloy envia
    ao IP do LXC apagado e, esgotadas as tentativas, descarta o lote
    (`dropping data`). Os logs desse intervalo não voltam.
@@ -167,7 +179,8 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
 11. **Ponta a ponta**, no Grafana, painel *Caddy da VPS*:
 
     - *Coleta (up)* em `1`;
-    - uma requisição de teste aparece no Explore do Loki:
+    - uma requisição de teste aparece no Explore, na fonte de dados
+      *Loki (vps)*:
 
       ```bash
       curl -s -o /dev/null -A conferir-observabilidade "https://forge.nextlevelcode.pro/?segredo=1"
@@ -388,6 +401,26 @@ arquivo em `roles/observabilidade/files/grafana/paineis/` e reaplique o
 `observabilidade.yml`. Painel apagado do Git continua no LXC: apague também
 `/opt/observabilidade/grafana/paineis/<arquivo>.json` e reaplique.
 
+### Acrescentar uma fonte de logs
+
+Cada fonte escreve só no seu tenant, que a `loki-entrada` escolhe pelo IP
+Tailscale de origem (ADR 0041). Uma fonte nova (um host com Alloy) pede:
+
+1. o IP Tailscale do host no vault (`vault_<host>_tailscale_ip`) e exposto
+   no `group_vars/all/vars.yml`, como o `vps_tailscale_ip`;
+2. uma entrada `{tenant: <host>, ip: ...}` em `observabilidade_loki_fontes`
+   (`roles/observabilidade/defaults/main.yml`). Ela gera a rota da
+   `loki-entrada` e a fonte de dados `loki-<host>` no Grafana;
+3. um grant `tag:<host>` → `tag:observabilidade` `tcp:3100` no
+   `tailscale/policy.hujson`, com o teste correspondente;
+4. as unidades em `alloy_unidades` do host, e o Alloy aplicado lá;
+5. as regras e os painéis da fonte apontando para `loki-<host>`, nunca
+   para o tenant de outra: é isso que impede um `servico` forjado noutro
+   tenant de calar a *Fonte sem logs* dela.
+
+Confira: no Explore, a fonte de dados *Loki (<host>)* mostra as linhas do
+host, e a *Loki (vps)* não mostra nenhuma delas.
+
 ## Limitações
 
 - O Alloy não é coletado pelo Prometheus. Se ele parar, os logs só param de
@@ -395,6 +428,8 @@ arquivo em `roles/observabilidade/files/grafana/paineis/` e reaplique o
   15 min sem linha nenhuma.
 - O ntfy cai junto com o LXC. Com a observabilidade fora, o aviso vem só
   pelo e-mail do Uptime Kuma (monitores *Grafana* e *ntfy*).
-- Quem a ACL deixa chegar à `tcp:3100` não lê nem apaga logs, mas envia
-  com qualquer rótulo, inclusive o `servico` de outra fonte. Isso inclui os
-  containers da VPS, que saem pela tailnet com o IP dela (ADR 0040).
+- A identidade de uma fonte é o IP Tailscale do host. Os containers da VPS
+  (Anubis, Uptime Kuma, mailserver) saem pela tailnet com o IP dela e
+  escrevem no tenant `vps` com qualquer rótulo (ADR 0041).
+- Os logs de antes do ADR 0041 ficaram no tenant padrão (`fake`), que
+  nenhuma fonte de dados lê, até a retenção apagá-los.

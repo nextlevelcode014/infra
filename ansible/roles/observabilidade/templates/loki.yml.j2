@@ -1,6 +1,9 @@
 # Gerido pelo Ansible. Loki monolítico com disco local, como no ensaio do
 # lab: um processo, sem anel distribuído, sem objeto em nuvem.
-auth_enabled: false
+# Multi-tenant (ADR 0041): cada fonte escreve no seu tenant, que a
+# loki-entrada põe no X-Scope-OrgID pelo IP de origem. O Grafana lê com o
+# mesmo cabeçalho, pela fonte de dados do tenant.
+auth_enabled: true
 
 server:
   http_listen_port: 3100

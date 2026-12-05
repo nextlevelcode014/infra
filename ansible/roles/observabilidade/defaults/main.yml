@@ -52,6 +52,14 @@ observabilidade_ntfy_dominio: "ntfy.{{ caddy_domain }}"
 observabilidade_ntfy_leitor_senha: "{{ vault_observabilidade_ntfy_leitor_senha }}"
 observabilidade_ntfy_grafana_token: "{{ vault_observabilidade_ntfy_grafana_token }}"
 
+# Fontes de logs (ADR 0041). Cada uma escreve só no seu tenant, escolhido
+# pelo IP Tailscale de origem na loki-entrada, e ganha no Grafana a fonte de
+# dados loki-<tenant>. IP fora da lista leva 403. Fonte nova entra aqui, no
+# alloy_unidades do host dela e num grant para a tcp:3100 no policy.hujson.
+observabilidade_loki_fontes:
+  - tenant: vps
+    ip: "{{ vps_tailscale_ip }}"
+
 # Alvos de métricas fora do LXC. O LXC resolve nomes da tailnet (lxc_dns),
 # e cada porta precisa de grant no tailscale/policy.hujson.
 observabilidade_alvos:

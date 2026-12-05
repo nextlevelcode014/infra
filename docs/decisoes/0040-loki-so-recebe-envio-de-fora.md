@@ -1,6 +1,6 @@
 # 0040. De fora do LXC, o Loki só recebe o envio de logs
 
-- **Status:** Aceita
+- **Status:** Aceita, complementada pela 0041
 - **Data:** 2026-12-05
 
 ## Contexto
