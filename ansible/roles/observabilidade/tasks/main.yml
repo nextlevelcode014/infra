@@ -1,10 +1,10 @@
 ---
-# A porta do Loki e a do Grafana ficam no IP Tailscale. No boot, o Docker
+# A entrada do Loki e a porta do Grafana ficam no IP Tailscale. No boot, o Docker
 # pode subir antes de o tailscaled atribuir o IP, e o container falharia com
 # "cannot assign requested address" sem tentar de novo. Com nonlocal_bind o
 # bind passa, e a porta começa a responder quando o IP chega. Vale só para a
 # rede deste container (cada LXC tem a sua).
-# O Loki publica no IP do fato e o Alloy da VPS envia ao IP do vault. Se os
+# A entrada do Loki publica no IP do fato e o Alloy da VPS envia ao IP do vault. Se os
 # dois divergirem (LXC recriado, vault esquecido), os logs param sem erro.
 - name: Conferir o IP Tailscale do LXC contra o vault
   ansible.builtin.assert:
@@ -46,6 +46,20 @@
     group: root
     mode: "0644"
   register: observabilidade_loki_config
+
+# Caddyfile errado derrubaria a única entrada de logs: o validate roda a
+# mesma imagem que vai servir, antes de o arquivo chegar ao lugar.
+- name: Copiar o Caddyfile da entrada do Loki
+  ansible.builtin.copy:
+    src: loki-entrada.Caddyfile
+    dest: "{{ observabilidade_dir }}/loki-entrada.Caddyfile"
+    owner: root
+    group: root
+    mode: "0644"
+    validate: >-
+      docker run --rm -v %s:/etc/caddy/Caddyfile:ro {{ observabilidade_caddy_image }}
+      caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile
+  register: observabilidade_loki_entrada_config
 
 # Fontes de dados e painéis em arquivo: recriar o LXC devolve o mesmo
 # Grafana, sem clique. O copy não apaga do host o que saiu do role: painel
@@ -166,7 +180,7 @@
   vars:
     compose_stack_dir: "{{ observabilidade_dir }}"
 
-# Os quatro só leem a configuração ao subir. O compose só recria o serviço
+# Os cinco só leem a configuração ao subir. O compose só recria o serviço
 # cuja definição mudou: uma imagem trocada junto com uma regra ou senha nova
 # recriaria um e deixaria o outro com a configuração antiga. Por isso o
 # restart não depende do compose; o custo é reiniciar um container que
@@ -179,6 +193,8 @@
   loop:
     - {servico: [prometheus], mudou: "{{ observabilidade_prometheus_config is changed }}"}
     - {servico: [loki], mudou: "{{ observabilidade_loki_config is changed }}"}
+    - servico: [loki-entrada]
+      mudou: "{{ observabilidade_loki_entrada_config is changed }}"
     - {servico: [ntfy], mudou: "{{ observabilidade_ntfy_config is changed }}"}
     - servico: [grafana]
       mudou: >-

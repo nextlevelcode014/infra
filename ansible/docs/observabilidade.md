@@ -8,7 +8,7 @@ caminho do Forgejo ([plano](../../docs/planos/observabilidade.md), etapa 5).
 | O quê | Onde |
 |---|---|
 | Interface | `https://grafana.lab.nextlevelcode.pro` (Caddy → `observabilidade-lxc:3000`), usuário `admin` |
-| Logs | Loki em `<ts_ip do LXC>:3100`, só na tailnet; o Alloy da VPS envia para lá |
+| Logs | Loki atrás da `loki-entrada` em `<ts_ip do LXC>:3100`, só na tailnet e só para o envio; o Alloy da VPS envia para lá |
 | Métricas | Prometheus no `127.0.0.1:9090` do LXC; coleta `hetzner.<tailnet>.ts.net:2020` |
 | Dados | volumes `observabilidade_*` do Docker, em `/opt/observabilidade` |
 | Painel | *Infra → Caddy da VPS*, versionado em `roles/observabilidade/files/grafana/paineis/` |
@@ -21,7 +21,9 @@ As decisões estão nos ADRs
 [0037](../../docs/decisoes/0037-observabilidade-com-o-que-o-ensaio-fixou.md)
 (coleta, rótulos, `up` e backup) e
 [0038](../../docs/decisoes/0038-alertas-da-observabilidade-pelo-ntfy-do-proprio-lxc.md)
-(regras de alerta e o ntfy).
+(regras de alerta e o ntfy) e
+[0040](../../docs/decisoes/0040-loki-so-recebe-envio-de-fora.md)
+(o Loki só recebe o envio de fora).
 
 ## Antes de aplicar
 
@@ -100,7 +102,7 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
    ```
 
    Confira: `ssh root@proxmox 'pct exec 205 -- docker ps --format "{{.Names}} {{.Status}}"'`
-   mostra os quatro containers `Up`. No Grafana, *Alerting → Alert rules*
+   mostra os cinco containers `Up`. No Grafana, *Alerting → Alert rules*
    lista as quatro regras da pasta *Infra*. Até o passo 8 é normal a
    *Fonte sem logs* disparar: o Alloy ainda não envia a este Loki.
 
@@ -124,6 +126,16 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
    Confira: `ssh hetzner@hetzner 'sudo docker logs --since 5m alloy-alloy-1 2>&1 | grep -c level=error'`
    dá `0`. Procure o nível, e não a palavra: todo restart do Alloy escreve
    `node exited without error` em `level=info`.
+
+   Confira também que, da VPS, a entrada do Loki recusa o que não é envio
+   (ADR 0040). Cada linha dá `403`:
+
+   ```bash
+   ssh hetzner@hetzner 'for u in /loki/api/v1/query_range /config /metrics; do
+     curl -s -o /dev/null -w "%{http_code} $u\n" "http://<ts_ip do LXC>:3100$u"; done
+     curl -s -o /dev/null -w "%{http_code} delete\n" -X POST \
+       "http://<ts_ip do LXC>:3100/loki/api/v1/delete?query=%7Bservico%3D%22x%22%7D"'
+   ```
 
    Na recriação, rode este passo logo depois do 6: até aqui o Alloy envia
    ao IP do LXC apagado e, esgotadas as tentativas, descarta o lote
@@ -383,7 +395,6 @@ arquivo em `roles/observabilidade/files/grafana/paineis/` e reaplique o
   15 min sem linha nenhuma.
 - O ntfy cai junto com o LXC. Com a observabilidade fora, o aviso vem só
   pelo e-mail do Uptime Kuma (monitores *Grafana* e *ntfy*).
-- O Loki não tem autenticação. Quem a ACL deixa chegar à `tcp:3100` envia,
-  lê e pede exclusão de logs, e isso inclui os containers da VPS, que saem
-  pela tailnet com o IP dela. Antes da segunda fonte de logs, um proxy que
-  só aceite o envio (#157).
+- Quem a ACL deixa chegar à `tcp:3100` não lê nem apaga logs, mas envia
+  com qualquer rótulo, inclusive o `servico` de outra fonte. Isso inclui os
+  containers da VPS, que saem pela tailnet com o IP dela (ADR 0040).

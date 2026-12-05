@@ -74,6 +74,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0037](0037-observabilidade-com-o-que-o-ensaio-fixou.md) | A observabilidade leva ao infra o que o ensaio fixou | Aceita |
 | [0038](0038-alertas-da-observabilidade-pelo-ntfy-do-proprio-lxc.md) | Os alertas da observabilidade avisam pelo ntfy do próprio LXC | Aceita |
 | [0039](0039-plugins-do-grafana-so-pela-imagem.md) | Os plugins do Grafana vêm só da imagem | Aceita |
+| [0040](0040-loki-so-recebe-envio-de-fora.md) | De fora do LXC, o Loki só recebe o envio de logs | Aceita |
 
 ## Modelo
 

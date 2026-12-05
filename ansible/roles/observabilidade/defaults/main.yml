@@ -9,6 +9,8 @@ observabilidade_loki_image: "grafana/loki:3.7.11"
 # observabilidade_grafana_plugins_desligados.
 observabilidade_grafana_image: "grafana/grafana:13.3.2"
 observabilidade_ntfy_image: "binwiederhier/ntfy:v2.38.3"
+# Entrada do Loki, que só deixa passar o envio (ADR 0040).
+observabilidade_caddy_image: "caddy:2.11.9"
 
 # Retenção de partida. O plano pede medir o crescimento com a coleta real
 # antes de fixar (docs/observabilidade.md, "Medir").
@@ -33,8 +35,9 @@ observabilidade_grafana_plugins_desligados:
   - tempo
   - zipkin
 
-# Grafana e Loki publicados no IP Tailscale do LXC; o Prometheus só no
-# 127.0.0.1, porque quem o consulta é o Grafana, pela rede do compose.
+# Grafana e a entrada do Loki publicados no IP Tailscale do LXC; o
+# Prometheus só no 127.0.0.1, e o Loki em lugar nenhum, porque quem os
+# consulta é o Grafana, pela rede do compose.
 observabilidade_ts_ip: "{{ ansible_facts['tailscale0']['ipv4']['address'] }}"
 observabilidade_grafana_porta: 3000
 observabilidade_prometheus_porta: 9090

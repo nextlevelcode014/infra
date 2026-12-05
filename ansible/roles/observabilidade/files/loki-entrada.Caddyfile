@@ -1,0 +1,30 @@
+# Gerido pelo Ansible. Entrada do Loki pela tailnet (ADR 0040): de fora, só
+# o envio de logs passa. O Grafana e o Prometheus falam com o Loki pela rede
+# do compose, sem passar por aqui.
+{
+	# Sem API de administração e sem certificado: HTTP dentro da tailnet,
+	# configuração só por este arquivo.
+	admin off
+	auto_https off
+}
+
+:3100 {
+	@envio {
+		method POST
+		path /loki/api/v1/push
+	}
+
+	handle @envio {
+		# O matcher compara o caminho normalizado (sem diferenciar maiúsculas,
+		# com "//" e ".." resolvidos), mas o proxy repassaria o original.
+		# Reescrever manda ao Loki exatamente o caminho que foi aceito; o "?"
+		# no fim descarta a query string.
+		rewrite * /loki/api/v1/push?
+		reverse_proxy loki:3100
+	}
+
+	# Consulta, /config, exclusão, /metrics e tudo o mais.
+	handle {
+		respond 403
+	}
+}

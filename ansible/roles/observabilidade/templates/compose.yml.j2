@@ -24,16 +24,33 @@ services:
     restart: unless-stopped
 
   # Monolítico, em disco local: o modo ensaiado no lab. Sem autenticação:
-  # quem alcança a porta escreve e lê. Por isso ela fica só no IP Tailscale,
-  # e o grant da tailnet diz quem chega (tailscale/policy.hujson).
+  # quem alcança a porta escreve, lê e apaga. Por isso não publica porta;
+  # de fora, chega-se a ele só pela loki-entrada (ADR 0040).
   loki:
     image: {{ observabilidade_loki_image }}
     command: ["-config.file=/etc/loki/loki.yml"]
     volumes:
       - ./loki.yml:/etc/loki/loki.yml:ro
       - loki-dados:/loki
+    logging: *logging
+    restart: unless-stopped
+
+  # Porta do Loki no IP Tailscale, que só aceita o envio (ADR 0040). O grant
+  # da tailnet diz quem chega (tailscale/policy.hujson).
+  loki-entrada:
+    image: {{ observabilidade_caddy_image }}
+    volumes:
+      - ./loki-entrada.Caddyfile:/etc/caddy/Caddyfile:ro
+    # A imagem declara /data e /config como volumes. Sem certificado nem
+    # API, nada ali precisa durar, e tmpfs não deixa volume anônimo a cada
+    # recriação.
+    tmpfs:
+      - /data
+      - /config
     ports:
       - "{{ observabilidade_ts_ip }}:{{ observabilidade_loki_porta }}:3100"
+    depends_on:
+      - loki
     logging: *logging
     restart: unless-stopped
 
