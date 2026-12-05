@@ -34,9 +34,21 @@ O que é só do Pi:
 
    Confira: `ssh ubuntu@nextlevelcode.<tailnet>.ts.net true`.
 
-   O Pi novo ganha **outro IP Tailscale**. Anote: ele substitui o
+   O Pi novo ganha **outro IP Tailscale**. Anote: ele substitui
    o `ts_ip` do Pi no nameserver do console (DNS do AdGuard) e em toda regra de
-   ACL que use o IP em vez de nome ou tag.
+   ACL que use o IP em vez de nome ou tag. Ele vai também no vault, e daí
+   para o Loki e para o Uptime Kuma, que reconhecem o Pi por ele:
+
+   ```bash
+   ssh ubuntu@nextlevelcode.<tailnet>.ts.net tailscale ip -4
+   ansible-vault edit inventory/group_vars/all/vault.yml   # vault_pi_tailscale_ip
+   ansible -m debug -a var=pi_tailscale_ip localhost --ask-vault-pass
+   ansible-playbook playbooks/observabilidade.yml --ask-vault-pass
+   ansible-playbook playbooks/uptime-kuma.yml --ask-vault-pass
+   ```
+
+   Confira: o `debug` mostra o IP novo. Sem isso, o `pi-completo.yml` para
+   na última play, a do Alloy, que confere o IP contra o vault.
 
 3. **LUKS** na partição reservada, como em `docs/pi.md` ("Uma vez, num Pi
    zerado", passo 2), e o UUID novo em `pi_luks_uuid` (`inventory/pi.yml`).
@@ -65,6 +77,7 @@ ansible-playbook playbooks/pi-completo.yml --ask-vault-pass --limit rpi \
 | serviços | gluetun, Arr, SearXNG, AdGuard, FMD, Immich, exit-node, Nextcloud |
 | `pi-recuperacao.yml` | Forgejo e Vaultwarden em standby, **sem** restore |
 | `caddy-pi.yml` | Caddy reserva do `*.lab`, só no IP Tailscale; atende quando o `*.lab` da Cloudflare aponta para o Pi |
+| `node-exporter.yml`, `alloy-pi.yml` | métricas e logs do Pi para a observabilidade; o `alloy-pi.yml` para se o IP Tailscale do Pi não for o do vault |
 
 Sem o `-e pi_restaurar_tudo=RESTAURAR_PI`, nada é restaurado e os serviços
 sobem vazios.

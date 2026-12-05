@@ -1,0 +1,25 @@
+---
+# Alloy do Pi: envia o kernel e o systemd do journal ao Loki da
+# observabilidade, pela tailnet (docs/observabilidade.md, #61). Aplicar
+# depois do observabilidade.yml. Só o Pi, nunca o pi-lab: o IP dele não é
+# uma fonte do Loki, e todo envio levaria 403.
+- name: Configurar o Alloy do Pi
+  hosts: rpi
+  gather_facts: true
+  # A loki-entrada reconhece o Pi pelo IP do vault (ADR 0041). Divergindo,
+  # todo envio leva 403 e o Alloy descarta o lote: melhor parar aqui do que
+  # perder logs sem erro.
+  pre_tasks:
+    - name: Conferir o IP Tailscale do Pi contra o vault
+      ansible.builtin.assert:
+        that:
+          - "'tailscale0' in ansible_facts"
+          - ansible_facts['tailscale0']['ipv4']['address'] == pi_tailscale_ip
+        fail_msg: >-
+          Sem tailscale0 ou com IP diferente do vault_pi_tailscale_ip.
+          Atualize o vault e reaplique o observabilidade.yml antes
+          (docs/observabilidade.md, "Acrescentar uma fonte de logs").
+  # O data-root do Docker está no LUKS: o pi_host confere a base antes.
+  roles:
+    - role: pi_host
+    - role: alloy

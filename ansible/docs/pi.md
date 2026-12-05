@@ -123,6 +123,10 @@ Pede a passphrase, monta `/mnt/secure` e sobe o Docker. Os containers
 voltam sozinhos (`restart: unless-stopped`). Confira com
 `ssh ubuntu@nextlevelcode mountpoint /mnt/secure`.
 
+Até o volume abrir, o aviso crítico *Fonte sem logs (pi)* chega no celular:
+o Alloy do Pi roda no Docker. Ele se resolve sozinho alguns minutos depois
+do `secure-unlock`, e não é sinal de travamento.
+
 Enquanto o volume estiver fechado, qualquer playbook do Pi para no começo com
 `/mnt/secure não está montado` — é a guarda, não um erro do playbook.
 

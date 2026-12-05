@@ -141,10 +141,11 @@ groups:
       # de chegar, sem up a 0. Mesmo de madrugada chegam ~1 linha/s (o runner
       # do Forgejo consulta o FetchTask) e, sem o runner, as do Uptime Kuma
       # (1/min). 15 min sem nenhuma é o Alloy, o Caddy ou o caminho até o Loki.
-      # Fonte nova de logs ganha uma consulta igual, com o servico dela, na
-      # fonte de dados do tenant dela (loki-<tenant>, ADR 0041).
+      # Uma regra por fonte (ADR 0043): fonte nova ganha uma cópia desta, com
+      # uid infra-logs-<tenant>, a fonte de dados loki-<tenant> (ADR 0041) e
+      # um servico que escreva bem mais de uma vez em 15 min.
       - uid: infra-logs
-        title: Fonte sem logs
+        title: Fonte sem logs (vps)
         condition: C
         data:
           - refId: A
@@ -165,6 +166,40 @@ groups:
                 - evaluator: { type: gt, params: [0] }
         # O absent_over_time só devolve série quando falta log: resultado
         # vazio é o normal.
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels:
+          severidade: critico
+        annotations:
+          summary: >-
+            {{ if $values.A }}Nenhuma linha de {{ $labels.servico }} no Loki em 15 min{{ else }}sem valor para avaliar os logs{{ end }}
+
+      # A do Pi (ADR 0043). O sinal de vida é o systemd, e o kernel passa
+      # horas calado. As linhas regulares do systemd vêm quase todas do
+      # disk-guard.timer, de 5 em 5 min: em 72 h, com elas, o maior intervalo
+      # foi 370 s; sem elas, 607 s. Dispara também quando o Pi reinicia e
+      # espera o secure-unlock: o Docker, e o Alloy com ele, só sobe depois.
+      - uid: infra-logs-pi
+        title: Fonte sem logs (pi)
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 900, to: 0 }
+            datasourceUid: loki-pi
+            model:
+              refId: A
+              expr: absent_over_time({servico="systemd-pi"}[15m])
+              queryType: instant
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              datasource: { type: __expr__, uid: __expr__ }
+              conditions:
+                - evaluator: { type: gt, params: [0] }
         noDataState: OK
         execErrState: Error
         for: 0s

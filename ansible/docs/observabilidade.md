@@ -2,13 +2,14 @@
 
 `playbooks/observabilidade.yml` sobe Prometheus, Loki, Grafana e o ntfy dos
 avisos no LXC `observabilidade` (VMID 205). `playbooks/alloy-vps.yml` põe na VPS o Alloy,
-que envia o journal do Caddy ao Loki. O primeiro alvo é o Caddy da VPS, no
+que envia o journal do Caddy ao Loki, e `playbooks/alloy-pi.yml` põe no Pi o
+que envia o kernel e o systemd. O primeiro alvo é o Caddy da VPS, no
 caminho do Forgejo ([plano](../../docs/planos/observabilidade.md), etapa 5).
 
 | O quê | Onde |
 |---|---|
 | Interface | `https://grafana.lab.nextlevelcode.pro` (Caddy → `observabilidade-lxc:3000`), usuário `admin` |
-| Logs | Loki atrás da `loki-entrada` em `<ts_ip do LXC>:3100`, só na tailnet e só para o envio; o Alloy da VPS envia para lá |
+| Logs | Loki atrás da `loki-entrada` em `<ts_ip do LXC>:3100`, só na tailnet e só para o envio; o Alloy da VPS (tenant `vps`) e o do Pi (tenant `pi`) enviam para lá |
 | Métricas | Prometheus no `127.0.0.1:9090` do LXC; coleta os alvos de `observabilidade_alvos`: os dois Caddys (`:2020`), o Anubis do forge (pelo Caddy da VPS), o Forgejo (`forgejo-lxc:3000`, com token) e o `node_exporter` do Proxmox, do Pi e da VPS (`:9100`) |
 | Dados | volumes `observabilidade_*` do Docker, em `/opt/observabilidade` |
 | Painel | *Infra → Caddy da VPS*, versionado em `roles/observabilidade/files/grafana/paineis/` |
@@ -33,12 +34,13 @@ As decisões estão nos ADRs
 
 - **No vault** (`vault.yml.example`): `vault_observabilidade_grafana_senha`,
   `vault_observabilidade_tailscale_ip`, `vault_observabilidade_ntfy_leitor_senha`,
-  `vault_observabilidade_ntfy_grafana_token`, `vault_vps_tailscale_ip`, pelo
-  qual a entrada do Loki reconhece a VPS, e `vault_forgejo_metricas_token`,
+  `vault_observabilidade_ntfy_grafana_token`, `vault_vps_tailscale_ip` e
+  `vault_pi_tailscale_ip`, pelos quais a entrada do Loki reconhece a VPS e
+  o Pi, e `vault_forgejo_metricas_token`,
   que o Prometheus manda ao `/metrics` do Forgejo (`openssl rand -hex 32`).
   O IP do LXC só existe depois do passo 2 da instalação.
 - **Na ACL** (`tailscale/policy.hujson`): a tag `tag:observabilidade` e os
-  grants VPS → `tcp:3100`, Caddy do Proxmox → `tcp:2586` (ntfy) e, da
+  grants VPS e Pi → `tcp:3100`, Caddy do Proxmox → `tcp:2586` (ntfy) e, da
   observabilidade, para os alvos de métricas: Caddy da VPS e do Proxmox
   `tcp:2020`, Forgejo `tcp:3000` e Proxmox, Pi e VPS `tcp:9100`. O Grafana usa o grant já existente do Caddy
   do Proxmox para a `tcp:3000` dos LXCs.
@@ -92,6 +94,7 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
    ```bash
    ssh root@proxmox 'pct exec 205 -- tailscale ip -4'
    ssh hetzner@hetzner 'tailscale ip -4'                 # vault_vps_tailscale_ip
+   ssh ubuntu@nextlevelcode 'tailscale ip -4'            # vault_pi_tailscale_ip
    openssl rand -base64 32                                # senha do Grafana
    openssl rand -hex 16                                   # senha do leitor
    printf 'tk_%s\n' "$(openssl rand -hex 15 | cut -c1-29)"  # token do Grafana no ntfy
@@ -102,7 +105,8 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
    entra no app do celular (passo 12).
 
    Confira: `ansible -m debug -a var=observabilidade_tailscale_ip localhost --ask-vault-pass`
-   mostra o mesmo IP do LXC, e `-a var=vps_tailscale_ip`, o da VPS.
+   mostra o mesmo IP do LXC, `-a var=vps_tailscale_ip`, o da VPS, e
+   `-a var=pi_tailscale_ip`, o do Pi.
 
 6. **A stack:**
 
@@ -112,8 +116,8 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
 
    Confira: `ssh root@proxmox 'pct exec 205 -- docker ps --format "{{.Names}} {{.Status}}"'`
    mostra os cinco containers `Up`. No Grafana, *Alerting → Alert rules*
-   lista as quatro regras da pasta *Infra*. Até o passo 8 é normal a
-   *Fonte sem logs* disparar: o Alloy ainda não envia a este Loki. Até o
+   lista as cinco regras da pasta *Infra*. Até o passo 8 é normal as duas
+   *Fonte sem logs* dispararem: os Alloys ainda não enviam a este Loki. Até o
    passo 7, a *Alvo sem coleta* também, para os alvos que ainda não abriram
    as métricas.
 
@@ -141,16 +145,22 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
 
    De fora da tailnet nenhuma dessas portas responde.
 
-8. **Alloy na VPS:**
+8. **Alloy na VPS e no Pi:**
 
    ```bash
-   ansible-playbook playbooks/alloy-vps.yml --ask-vault-pass --check --diff
-   ansible-playbook playbooks/alloy-vps.yml --ask-vault-pass
+   for p in alloy-vps alloy-pi; do
+     ansible-playbook playbooks/$p.yml --ask-vault-pass --check --diff
+     ansible-playbook playbooks/$p.yml --ask-vault-pass
+   done
    ```
 
+   O `alloy-pi.yml` exige o volume cifrado do Pi aberto: o data-root do
+   Docker fica nele.
+
    Confira: `ssh hetzner@hetzner 'sudo docker logs --since 5m alloy-alloy-1 2>&1 | grep -c level=error'`
-   dá `0`. Procure o nível, e não a palavra: todo restart do Alloy escreve
-   `node exited without error` em `level=info`.
+   dá `0`, e o mesmo no Pi, com `ssh ubuntu@nextlevelcode`. Procure o nível,
+   e não a palavra: todo restart do Alloy escreve `node exited without
+   error` em `level=info`.
 
    Confira também que, da VPS, a entrada do Loki recusa o que não é envio
    (ADR 0040). Cada linha dá `403`:
@@ -208,7 +218,10 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
 
       com a consulta `{servico="caddy-vps"} |= "conferir-observabilidade"`.
       A linha tem `"uri":"/?REDACTED"` e não tem `segredo`;
-    - em *Alerting → Alert rules*, as quatro regras em *Normal*.
+    - no Explore, a fonte de dados *Loki (pi)* mostra
+      `{servico="systemd-pi"}`, e a *Loki (vps)* não mostra nada com
+      `{servico=~".+-pi"}`;
+    - em *Alerting → Alert rules*, as cinco regras em *Normal*.
 
 12. **Assinar os avisos no celular**, à mão: no app do ntfy (Android),
     *Settings → Manage users → Add user* com o servidor
@@ -221,11 +234,11 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
     de teste chega no celular.
 
 13. **Um alerta de verdade**, de ponta a ponta: pare o Alloy por mais de
-    15 min (a janela da regra *Fonte sem logs*) e volte com ele.
+    15 min (a janela da regra *Fonte sem logs (vps)*) e volte com ele.
 
     ```bash
     ssh hetzner@hetzner 'sudo docker stop alloy-alloy-1'
-    # 16 min depois, o aviso "Fonte sem logs" chega no celular
+    # 16 min depois, o aviso "Fonte sem logs (vps)" chega no celular
     ssh hetzner@hetzner 'sudo docker start alloy-alloy-1'
     ```
 
@@ -433,25 +446,37 @@ Tailscale de origem (ADR 0041). Uma fonte nova (um host com Alloy) pede:
    `loki-entrada` e a fonte de dados `loki-<host>` no Grafana;
 3. um grant `tag:<host>` → `tag:observabilidade` `tcp:3100` no
    `tailscale/policy.hujson`, com o teste correspondente;
-4. as unidades em `alloy_unidades` do host, e o Alloy aplicado lá;
+4. as unidades em `alloy_unidades` do host (o kernel, que não tem unidade,
+   em `alloy_kernel_servico`), e o Alloy aplicado lá;
 5. as regras e os painéis da fonte apontando para `loki-<host>`, nunca
    para o tenant de outra: é isso que impede um `servico` forjado noutro
-   tenant de calar a *Fonte sem logs* dela.
+   tenant de calar a *Fonte sem logs* dela. Cada fonte tem a sua regra,
+   `Fonte sem logs (<host>)`, com um `servico` que escreva bem mais de uma
+   vez em 15 min (ADR 0043).
 
 Confira: no Explore, a fonte de dados *Loki (<host>)* mostra as linhas do
 host, e a *Loki (vps)* não mostra nenhuma delas.
 
 ## Limitações
 
+- O Alloy do Pi roda no Docker, que só sobe com o `secure-unlock`. Depois de
+  um reboot, a *Fonte sem logs (pi)* dispara até o volume abrir; aí o Alloy
+  lê do journal o que ficou para trás. As linhas do começo do boot, com o
+  relógio atrasado até o NTP sincronizar, não vão ao Loki: ele as recusaria
+  por velhas (`alloy_descartar_mais_velho_que`). Continuam no journal do Pi.
+
 - O Alloy não é coletado pelo Prometheus. Se ele parar, os logs só param de
-  chegar, sem `up` a `0`. Quem avisa é a regra *Fonte sem logs*, depois de
-  15 min sem linha nenhuma.
+  chegar, sem `up` a `0`. Quem avisa é a regra *Fonte sem logs* do host,
+  depois de 15 min sem linha nenhuma.
 - O `node_exporter` do Proxmox mede o host inteiro: os LXCs entram somados.
   O consumo de cada container não é coletado.
 - O ntfy cai junto com o LXC. Com a observabilidade fora, o aviso vem só
   pelo e-mail do Uptime Kuma (monitores *Grafana* e *ntfy*).
 - A identidade de uma fonte é o IP Tailscale do host. Os containers da VPS
   (Anubis, Uptime Kuma, mailserver) saem pela tailnet com o IP dela e
-  escrevem no tenant `vps` com qualquer rótulo (ADR 0041).
+  escrevem no tenant `vps` com qualquer rótulo (ADR 0041). O mesmo vale para
+  os containers do Pi no tenant `pi`: um deles comprometido poderia escrever
+  `servico="systemd-pi"`, calar a *Fonte sem logs (pi)* e pôr linhas falsas
+  de kernel na cronologia de um travamento (#61).
 - Os logs de antes do ADR 0041 ficaram no tenant padrão (`fake`), que
   nenhuma fonte de dados lê, até a retenção apagá-los.

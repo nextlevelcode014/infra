@@ -8,8 +8,17 @@ alloy_image: "grafana/alloy:v1.22.0"
 alloy_ambiente: producao
 alloy_unidades: []
 #   - {unidade: caddy.service, servico: caddy-vps}
+# O kernel não tem unidade: entra pelo transporte do journal, com este
+# servico. Vazio, fica de fora.
+alloy_kernel_servico: ""
 
 alloy_loki_url: "http://{{ observabilidade_tailscale_ip }}:{{ observabilidade_loki_porta }}/loki/api/v1/push"
 
 # Na primeira leitura, não volta mais que isto no journal.
 alloy_max_age: 12h
+
+# Linha mais velha que isto não vai ao Loki, que a recusaria com 400
+# (reject_old_samples_max_age do role observabilidade). Pega o começo do
+# boot do Pi, que tem o relógio atrasado até o NTP sincronizar; a linha
+# continua no journal do host.
+alloy_descartar_mais_velho_que: 24h

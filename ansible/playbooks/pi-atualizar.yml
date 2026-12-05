@@ -24,6 +24,7 @@
       - /opt/immich/compose.yml
       - /opt/exit-node/compose.yml
       - /opt/coturn-turn/compose.yml
+      - /opt/alloy/compose.yml
   tasks:
     # O pull grava no data-root do Docker, que está no LUKS.
     - name: Confirmar que o volume cifrado está montado

@@ -59,6 +59,8 @@ observabilidade_ntfy_grafana_token: "{{ vault_observabilidade_ntfy_grafana_token
 observabilidade_loki_fontes:
   - tenant: vps
     ip: "{{ vps_tailscale_ip }}"
+  - tenant: pi
+    ip: "{{ pi_tailscale_ip }}"
 
 # Alvos de métricas fora do LXC. O LXC resolve nomes da tailnet (lxc_dns),
 # e cada porta precisa de grant no tailscale/policy.hujson. Alvos com o

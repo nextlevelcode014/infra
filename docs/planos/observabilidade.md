@@ -2,7 +2,8 @@
 
 **Status em 05/12/2026:** etapas 1 a 3 ensaiadas no `lab`, com o critério
 de saída cumprido. Etapa 4 (Kubernetes) descartada. Etapa 5 em andamento:
-o LXC de observabilidade coleta logs do Caddy da VPS e métricas dos dois
+o LXC de observabilidade coleta logs do Caddy da VPS e do kernel e do
+systemd do Pi, e métricas dos dois
 Caddys, do Anubis do forge, do Forgejo e dos hosts (Proxmox, Pi e VPS)
 ([ADR 0042](../decisoes/0042-metricas-dos-hosts-e-servicos-so-pela-tailnet.md)).
 As regras de alerta avisam pelo ntfy do próprio LXC
@@ -12,8 +13,8 @@ O Loki recebe de fora só o envio, cada fonte no seu tenant
 [0041](../decisoes/0041-cada-fonte-de-logs-no-seu-tenant.md)). `4xx` fica só
 no painel até haver linha de base. A degradação com o serviço no ar já foi
 diagnosticada no Grafana, e a stack foi recriada pelo guia. Seguem a
-projeção do consumo, os painéis dos alvos novos, a segunda fonte de logs e,
-por último, o investigador.
+projeção do consumo, os painéis dos alvos novos e, por último, o
+investigador.
 
 O [Uptime Kuma na Hetzner](../../ansible/docs/uptime-kuma.md) já avisa quando
 um serviço fica inacessível. A observabilidade deve ajudar a investigar
@@ -385,6 +386,13 @@ ADR 0041). A segunda fonte de logs não tem mais bloqueio.
 forge, Forgejo e `node_exporter` no Proxmox, no Pi e na VPS. Os alertas de
 5xx e latência continuam só no `caddy-vps` até haver linha de base para o
 Caddy do Proxmox; a regra sobre `up` vale para todos.
+
+**Segunda fonte de logs em 05/12/2026** (#172, ADR 0043): o Pi envia o
+kernel e o systemd ao tenant `pi`, para o #61 (o Loki guarda o que chegou
+antes de um travamento). Os containers do Pi ficaram de fora: não estão no
+journal (#173). O tenant `pi` recebe desde 12:01 UTC, com a leitura inicial
+de 12 h do journal; a projeção do Loki no #158 passa a somar os dois
+tenants.
 
 Ainda sem registro neste plano: o cenário de indisponibilidade do critério
 de saída, com o aviso externo do Kuma.

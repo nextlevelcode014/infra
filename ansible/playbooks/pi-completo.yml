@@ -34,3 +34,6 @@
 - import_playbook: pi-recuperacao.yml
 - import_playbook: caddy-pi.yml
 - import_playbook: node-exporter.yml
+# Por último: confere o IP Tailscale do Pi contra o vault, e um Pi novo pode
+# ter ganhado outro (docs/observabilidade.md, "Acrescentar uma fonte de logs").
+- import_playbook: alloy-pi.yml

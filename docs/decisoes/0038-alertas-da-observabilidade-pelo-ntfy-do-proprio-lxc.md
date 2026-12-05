@@ -1,6 +1,6 @@
 # 0038. Os alertas da observabilidade avisam pelo ntfy do próprio LXC
 
-- **Status:** Aceita
+- **Status:** Aceita, complementada pela 0043
 - **Data:** 2026-12-04
 
 ## Contexto

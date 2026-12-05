@@ -52,3 +52,11 @@ borg_known_hosts:
     key: "{{ vault_forgejo_borg_known_host_key }}"
   - host: "{{ borg_immich_repo | urlsplit('hostname') }}"
     key: "{{ vault_borg_immich_known_host_key }}"
+
+# Alloy (playbooks/alloy-pi.yml, só no rpi): o que do journal do Pi vai ao
+# Loki da observabilidade. Kernel e systemd, para os travamentos do #61: o
+# Loki guarda o que chegou antes de o Pi congelar. Os containers não estão
+# no journal (driver json-file do Docker).
+alloy_kernel_servico: kernel-pi
+alloy_unidades:
+  - {unidade: init.scope, servico: systemd-pi}

@@ -148,11 +148,11 @@
         },
 
         // --- Observabilidade ---------------------------------------------------
-        // O Alloy da VPS envia o journal do Caddy ao Loki (3100), e o
+        // O Alloy da VPS e o do Pi enviam o journal ao Loki (3100), e o
         // Prometheus coleta as métricas do Caddy da VPS (2020). O Grafana
         // (3000) passa pelo grant do Caddy do Proxmox acima.
         {
-            "src": ["tag:vps"],
+            "src": ["tag:vps", "tag:pi"],
             "dst": ["tag:observabilidade"],
             "ip":  ["tcp:3100"],
         },
@@ -400,8 +400,9 @@
         // HPB do Nextcloud, avisos de backup e SMTP de contingência.
         {
             "src":    "tag:pi",
-            "accept": ["tag:caddy:443", "tag:caddy-vps:443", "tag:vps:587"],
-            "deny":   ["tag:proxmox:22", "tag:proxmox-lxc:22", "tag:proxmox-lxc:4000", "tag:vps:22", "tag:vps:993"],
+            "accept": ["tag:caddy:443", "tag:caddy-vps:443", "tag:vps:587", "tag:observabilidade:3100"],
+            "deny":   ["tag:proxmox:22", "tag:proxmox-lxc:22", "tag:proxmox-lxc:4000", "tag:vps:22", "tag:vps:993",
+                       "tag:observabilidade:22", "tag:observabilidade:3000", "tag:observabilidade:9090", "tag:observabilidade:2586"],
         },
         {
             "src":    "tag:vaultwarden",

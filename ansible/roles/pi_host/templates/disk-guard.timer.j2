@@ -5,6 +5,9 @@ Description=Verifica a cada 5 min o espaço livre do volume cifrado
 [Timer]
 # 2 min após o boot e depois a cada 5 min. Um torrent não enche 100 GB em 5 min
 # na banda desta casa, então a janela é folgada.
+# Este timer também é o sinal de vida da regra "Fonte sem logs (pi)" da
+# observabilidade (ADR 0043): espaçado para mais de 15 min, ela dispara com
+# o Pi saudável.
 OnBootSec=2min
 OnUnitActiveSec=5min
 Unit=disk-guard.service

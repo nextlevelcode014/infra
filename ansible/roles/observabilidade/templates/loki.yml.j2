@@ -35,7 +35,8 @@ limits_config:
   # O Loki 3 cria sozinho um rótulo service_name. Os rótulos são os do
   # Alloy, e só eles (ADR 0037).
   discover_service_name: []
-  # O journal da VPS guarda até 12 h de Caddy antes da primeira leitura.
+  # O journal da VPS guarda até 12 h de Caddy antes da primeira leitura. O
+  # Alloy descarta antes o que passa disto (alloy_descartar_mais_velho_que).
   reject_old_samples_max_age: 24h
 
 compactor:

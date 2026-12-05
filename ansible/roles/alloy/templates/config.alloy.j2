@@ -1,17 +1,12 @@
 // Gerido pelo Ansible. Do journal do host ao Loki da observabilidade.
-// Só entram as unidades de alloy_unidades, cada uma com o seu servico.
+// Só entram as unidades de alloy_unidades, cada uma com o seu servico, e o
+// kernel, se alloy_kernel_servico estiver definido.
 //
 // Rótulos: servico e ambiente, e mais nada (ADR 0037). Status, caminho e
 // duração estão no JSON da linha e se filtram com `| json` na consulta.
 
 loki.relabel "journal" {
   forward_to = []
-
-  rule {
-    source_labels = ["__journal__systemd_unit"]
-    regex         = `{{ alloy_unidades | map(attribute='unidade') | map('regex_escape') | join('|') }}`
-    action        = "keep"
-  }
 {% for u in alloy_unidades %}
 
   rule {
@@ -21,6 +16,23 @@ loki.relabel "journal" {
     replacement   = "{{ u.servico }}"
   }
 {% endfor %}
+{% if alloy_kernel_servico %}
+
+  // A mensagem do kernel não tem unidade do systemd.
+  rule {
+    source_labels = ["__journal__transport"]
+    regex         = "kernel"
+    target_label  = "servico"
+    replacement   = "{{ alloy_kernel_servico }}"
+  }
+{% endif %}
+
+  // Só vai ao Loki o que ganhou um servico acima.
+  rule {
+    source_labels = ["servico"]
+    regex         = ".+"
+    action        = "keep"
+  }
 }
 
 loki.source.journal "host" {
@@ -35,6 +47,11 @@ loki.source.journal "host" {
 // Isto protege o Loki, não o journal do host.
 loki.process "conteudo" {
   forward_to = [loki.relabel.rotulos.receiver]
+
+  stage.drop {
+    older_than          = "{{ alloy_descartar_mais_velho_que }}"
+    drop_counter_reason = "mais_velha_que_o_loki_aceita"
+  }
 
   stage.replace {
     expression = `(?i)authorization:\s*bearer\s+([^\s"&]+)`
