@@ -1,0 +1,327 @@
+{
+  "uid": "caminho-do-forge",
+  "title": "Caminho do forge",
+  "tags": [
+    "forge",
+    "caddy",
+    "anubis",
+    "forgejo"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "editable": false,
+  "panels": [
+    {
+      "type": "text",
+      "title": "Como ler",
+      "gridPos": {
+        "h": 5,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "O forge é **Caddy da VPS → Anubis → Forgejo** (pela tailnet). Nenhum publica a latência do trecho seguinte; os trechos se separam por comparação:\n\n- **`/api/healthz` lento e Forgejo direto rápido:** o atraso está entre a VPS e o Forgejo (rede ou Anubis). Compare com a ida e volta até a VPS.\n- **Os dois lentos:** o Forgejo ou a rede do LXC dele. Com a CPU e a pressão do Proxmox normais em *Hosts*, é a rede. O `/metrics` do Forgejo consulta o banco: banco lento também aparece aqui.\n- **`/api/healthz` rápido e o p95 do forge alto:** requisições pesadas (clone, arquivo), não o caminho."
+      },
+      "id": 1
+    },
+    {
+      "type": "stat",
+      "title": "Coleta (up)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 0,
+        "y": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "up{servico=~\"caddy-vps|anubis-forgejo|forgejo\"}",
+          "legendFormat": "{{servico}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "fora",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "ok",
+                  "color": "green"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "textMode": "value_and_name",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "id": 2
+    },
+    {
+      "type": "timeseries",
+      "title": "Trechos do caminho",
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Mixed --"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 18,
+        "x": 6,
+        "y": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki-vps"
+          },
+          "expr": "avg_over_time({servico=\"caddy-vps\"} | json | logger=\"http.log.access.log0\" | request_host=\"forge.nextlevelcode.pro\" | request_uri=\"/api/healthz\" | unwrap duration | __error__=\"\" [5m]) by (servico)",
+          "legendFormat": "/api/healthz pelo caminho inteiro (média)"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "scrape_duration_seconds{servico=\"forgejo\"}",
+          "legendFormat": "Forgejo direto, do LXC (/metrics)"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "scrape_duration_seconds{job=\"node\", servico=\"vps\"}",
+          "legendFormat": "ida e volta até a VPS"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "description": "O /api/healthz vem do Uptime Kuma, uma vez por minuto, e passa pelo Caddy, pelo Anubis e pela tailnet. A coleta do Forgejo vai do LXC direto a ele.",
+      "id": 3
+    },
+    {
+      "type": "timeseries",
+      "title": "Latência do forge no Caddy da VPS (log)",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki-vps"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 13
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki-vps"
+          },
+          "expr": "quantile_over_time(0.95, {servico=\"caddy-vps\"} | json | logger=\"http.log.access.log0\" | request_host=\"forge.nextlevelcode.pro\" | unwrap duration | __error__=\"\" [5m]) by (servico)",
+          "legendFormat": "p95"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki-vps"
+          },
+          "expr": "quantile_over_time(0.5, {servico=\"caddy-vps\"} | json | logger=\"http.log.access.log0\" | request_host=\"forge.nextlevelcode.pro\" | unwrap duration | __error__=\"\" [5m]) by (servico)",
+          "legendFormat": "mediana"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "id": 4
+    },
+    {
+      "type": "timeseries",
+      "title": "Respostas do forge por status (log)",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki-vps"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 13
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki-vps"
+          },
+          "expr": "sum by (status) (count_over_time({servico=\"caddy-vps\"} | json | logger=\"http.log.access.log0\" | request_host=\"forge.nextlevelcode.pro\" [5m]))",
+          "legendFormat": "{{status}}"
+        }
+      ],
+      "id": 5
+    },
+    {
+      "type": "timeseries",
+      "title": "Anubis: decisões por ação",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 21
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (action) (rate(anubis_policy_results{servico=\"anubis-forgejo\"}[5m]))",
+          "legendFormat": "{{action}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "id": 6
+    },
+    {
+      "type": "timeseries",
+      "title": "Anubis: desafios",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 21
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(anubis_challenges_issued{servico=\"anubis-forgejo\"}[5m]))",
+          "legendFormat": "emitidos"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(anubis_challenges_validated{servico=\"anubis-forgejo\"}[5m]))",
+          "legendFormat": "validados"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "description": "Muitos emitidos e poucos validados: robôs que não resolvem o desafio.",
+      "id": 7
+    },
+    {
+      "type": "timeseries",
+      "title": "Anubis: repassadas ao Forgejo",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 21
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(anubis_proxied_requests_total{servico=\"anubis-forgejo\"}[5m]))",
+          "legendFormat": "repassadas"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "id": 8
+    }
+  ]
+}

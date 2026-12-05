@@ -9,3 +9,8 @@ node_exporter_ip: "{{ ansible_facts['tailscale0']['ipv4']['address'] }}"
 # de firewall e os taps do Proxmox, as redes do Docker. As bridges (vmbr*,
 # docker0) continuam e somam o tráfego delas.
 node_exporter_netdev_excluir: "^(veth|fwbr|fwpr|fwln|tap|br-).*"
+
+# Pontos de montagem fora do uso de disco. O padrão do pacote exclui também
+# /mnt e /media, e com isso some o /mnt/secure do Pi (LUKS, com os dados e o
+# data-root do Docker). As camadas do Docker já saem pelo tipo (overlay).
+node_exporter_montagens_excluir: "^/(dev|proc|run|sys|var/lib/docker/.+|var/lib/containers/storage/.+)($|/)"

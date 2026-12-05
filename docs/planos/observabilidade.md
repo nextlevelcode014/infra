@@ -13,8 +13,9 @@ O Loki recebe de fora só o envio, cada fonte no seu tenant
 [0041](../decisoes/0041-cada-fonte-de-logs-no-seu-tenant.md)). `4xx` fica só
 no painel até haver linha de base. A degradação com o serviço no ar já foi
 diagnosticada no Grafana, e a stack foi recriada pelo guia. Seguem a
-projeção do consumo, os painéis dos alvos novos e, por último, o
-investigador.
+projeção do consumo, o Caddy do Proxmox por site (#170) e, por último, o
+investigador. Os painéis *Hosts*, *Caminho do forge* e *Caddy do Proxmox*
+já estão no Grafana.
 
 O [Uptime Kuma na Hetzner](../../ansible/docs/uptime-kuma.md) já avisa quando
 um serviço fica inacessível. A observabilidade deve ajudar a investigar

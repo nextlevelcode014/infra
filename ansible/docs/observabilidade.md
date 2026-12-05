@@ -12,7 +12,7 @@ caminho do Forgejo ([plano](../../docs/planos/observabilidade.md), etapa 5).
 | Logs | Loki atrás da `loki-entrada` em `<ts_ip do LXC>:3100`, só na tailnet e só para o envio; o Alloy da VPS (tenant `vps`) e o do Pi (tenant `pi`) enviam para lá |
 | Métricas | Prometheus no `127.0.0.1:9090` do LXC; coleta os alvos de `observabilidade_alvos`: os dois Caddys (`:2020`), o Anubis do forge (pelo Caddy da VPS), o Forgejo (`forgejo-lxc:3000`, com token) e o `node_exporter` do Proxmox, do Pi e da VPS (`:9100`) |
 | Dados | volumes `observabilidade_*` do Docker, em `/opt/observabilidade` |
-| Painel | *Infra → Caddy da VPS*, versionado em `roles/observabilidade/files/grafana/paineis/` |
+| Painéis | *Infra → Caddy da VPS*, *Caminho do forge*, *Hosts* e *Caddy do Proxmox*, versionados em `roles/observabilidade/files/grafana/paineis/` |
 | Alertas | *Infra → infra* no Grafana, versionadas em `roles/observabilidade/files/grafana/provisioning/alerting/` |
 | Avisos | `https://ntfy.lab.nextlevelcode.pro`, tópico `avisos`, usuário `leitor` (Caddy → `observabilidade-lxc:2586`) |
 
@@ -369,9 +369,11 @@ aplica não conta o quê; quem diagnostica usa só o Grafana.
    Kuma segue verde, com o ping ~1,5 s maior. O aviso *Latência alta* chega
    ~11 min depois (10 min do `for` e a avaliação).
 
-4. **Diagnosticar** no painel *Caddy da VPS* e no Explore. Consultas úteis:
+4. **Diagnosticar** nos painéis *Caminho do forge* e *Caddy da VPS*, e no
+   Explore. Consultas úteis:
 
-   - p95 por host: `histogram_quantile(0.95, sum by (host, le) (rate(caddy_http_request_duration_seconds_bucket{handler!="metrics"}[5m])))`;
+   - p95 por host, no Loki (as métricas do Caddy não têm o rótulo `host`):
+     `quantile_over_time(0.95, {servico="caddy-vps"} | json | logger="http.log.access.log0" | unwrap duration | __error__="" [5m]) by (request_host)`;
    - mediana por caminho, no Loki:
      `quantile_over_time(0.5, {servico="caddy-vps"} | json | logger="http.log.access.log0" | unwrap duration [10m]) by (request_uri)`;
    - a taxa de `4xx` e `5xx` comparada com a de antes, e não a lista do
@@ -464,12 +466,19 @@ host, e a *Loki (vps)* não mostra nenhuma delas.
   lê do journal o que ficou para trás. As linhas do começo do boot, com o
   relógio atrasado até o NTP sincronizar, não vão ao Loki: ele as recusaria
   por velhas (`alloy_descartar_mais_velho_que`). Continuam no journal do Pi.
-
 - O Alloy não é coletado pelo Prometheus. Se ele parar, os logs só param de
   chegar, sem `up` a `0`. Quem avisa é a regra *Fonte sem logs* do host,
   depois de 15 min sem linha nenhuma.
 - O `node_exporter` do Proxmox mede o host inteiro: os LXCs entram somados.
-  O consumo de cada container não é coletado.
+  O consumo de cada container não é coletado, nem o uso do thin pool do
+  Proxmox, onde ficam os discos dos LXCs.
+- O `/metrics` do Forgejo não tem latência de requisição, só contagens. O
+  painel *Caminho do forge* separa os trechos por comparação: o
+  `/api/healthz` pelo caminho inteiro (log do Caddy da VPS), a coleta do
+  Forgejo direto do LXC e a ida e volta até a VPS.
+- As métricas do Caddy não têm o rótulo `host`: o painel *Caddy do Proxmox*
+  soma todos os sites do `*.lab`, com as conexões longas (ntfy, Jellyfin)
+  junto (#170).
 - O ntfy cai junto com o LXC. Com a observabilidade fora, o aviso vem só
   pelo e-mail do Uptime Kuma (monitores *Grafana* e *ntfy*).
 - A identidade de uma fonte é o IP Tailscale do host. Os containers da VPS
