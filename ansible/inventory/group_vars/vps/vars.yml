@@ -35,6 +35,8 @@ caddy_vps_private_sites:
 anubis_instances:
   - name: forgejo
     port: 8923
+    # O Caddy da VPS repassa só /anubis/forgejo/metrics, na porta de métricas.
+    metricas_porta: 9190
     target: "http://{{ forgejo_tailscale_ip }}:3000"
     redirect_domains: forge.nextlevelcode.pro
     policy:

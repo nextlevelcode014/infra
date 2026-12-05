@@ -9,7 +9,7 @@ caminho do Forgejo ([plano](../../docs/planos/observabilidade.md), etapa 5).
 |---|---|
 | Interface | `https://grafana.lab.nextlevelcode.pro` (Caddy → `observabilidade-lxc:3000`), usuário `admin` |
 | Logs | Loki atrás da `loki-entrada` em `<ts_ip do LXC>:3100`, só na tailnet e só para o envio; o Alloy da VPS envia para lá |
-| Métricas | Prometheus no `127.0.0.1:9090` do LXC; coleta `hetzner.<tailnet>.ts.net:2020` |
+| Métricas | Prometheus no `127.0.0.1:9090` do LXC; coleta os alvos de `observabilidade_alvos`: os dois Caddys (`:2020`), o Anubis do forge (pelo Caddy da VPS), o Forgejo (`forgejo-lxc:3000`, com token) e o `node_exporter` do Proxmox, do Pi e da VPS (`:9100`) |
 | Dados | volumes `observabilidade_*` do Docker, em `/opt/observabilidade` |
 | Painel | *Infra → Caddy da VPS*, versionado em `roles/observabilidade/files/grafana/paineis/` |
 | Alertas | *Infra → infra* no Grafana, versionadas em `roles/observabilidade/files/grafana/provisioning/alerting/` |
@@ -23,20 +23,24 @@ As decisões estão nos ADRs
 [0038](../../docs/decisoes/0038-alertas-da-observabilidade-pelo-ntfy-do-proprio-lxc.md)
 (regras de alerta e o ntfy),
 [0040](../../docs/decisoes/0040-loki-so-recebe-envio-de-fora.md)
-(o Loki só recebe o envio de fora) e
+(o Loki só recebe o envio de fora),
 [0041](../../docs/decisoes/0041-cada-fonte-de-logs-no-seu-tenant.md)
-(cada fonte de logs no seu tenant).
+(cada fonte de logs no seu tenant) e
+[0042](../../docs/decisoes/0042-metricas-dos-hosts-e-servicos-so-pela-tailnet.md)
+(`node_exporter` e as métricas do Forgejo e do Anubis).
 
 ## Antes de aplicar
 
 - **No vault** (`vault.yml.example`): `vault_observabilidade_grafana_senha`,
   `vault_observabilidade_tailscale_ip`, `vault_observabilidade_ntfy_leitor_senha`,
-  `vault_observabilidade_ntfy_grafana_token` e `vault_vps_tailscale_ip`, pelo
-  qual a entrada do Loki reconhece a VPS. O IP do LXC só existe depois do
-  passo 2 da instalação.
+  `vault_observabilidade_ntfy_grafana_token`, `vault_vps_tailscale_ip`, pelo
+  qual a entrada do Loki reconhece a VPS, e `vault_forgejo_metricas_token`,
+  que o Prometheus manda ao `/metrics` do Forgejo (`openssl rand -hex 32`).
+  O IP do LXC só existe depois do passo 2 da instalação.
 - **Na ACL** (`tailscale/policy.hujson`): a tag `tag:observabilidade` e os
-  grants VPS → `tcp:3100`, observabilidade → Caddy da VPS `tcp:2020` e Caddy
-  do Proxmox → `tcp:2586` (ntfy). O Grafana usa o grant já existente do Caddy
+  grants VPS → `tcp:3100`, Caddy do Proxmox → `tcp:2586` (ntfy) e, da
+  observabilidade, para os alvos de métricas: Caddy da VPS e do Proxmox
+  `tcp:2020`, Forgejo `tcp:3000` e Proxmox, Pi e VPS `tcp:9100`. O Grafana usa o grant já existente do Caddy
   do Proxmox para a `tcp:3000` dos LXCs.
 - **DNS:** nada. O curinga `*.lab` já aponta para o Caddy do Proxmox.
 
@@ -109,17 +113,33 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
    Confira: `ssh root@proxmox 'pct exec 205 -- docker ps --format "{{.Names}} {{.Status}}"'`
    mostra os cinco containers `Up`. No Grafana, *Alerting → Alert rules*
    lista as quatro regras da pasta *Infra*. Até o passo 8 é normal a
-   *Fonte sem logs* disparar: o Alloy ainda não envia a este Loki.
+   *Fonte sem logs* disparar: o Alloy ainda não envia a este Loki. Até o
+   passo 7, a *Alvo sem coleta* também, para os alvos que ainda não abriram
+   as métricas.
 
-7. **Métricas do Caddy da VPS:**
+7. **Métricas dos alvos:** o Anubis publica as métricas para o Caddy da
+   VPS (antes dele), os dois Caddys abrem a `:2020`, o Forgejo liga o
+   `/metrics` com o token, e o `node_exporter` sobe nos três hosts.
 
    ```bash
-   ansible-playbook playbooks/caddy-vps.yml --ask-vault-pass --check --diff
-   ansible-playbook playbooks/caddy-vps.yml --ask-vault-pass
+   for p in anubis caddy-vps caddy forgejo node-exporter; do
+     ansible-playbook playbooks/$p.yml --ask-vault-pass --check --diff
+     ansible-playbook playbooks/$p.yml --ask-vault-pass
+   done
    ```
 
-   Confira, do LXC: `ssh root@proxmox 'pct exec 205 -- curl -s -o /dev/null -w "%{http_code}\n" http://hetzner.<tailnet>.ts.net:2020/metrics'`
-   dá `200`. De fora da tailnet a porta não responde (UFW).
+   O `forgejo.yml` recria o container do Forgejo: alguns segundos fora.
+
+   Confira, do LXC, que cada alvo responde `200` (o Forgejo, só com o token)
+   e que o forge público não entrega as métricas:
+
+   ```bash
+   ssh root@proxmox 'pct exec 205 -- sh -c "for u in hetzner.<tailnet>.ts.net:2020/metrics hetzner.<tailnet>.ts.net:2020/anubis/forgejo/metrics caddy-lxc.<tailnet>.ts.net:2020/metrics proxmox.<tailnet>.ts.net:9100/metrics nextlevelcode.<tailnet>.ts.net:9100/metrics hetzner.<tailnet>.ts.net:9100/metrics; do curl -s -o /dev/null -w \"%{http_code} \$u\n\" http://\$u; done"'
+   ssh root@proxmox 'pct exec 205 -- sh -c "curl -s -o /dev/null -w \"%{http_code} forgejo\n\" -H \"Authorization: Bearer \$(cat /opt/observabilidade/tokens/forgejo)\" http://forgejo-lxc.<tailnet>.ts.net:3000/metrics"'
+   curl -s -o /dev/null -w "%{http_code}\n" https://forge.nextlevelcode.pro/metrics   # 404
+   ```
+
+   De fora da tailnet nenhuma dessas portas responde.
 
 8. **Alloy na VPS:**
 
@@ -426,6 +446,8 @@ host, e a *Loki (vps)* não mostra nenhuma delas.
 - O Alloy não é coletado pelo Prometheus. Se ele parar, os logs só param de
   chegar, sem `up` a `0`. Quem avisa é a regra *Fonte sem logs*, depois de
   15 min sem linha nenhuma.
+- O `node_exporter` do Proxmox mede o host inteiro: os LXCs entram somados.
+  O consumo de cada container não é coletado.
 - O ntfy cai junto com o LXC. Com a observabilidade fora, o aviso vem só
   pelo e-mail do Uptime Kuma (monitores *Grafana* e *ntfy*).
 - A identidade de uma fonte é o IP Tailscale do host. Os containers da VPS

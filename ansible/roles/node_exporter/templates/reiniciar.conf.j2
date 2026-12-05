@@ -1,0 +1,9 @@
+# Gerido pelo Ansible (role node_exporter). No boot, o serviço pode subir
+# antes de o tailscaled atribuir o IP e falhar com "cannot assign requested
+# address". Tentar de novo, sem desistir, resolve sem depender da ordem.
+[Unit]
+StartLimitIntervalSec=0
+
+[Service]
+Restart=always
+RestartSec=10

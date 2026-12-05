@@ -1,13 +1,19 @@
 # Plano de observabilidade do homelab
 
-**Status em 04/12/2026:** etapas 1 a 3 ensaiadas no `lab`, com o critério
+**Status em 05/12/2026:** etapas 1 a 3 ensaiadas no `lab`, com o critério
 de saída cumprido. Etapa 4 (Kubernetes) descartada. Etapa 5 em andamento:
-o LXC de observabilidade coleta métricas e logs do Caddy da VPS, e as
-regras de alerta avisam pelo ntfy do próprio LXC
+o LXC de observabilidade coleta logs do Caddy da VPS e métricas dos dois
+Caddys, do Anubis do forge, do Forgejo e dos hosts (Proxmox, Pi e VPS)
+([ADR 0042](../decisoes/0042-metricas-dos-hosts-e-servicos-so-pela-tailnet.md)).
+As regras de alerta avisam pelo ntfy do próprio LXC
 ([ADR 0038](../decisoes/0038-alertas-da-observabilidade-pelo-ntfy-do-proprio-lxc.md)).
-`4xx` fica só no painel até haver linha de base. A degradação com o serviço
-no ar já foi diagnosticada no Grafana, e a stack foi recriada pelo guia.
-Seguem o consumo, os outros alvos e, por último, o investigador.
+O Loki recebe de fora só o envio, cada fonte no seu tenant
+([ADR 0040](../decisoes/0040-loki-so-recebe-envio-de-fora.md) e
+[0041](../decisoes/0041-cada-fonte-de-logs-no-seu-tenant.md)). `4xx` fica só
+no painel até haver linha de base. A degradação com o serviço no ar já foi
+diagnosticada no Grafana, e a stack foi recriada pelo guia. Seguem a
+projeção do consumo, os painéis dos alvos novos, a segunda fonte de logs e,
+por último, o investigador.
 
 O [Uptime Kuma na Hetzner](../../ansible/docs/uptime-kuma.md) já avisa quando
 um serviço fica inacessível. A observabilidade deve ajudar a investigar
@@ -361,9 +367,27 @@ playbooks). Do destroy (17:25) ao aviso de teste no celular, ~15 min:
   como erro.
 
 Do critério fica o consumo de recursos
-([#158](https://forge.nextlevelcode.pro/nextlevelcode/infra/issues/158)),
-contado a partir da recriação; as janelas de 05/12 (24 h) e 11/12 (uma
-semana) continuam valendo.
+([#158](https://forge.nextlevelcode.pro/nextlevelcode/infra/issues/158)).
+**Decidido em 05/12/2026:** em vez de medir uma semana com um alvo só, os
+alvos de métricas importantes entram antes, e o consumo é projetado com a
+coleta até 06/12. O disco do Prometheus cresce quase linearmente com o
+número de séries, que se estabiliza no primeiro dia; a projeção do Loki
+vale só para os logs do Caddy da VPS, até a segunda fonte de logs.
+
+**Loki protegido em 05/12/2026.** De fora, a `3100` aceita só o envio
+([#167](https://forge.nextlevelcode.pro/nextlevelcode/infra/pulls/167),
+ADR 0040), e cada fonte escreve só no seu tenant, escolhido pelo IP
+Tailscale de origem
+([#169](https://forge.nextlevelcode.pro/nextlevelcode/infra/pulls/169),
+ADR 0041). A segunda fonte de logs não tem mais bloqueio.
+
+**Alvos de métricas em 05/12/2026** (ADR 0042): Caddy do Proxmox, Anubis do
+forge, Forgejo e `node_exporter` no Proxmox, no Pi e na VPS. Os alertas de
+5xx e latência continuam só no `caddy-vps` até haver linha de base para o
+Caddy do Proxmox; a regra sobre `up` vale para todos.
+
+Ainda sem registro neste plano: o cenário de indisponibilidade do critério
+de saída, com o aviso externo do Kuma.
 
 Para cada ensaio, registrar os SHAs do cenário e do código correspondente,
 comandos literais, versões, resultado, alcance e limites. Usar cópias

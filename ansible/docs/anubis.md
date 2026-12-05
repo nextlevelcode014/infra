@@ -176,5 +176,9 @@ Tirar o Anubis do caminho:
   `X-Forwarded-For`; sem isso, quem vem da tailnet levava 500 antes de
   qualquer regra. Nenhuma regra do FMD depende de IP, e os logs do FMD
   continuam com o IP real.
+- **Métricas só pelo Caddy da VPS.** A porta de métricas do Anubis também
+  serve o pprof. Com `metricas_porta`, ela fica em `127.0.0.1` do host, e a
+  porta `2020` do Caddy repassa só `/anubis/<instância>/metrics` (ADR 0042).
+  O Anubis do FMD não publica métricas.
 - **Restart = desafio de novo.** A chave que assina o cookie é gerada na
   partida.

@@ -76,6 +76,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0039](0039-plugins-do-grafana-so-pela-imagem.md) | Os plugins do Grafana vêm só da imagem | Aceita |
 | [0040](0040-loki-so-recebe-envio-de-fora.md) | De fora do LXC, o Loki só recebe o envio de logs | Aceita, complementada pela 0041 |
 | [0041](0041-cada-fonte-de-logs-no-seu-tenant.md) | Cada fonte de logs escreve no seu tenant, escolhido pelo IP de origem | Aceita |
+| [0042](0042-metricas-dos-hosts-e-servicos-so-pela-tailnet.md) | Métricas dos hosts e dos serviços, só pela tailnet | Aceita |
 
 ## Modelo
 

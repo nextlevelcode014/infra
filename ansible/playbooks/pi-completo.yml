@@ -33,3 +33,4 @@
 - import_playbook: nextcloud.yml
 - import_playbook: pi-recuperacao.yml
 - import_playbook: caddy-pi.yml
+- import_playbook: node-exporter.yml

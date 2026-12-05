@@ -60,7 +60,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (code) (rate(caddy_http_request_duration_seconds_count{servico=\"caddy-vps\", handler!=\"metrics\"}[5m]))",
+          "expr": "sum by (code) (rate(caddy_http_request_duration_seconds_count{servico=\"caddy-vps\", server!=\"metricas\", handler!=\"metrics\"}[5m]))",
           "legendFormat": "{{code}}"
         }
       ],
@@ -92,7 +92,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(caddy_http_request_duration_seconds_bucket{servico=\"caddy-vps\", handler!=\"metrics\"}[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(caddy_http_request_duration_seconds_bucket{servico=\"caddy-vps\", server!=\"metricas\", handler!=\"metrics\"}[5m])))",
           "legendFormat": "p95"
         }
       ],

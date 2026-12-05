@@ -61,8 +61,32 @@ observabilidade_loki_fontes:
     ip: "{{ vps_tailscale_ip }}"
 
 # Alvos de métricas fora do LXC. O LXC resolve nomes da tailnet (lxc_dns),
-# e cada porta precisa de grant no tailscale/policy.hujson.
+# e cada porta precisa de grant no tailscale/policy.hujson. Alvos com o
+# mesmo job viram um scrape_config só. Opcionais, valendo para o job (o
+# primeiro alvo dele decide): caminho (o padrão é /metrics) e token, que vai
+# num arquivo só do Prometheus e segue como Authorization: Bearer.
 observabilidade_alvos:
   - job: caddy
-    alvo: "hetzner.{{ tailnet }}:{{ caddy_vps_metricas_porta }}"
+    alvo: "hetzner.{{ tailnet }}:{{ caddy_metricas_porta }}"
     servico: caddy-vps
+  - job: caddy
+    alvo: "caddy-lxc.{{ tailnet }}:{{ caddy_metricas_porta }}"
+    servico: caddy-proxmox
+  - job: anubis
+    alvo: "hetzner.{{ tailnet }}:{{ caddy_metricas_porta }}"
+    caminho: /anubis/forgejo/metrics
+    servico: anubis-forgejo
+  - job: forgejo
+    alvo: "forgejo-lxc.{{ tailnet }}:3000"
+    token: "{{ forgejo_metricas_token }}"
+    servico: forgejo
+  # node_exporter (ADR 0042). O servico é o host.
+  - job: node
+    alvo: "proxmox.{{ tailnet }}:{{ node_exporter_porta }}"
+    servico: proxmox
+  - job: node
+    alvo: "nextlevelcode.{{ tailnet }}:{{ node_exporter_porta }}"
+    servico: pi
+  - job: node
+    alvo: "hetzner.{{ tailnet }}:{{ node_exporter_porta }}"
+    servico: vps

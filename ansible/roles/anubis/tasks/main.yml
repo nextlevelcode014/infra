@@ -24,6 +24,7 @@
     mode: "0644"
   vars:
     anubis_policy: "{{ item.policy | default({}) }}"
+    anubis_metricas_bind: "{{ ':9090' if item.metricas_porta is defined else '127.0.0.1:9090' }}"
   loop: "{{ anubis_instances }}"
   loop_control:
     label: "{{ item.name }}"

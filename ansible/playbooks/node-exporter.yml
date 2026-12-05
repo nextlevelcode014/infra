@@ -1,0 +1,9 @@
+---
+# node_exporter nos hosts físicos e na VPS, para o Prometheus da
+# observabilidade (docs/observabilidade.md, ADR 0042). Só o Pi de produção:
+# o pi-lab é LXC, e as métricas dele seriam as do Proxmox.
+- name: Configurar o node_exporter
+  hosts: proxmox:rpi:vps
+  gather_facts: true
+  roles:
+    - role: node_exporter

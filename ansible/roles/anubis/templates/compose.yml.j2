@@ -18,6 +18,9 @@ services:
       - ./policy-{{ i.name }}.yaml:/policy.yaml:ro
     ports:
       - "127.0.0.1:{{ i.port }}:8923"
+{% if i.metricas_porta is defined %}
+      - "127.0.0.1:{{ i.metricas_porta }}:9090"
+{% endif %}
     # Store em memória e nada gravado em disco: o rootfs pode ser read-only.
     read_only: true
     cap_drop: [ALL]

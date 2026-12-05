@@ -38,6 +38,28 @@
     mode: "0644"
   register: observabilidade_prometheus_config
 
+# O Prometheus relê o credentials_file a cada coleta: trocar o token não pede
+# restart. 65534 é o nobody, com que o container do Prometheus roda.
+- name: Preparar o diretório dos tokens de coleta
+  ansible.builtin.file:
+    path: "{{ observabilidade_dir }}/tokens"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Gravar o token de cada job que pede um
+  ansible.builtin.copy:
+    content: "{{ item.token }}"
+    dest: "{{ observabilidade_dir }}/tokens/{{ item.job }}"
+    owner: "65534"
+    group: "65534"
+    mode: "0400"
+  loop: "{{ observabilidade_alvos | selectattr('token', 'defined') | list }}"
+  loop_control:
+    label: "{{ item.job }}"
+  no_log: true
+
 - name: Renderizar o loki.yml
   ansible.builtin.template:
     src: loki.yml.j2

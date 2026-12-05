@@ -88,6 +88,7 @@ usadas depois.
 | `playbooks/mailserver.yml`, `playbooks/mailserver-dns.yml` | `vps` | piloto de correio e etapas de DNS, com execução explícita ([guia](docs/mailserver.md)) |
 | `playbooks/uptime-kuma.yml` | `vps` | Uptime Kuma na VPS (fora de casa), em `uptime.lab` pelo Caddy da VPS |
 | `playbooks/alloy-vps.yml` | `vps` | Alloy da VPS: journal do Caddy ao Loki da observabilidade, pela tailnet; aplicar depois do `observabilidade.yml` |
+| `playbooks/node-exporter.yml` | `proxmox`, `rpi`, `vps` | `node_exporter` do apt, só no IP Tailscale, para o Prometheus da observabilidade (ADR 0042) |
 | `playbooks/immich.yml` | `pi_hosts` | Immich do Pi + backup Borg |
 | `playbooks/pi-completo.yml` | `pi_hosts` | Pi inteiro na ordem certa; com `-e pi_restaurar_tudo=RESTAURAR_PI` traz os dados do Borg antes (`docs/pi-reconstrucao.md`) |
 | `playbooks/pi-atualizar.yml` | `pi_hosts` | atualização sob demanda: `apt dist-upgrade` + pull + `up -d` das stacks + dependentes do gluetun + prune; só imagem, sem config; registra as versões antes e depois; não reinicia, avisa se o SO pedir |
@@ -167,7 +168,7 @@ linha.
 | `fmd` | FMD do Pi; sidecar com Funnel opcional (`fmd_tailscale_sidecar`), Anubis no caminho do Funnel (`fmd_anubis`) |
 | `exit_node` | exit node `vpn-exit` saindo pela ProtonVPN, com config WireGuard própria |
 | `nextcloud` | mastercontainer do AIO (os outros containers são do próprio AIO), coturn e o serve do host |
-| `anubis` | Anubis da VPS, uma instância por serviço (`anubis_instances`); `tasks_from: policy` só renderiza a política, para um Anubis em outra stack (FMD) |
+| `anubis` | Anubis da VPS, uma instância por serviço (`anubis_instances`), com `metricas_porta` opcional para o Caddy repassar o `/metrics`; `tasks_from: policy` só renderiza a política, para um Anubis em outra stack (FMD) |
 | `vps_host` | base de toda VPS: UFW (só 80/443 + `tailscale0`), sshd sem senha nem root, fail2ban de fallback; `common`, `atualizacao_seguranca` e `reboot_watch` no `meta` |
 | `atualizacao_seguranca` | `unattended-upgrades` só com a origem de segurança, sem reboot; no Debian troca a lista do pacote (`#clear`), que inclui o point release. VPS, host do Proxmox, LXCs e VM do runner |
 | `atualizar_maquina` | fluxo do `proxmox-atualizar.yml` para uma máquina: gancho de antes, `apt dist-upgrade`, stacks de `/opt/*/compose.yml` com registro de versões, gancho de depois, aviso de reboot (kernel novo no Debian). O gancho é um role em `atualizar_maquina_ganchos`, com `tasks/atualizar-antes.yml` e `tasks/atualizar-depois.yml` |
@@ -176,6 +177,7 @@ linha.
 | `mailserver` | Docker Mailserver na VPS, certificado DNS-01, acesso pela tailnet e backup Borg |
 | `observabilidade` | Prometheus, Loki, Grafana e ntfy em compose, com o Loki atrás de um Caddy que de fora só aceita o envio, cada fonte no seu tenant pelo IP de origem (ADR 0040 e 0041); painéis, fontes e regras de alerta provisionados por arquivo, alvos em `observabilidade_alvos`; o hash dos usuários do ntfy sai do próprio ntfy |
 | `alloy` | Alloy lendo o journal do host só com o grupo `systemd-journal`; unidades em `alloy_unidades` |
+| `node_exporter` | pacote do apt sem *Recommends*, escutando só no IP Tailscale, com `Restart=always` para o boot antes do `tailscaled` (ADR 0042) |
 | `uptime_kuma` | Uptime Kuma + AutoKuma + Docker na VPS, sem o usuário no grupo `docker`; monitores em `group_vars/vps/monitors.yml` |
 | `immich` | Immich do Pi, acesso só pelo Caddy; backup num repositório próprio (ADR 0016) |
 | `borg_restore` | miolo de todos os restores: escolhe o archive (prefixo + máquina de origem), extrai (no Pi, dentro do LUKS) e valida |
@@ -233,6 +235,11 @@ Vale não repetir:
   `Tailscale-Funnel-Request` (o FMD faz assim). E a
   página de desafio responde **200**: monitor apontado para a raiz fica verde
   com o serviço fora do ar; aponte para um caminho liberado na política.
+- **`handle` no Caddyfile roda antes de `abort`.** O Caddyfile reordena as
+  diretivas por uma ordem fixa, e um `import so_tailnet` seguido de `handle`
+  com catch-all nunca chega ao `abort`: quem vem de fora recebe a resposta.
+  Com `handle` no site, envolva tudo num `route { }`, que mantém a ordem
+  escrita (o site de métricas da VPS faz assim).
 - **`redir` do Caddy com um argumento só que começa com `/`** lê o caminho como
   matcher e falha no `adapt`. Use `redir * /destino`.
 - **O role da borgbase pensa em um config por host.** Com

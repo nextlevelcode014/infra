@@ -5,13 +5,22 @@ global:
   evaluation_interval: 15s
 
 scrape_configs:
-{% for a in observabilidade_alvos %}
+{% for job, alvos in observabilidade_alvos | groupby('job') %}
   # Buscado daqui, e não enviado pelo alvo: se o alvo cai, up vai a 0
-  # (ADR 0037).
-  - job_name: {{ a.job }}
+  # (ADR 0037). Caminho e token são do job: os alvos dele os dividem.
+  - job_name: {{ job }}
+{% if alvos[0].caminho is defined %}
+    metrics_path: {{ alvos[0].caminho }}
+{% endif %}
+{% if alvos[0].token is defined %}
+    authorization:
+      credentials_file: /etc/prometheus/tokens/{{ job }}
+{% endif %}
     static_configs:
+{% for a in alvos %}
       - targets: ["{{ a.alvo }}"]
         labels: { servico: {{ a.servico }}, ambiente: {{ observabilidade_ambiente }} }
+{% endfor %}
 
 {% endfor %}
   # A própria stack. O Loki mostra quanto recebe: é daí que sai o volume

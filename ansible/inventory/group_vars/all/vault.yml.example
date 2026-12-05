@@ -45,6 +45,10 @@ vault_forgejo_db_password: "CHANGE-ME"
 # Escopo e preparação: docs/forgejo.md, "Permissões dos repositórios".
 vault_forgejo_repositorios_token: "CHANGE-ME"
 
+# Token que o Prometheus da observabilidade manda ao /metrics do Forgejo.
+# Como gerar: openssl rand -hex 32.
+vault_forgejo_metricas_token: "CHANGE-ME"
+
 # Chave SSH com que o Forgejo assina os merges que ele mesmo cria (squash
 # dos PRs). É da instância, não de uma pessoa, e não tem passphrase: o
 # Forgejo assina sem ninguém digitar nada. Como gerar: docs/forgejo.md,

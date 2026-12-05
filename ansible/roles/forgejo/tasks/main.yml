@@ -89,6 +89,8 @@
   vars:
     compose_stack_dir: "{{ forgejo_dir }}"
     compose_stack_standby: "{{ forgejo_standby }}"
+    # O compose leva a senha do Postgres e o token das métricas: sem diff.
+    compose_stack_ocultar_template: true
 
 # O Forgejo lê a chave só ao subir. Se o compose mudou, o passo acima já
 # recriou o container; isto cobre a troca só da chave.

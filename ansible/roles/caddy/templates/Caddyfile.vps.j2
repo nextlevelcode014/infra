@@ -6,6 +6,12 @@
 	# métricas no fim deste arquivo.
 	metrics
 
+	# O nome vira o rótulo server: as regras e o painel tiram a própria
+	# coleta (e a do Anubis, que passa por um reverse_proxy daqui).
+	servers :{{ caddy_metricas_porta }} {
+		name metricas
+	}
+
 	# O log de erro (http.log.error) grava a requisição que falhou: o mesmo
 	# filtro do log de acesso, abaixo (ADR 0036).
 	log default {
@@ -46,6 +52,9 @@
 	@forge host forge.nextlevelcode.pro
 	# O upstream é o Anubis, que exige o IP do cliente em X-Real-Ip.
 	handle @forge {
+		# As métricas do Forgejo pedem token, mas só o Prometheus as lê,
+		# pela tailnet: daqui da internet, nem chegam ao Forgejo.
+		respond /metrics 404
 		reverse_proxy {{ caddy_vps_forgejo_upstream }} {
 			header_up X-Real-Ip {remote_host}
 		}
@@ -100,7 +109,27 @@
 # mesmo assim. Em todas as interfaces, e não só no IP Tailscale: um bind nele
 # derrubaria o Caddy inteiro, os sites públicos junto, num boot em que o
 # tailscaled ainda não atribuiu o IP.
-http://:{{ caddy_vps_metricas_porta }} {
-	import so_tailnet
-	metrics
+# O route mantém a ordem escrita. Sem ele, o Caddyfile põe os handle antes do
+# abort do so_tailnet, e o catch-all responde antes de o corte rodar.
+http://:{{ caddy_metricas_porta }} {
+	route {
+		import so_tailnet
+
+		handle /metrics {
+			metrics
+		}
+{% for i in anubis_instances | default([]) if i.metricas_porta is defined %}
+
+		# Só o /metrics do Anubis: a mesma porta serve o pprof.
+		handle /anubis/{{ i.name }}/metrics {
+			rewrite * /metrics
+			reverse_proxy 127.0.0.1:{{ i.metricas_porta }}
+		}
+{% endfor %}
+
+		handle {
+			respond 404
+		}
+	}
 }
+

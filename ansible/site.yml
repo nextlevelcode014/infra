@@ -41,3 +41,4 @@
 - import_playbook: playbooks/caddy-vps.yml
 - import_playbook: playbooks/uptime-kuma.yml
 - import_playbook: playbooks/alloy-vps.yml
+- import_playbook: playbooks/node-exporter.yml

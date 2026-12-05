@@ -1,0 +1,2 @@
+# Gerido pelo Ansible (role node_exporter). O pacote lê ARGS daqui.
+ARGS="--web.listen-address={{ node_exporter_ip }}:{{ node_exporter_porta }} --collector.netdev.device-exclude={{ node_exporter_netdev_excluir }} --collector.netclass.ignored-devices={{ node_exporter_netdev_excluir }}"

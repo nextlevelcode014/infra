@@ -36,6 +36,7 @@ immich_db_password: stagingnaoesegredo
 # A senha do Postgres do Forgejo só vale para o cluster novo (o restore carrega
 # o dump dentro dele); token admin e SMTP do Vaultwarden não fazem falta no ensaio.
 forgejo_db_password: stagingnaoesegredo
+forgejo_metricas_token: stagingnaoesegredo
 vaultwarden_admin_token: staging-nao-e-segredo
 vaultwarden_smtp_host: smtp.invalid
 vaultwarden_smtp_password: staging-nao-e-segredo

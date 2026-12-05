@@ -1,0 +1,58 @@
+---
+- name: Conferir que o host está na tailnet
+  ansible.builtin.assert:
+    that: "'tailscale0' in ansible_facts"
+    fail_msg: Sem tailscale0, o node_exporter não tem onde escutar.
+
+# Antes do pacote: o postinst já sobe o serviço, e com o arquivo no lugar ele
+# nunca escuta em todas as interfaces. O apt mantém o arquivo existente
+# (force-confold, o padrão do módulo).
+- name: Configurar o node_exporter
+  ansible.builtin.template:
+    src: prometheus-node-exporter.default.j2
+    dest: /etc/default/prometheus-node-exporter
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reiniciar o node_exporter
+
+- name: Criar o diretório de drop-in
+  ansible.builtin.file:
+    path: /etc/systemd/system/prometheus-node-exporter.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Reiniciar o node_exporter sempre que cair
+  ansible.builtin.template:
+    src: reiniciar.conf.j2
+    dest: /etc/systemd/system/prometheus-node-exporter.service.d/reiniciar.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reiniciar o node_exporter
+
+# Sem os Recommends: o prometheus-node-exporter-collectors traz timers de
+# smartmon, apt e outros, que este uso não pede.
+- name: Instalar o node_exporter
+  ansible.builtin.apt:
+    name: prometheus-node-exporter
+    state: present
+    install_recommends: false
+    update_cache: true
+    cache_valid_time: 3600
+  register: node_exporter_apt
+  until: node_exporter_apt is succeeded
+  retries: 10
+  delay: 5
+
+# No --check de um host novo o pacote não chega a ser instalado, e o serviço
+# ainda não existe.
+- name: Manter o node_exporter ligado
+  ansible.builtin.systemd_service:
+    name: prometheus-node-exporter
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: not (ansible_check_mode and node_exporter_apt is changed)

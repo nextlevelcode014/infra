@@ -1,0 +1,11 @@
+---
+# node_exporter do apt (ADR 0042): CPU, memória, disco e rede do host para o
+# Prometheus da observabilidade. Escuta só no IP Tailscale: no Proxmox, a
+# LAN, a vmbr1 dos LXCs e a vmbr2 do lab não leem as métricas do host.
+node_exporter_ip: "{{ ansible_facts['tailscale0']['ipv4']['address'] }}"
+# node_exporter_porta fica no group_vars/all: a observabilidade também lê.
+
+# Interfaces que só multiplicam séries (no netdev e no netclass): o veth de cada container, as pontes
+# de firewall e os taps do Proxmox, as redes do Docker. As bridges (vmbr*,
+# docker0) continuam e somam o tráfego delas.
+node_exporter_netdev_excluir: "^(veth|fwbr|fwpr|fwln|tap|br-).*"

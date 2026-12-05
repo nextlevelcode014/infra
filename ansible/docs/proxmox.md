@@ -107,6 +107,13 @@ depois o `terraform apply`, depois o `lxc.yml`.
    Mostra a `vmbr1` com `10.50.0.1/24`, `net.ipv4.ip_forward = 1` e a regra
    `MASQUERADE` saindo pela `vmbr0`.
 
+   Depois, com o host já na tailnet, o `node_exporter` que a observabilidade
+   coleta (ADR 0042); sem ele, a *Alvo sem coleta* dispara para `proxmox`:
+
+   ```bash
+   ansible-playbook playbooks/node-exporter.yml --ask-vault-pass --limit proxmox
+   ```
+
 4. **SSH da sua máquina para os LXCs.** O `~/.ssh/config` é da sua máquina,
    fora do repo. Acrescente:
 

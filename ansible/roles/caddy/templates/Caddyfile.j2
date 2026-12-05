@@ -1,5 +1,14 @@
 {
     email {{ caddy_email }}
+
+    # Métricas HTTP (requisições, status, duração), servidas no site de
+    # métricas no fim deste arquivo.
+    metrics
+
+    # O nome vira o rótulo server, para separar a própria coleta.
+    servers :{{ caddy_metricas_porta }} {
+        name metricas
+    }
 }
 
 # Domínio wildcard privado. Só acessível de dentro da tailnet via
@@ -57,3 +66,13 @@
     }
 }
 
+# --- Métricas (só tailnet) ----------------------------------------------------
+# Para o Prometheus da observabilidade. Em todas as interfaces, e não só no IP
+# Tailscale: um bind nele derrubaria o Caddy inteiro num boot em que o
+# tailscaled ainda não atribuiu o IP. O remote_ip corta quem chega pela vmbr1
+# (os outros LXCs) ou pela LAN.
+http://:{{ caddy_metricas_porta }} {
+    @fora_da_tailnet not remote_ip 100.64.0.0/10 fd7a:115c:a1e0::/48
+    abort @fora_da_tailnet
+    metrics
+}

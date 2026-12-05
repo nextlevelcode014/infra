@@ -16,6 +16,10 @@ anubis_difficulty: 4
 #   redirect_domains: o(s) domínio(s) públicos do serviço, separados por
 #           vírgula; o Anubis só redireciona para eles depois do desafio
 #   policy: {allow_crawlers: bool, rules: [regras do Anubis]} (ver abaixo)
+#   metricas_porta: opcional; publica as métricas em 127.0.0.1 do host, para
+#           o Caddy da frente repassar só o /metrics (a porta do Anubis
+#           também serve o pprof). Sem ela, as métricas ficam dentro do
+#           container.
 anubis_instances: []
 
 # Política de uma instância (templates/policy.yaml.j2). A base é igual para

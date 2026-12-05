@@ -18,6 +18,10 @@ services:
       - FORGEJO__security__INSTALL_LOCK=true
       - FORGEJO__service__DISABLE_REGISTRATION=true
       - FORGEJO__service__REQUIRE_SIGNIN_VIEW=false
+      # /metrics para o Prometheus da observabilidade, só com o token. O
+      # Caddy público responde 404 no caminho antes de chegar aqui.
+      - FORGEJO__metrics__ENABLED=true
+      - FORGEJO__metrics__TOKEN={{ forgejo_metricas_token }}
       # Assinatura dos commits que o próprio Forgejo cria, como o squash dos
       # PRs. A chave mora no volume de dados (./forgejo/signing).
       - FORGEJO__repository.signing__FORMAT=ssh
