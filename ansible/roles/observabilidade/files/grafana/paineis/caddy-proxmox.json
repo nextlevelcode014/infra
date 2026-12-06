@@ -84,7 +84,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Requisições por status",
+      "title": "Requisições por site",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -94,6 +94,38 @@
         "w": 18,
         "x": 6,
         "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (host) (rate(caddy_http_request_duration_seconds_count{servico=\"caddy-proxmox\", server!=\"metricas\", handler!=\"metrics\"}[5m]))",
+          "legendFormat": "{{host}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "id": 2
+    },
+    {
+      "type": "timeseries",
+      "title": "Requisições por status",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
       },
       "targets": [
         {
@@ -112,11 +144,11 @@
         },
         "overrides": []
       },
-      "id": 2
+      "id": 5
     },
     {
       "type": "timeseries",
-      "title": "Latência p95 (todos os sites)",
+      "title": "Respostas 4xx e 5xx por site",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -124,7 +156,7 @@
       "gridPos": {
         "h": 8,
         "w": 12,
-        "x": 0,
+        "x": 12,
         "y": 8
       },
       "targets": [
@@ -134,8 +166,41 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(caddy_http_request_duration_seconds_bucket{servico=\"caddy-proxmox\", server!=\"metricas\", handler!=\"metrics\"}[5m])))",
-          "legendFormat": "p95"
+          "expr": "sum by (host, code) (rate(caddy_http_request_duration_seconds_count{servico=\"caddy-proxmox\", server!=\"metricas\", handler!=\"metrics\", code=~\"[45]..\"}[5m]))",
+          "legendFormat": "{{host}} {{code}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "id": 6,
+      "description": "4xx fica só no painel, sem alerta, até haver linha de base (plano de observabilidade). Compare a taxa com a de antes do incidente, não a lista."
+    },
+    {
+      "type": "timeseries",
+      "title": "Latência p95 por site (sem conexões longas)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 16
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (host, le) (rate(caddy_http_request_duration_seconds_bucket{servico=\"caddy-proxmox\", server!=\"metricas\", handler!=\"metrics\", host!~\"(ntfy|jellyfin)[.].*\"}[5m])))",
+          "legendFormat": "{{host}}"
         }
       ],
       "fieldConfig": {
@@ -144,8 +209,41 @@
         },
         "overrides": []
       },
-      "description": "Inclui as conexões longas (ntfy, Jellyfin) e não separa por site: as métricas ainda não têm o rótulo host (per_host, depois da medição do #158). Não serve de linha de base para alerta.",
-      "id": 3
+      "id": 3,
+      "description": "Sem ntfy e Jellyfin, cujas conexões ficam abertas por horas e puxariam o p95 para cima. Site com pouco tráfego dá p95 ruidoso, e site com WebSocket ou streaming (Nextcloud, Immich, Vaultwarden, Grafana, Dozzle) pode ficar alto sem lentidão. Serve de linha de base para uma regra de latência (ADR 0042) depois de conferir um dia inteiro de cada site."
+    },
+    {
+      "type": "timeseries",
+      "title": "Latência p95 das conexões longas",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 16
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (host, le) (rate(caddy_http_request_duration_seconds_bucket{servico=\"caddy-proxmox\", server!=\"metricas\", handler!=\"metrics\", host=~\"(ntfy|jellyfin)[.].*\"}[5m])))",
+          "legendFormat": "{{host}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "id": 7,
+      "description": "ntfy (assinatura que não termina) e Jellyfin (streaming). O valor mede quanto a conexão ficou aberta, não lentidão."
     },
     {
       "type": "timeseries",
@@ -156,9 +254,9 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 8
+        "w": 8,
+        "x": 16,
+        "y": 16
       },
       "targets": [
         {

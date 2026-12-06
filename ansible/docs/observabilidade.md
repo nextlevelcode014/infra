@@ -478,9 +478,14 @@ host, e a *Loki (vps)* não mostra nenhuma delas.
   painel *Caminho do forge* separa os trechos por comparação: o
   `/api/healthz` pelo caminho inteiro (log do Caddy da VPS), a coleta do
   Forgejo direto do LXC e a ida e volta até a VPS.
-- As métricas do Caddy não têm o rótulo `host`: o painel *Caddy do Proxmox*
-  soma todos os sites do `*.lab`, com as conexões longas (ntfy, Jellyfin)
-  junto (#170).
+- O Prometheus guarda o rótulo `host` do Caddy do Proxmox só para os sites
+  de `observabilidade_caddy_proxmox_hosts` (ADR 0044). Site novo feito à mão
+  no Caddyfile e esquecido na lista some do painel sem erro, e o 404 de um
+  nome inexistente não chega ao Prometheus.
+- O p95 por site mede até a conexão fechar. Fora o ntfy e o Jellyfin, que
+  ficam à parte, sites com WebSocket ou streaming (Nextcloud, Immich,
+  Vaultwarden, Grafana, Dozzle) podem ficar altos sem lentidão: confira o
+  p95 de um dia inteiro antes de usar um deles como linha de base (#170).
 - O ntfy cai junto com o LXC. Com a observabilidade fora, o aviso vem só
   pelo e-mail do Uptime Kuma (monitores *Grafana* e *ntfy*).
 - A identidade de uma fonte é o IP Tailscale do host. Os containers da VPS

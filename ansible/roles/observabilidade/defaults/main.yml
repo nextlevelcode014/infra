@@ -62,11 +62,22 @@ observabilidade_loki_fontes:
   - tenant: pi
     ip: "{{ pi_tailscale_ip }}"
 
+# Sites do Caddy do Proxmox (Caddyfile.j2 do role caddy), sob caddy_domain.
+# Com per_host, todo nome que chega ao curinga *.lab vira um valor do rótulo
+# host, até um erro de digitação; o Prometheus guarda só estes e o _other
+# (#170). As rotas do Pi vêm da mesma lista que o Caddyfile lê; site novo
+# feito à mão no Caddyfile entra aqui também, senão some do painel.
+observabilidade_caddy_proxmox_hosts: >-
+  {{ ['vault', 'grafana', 'ntfy', 'bread-of-life']
+     + caddy_lab_pi_routes | map(attribute='host') | list }}
+
 # Alvos de métricas fora do LXC. O LXC resolve nomes da tailnet (lxc_dns),
 # e cada porta precisa de grant no tailscale/policy.hujson. Alvos com o
 # mesmo job viram um scrape_config só. Opcionais, valendo para o job (o
 # primeiro alvo dele decide): caminho (o padrão é /metrics) e token, que vai
 # num arquivo só do Prometheus e segue como Authorization: Bearer.
+# hosts guarda só esses valores do rótulo host (e o _other do Caddy) nas
+# séries daquele alvo; os outros alvos do job passam sem filtro.
 observabilidade_alvos:
   - job: caddy
     alvo: "hetzner.{{ tailnet }}:{{ caddy_metricas_porta }}"
@@ -74,6 +85,7 @@ observabilidade_alvos:
   - job: caddy
     alvo: "caddy-lxc.{{ tailnet }}:{{ caddy_metricas_porta }}"
     servico: caddy-proxmox
+    hosts: "{{ observabilidade_caddy_proxmox_hosts }}"
   - job: anubis
     alvo: "hetzner.{{ tailnet }}:{{ caddy_metricas_porta }}"
     caminho: /anubis/forgejo/metrics

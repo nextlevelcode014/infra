@@ -2,8 +2,12 @@
     email {{ caddy_email }}
 
     # Métricas HTTP (requisições, status, duração), servidas no site de
-    # métricas no fim deste arquivo.
-    metrics
+    # métricas no fim deste arquivo. per_host acrescenta o rótulo host, para
+    # o painel separar os sites; cada par site e status que acontece vira
+    # um histograma próprio (contagem de séries no #170).
+    metrics {
+        per_host
+    }
 
     # O nome vira o rótulo server, para separar a própria coleta.
     servers :{{ caddy_metricas_porta }} {
@@ -19,7 +23,8 @@
     }
 
     # Serviço novo do Pi entra em caddy_lab_pi_routes (group_vars/all), que
-    # o Caddy reserva do Pi também lê. O resto, handle aqui.
+    # o Caddy reserva do Pi também lê. O resto, handle aqui, e o nome também
+    # em observabilidade_caddy_proxmox_hosts, senão o Prometheus o descarta.
     @vault host vault.{{ caddy_domain }}
     handle @vault {
         reverse_proxy vaultwarden-lxc:8080

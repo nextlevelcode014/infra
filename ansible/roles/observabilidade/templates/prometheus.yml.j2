@@ -21,6 +21,15 @@ scrape_configs:
       - targets: ["{{ a.alvo }}"]
         labels: { servico: {{ a.servico }}, ambiente: {{ observabilidade_ambiente }} }
 {% endfor %}
+{% if alvos | selectattr('hosts', 'defined') | list %}
+    # Rótulo host fora da lista do alvo não entra (#170): sem isso, cada
+    # nome digitado no curinga vira um histograma novo, para sempre.
+    metric_relabel_configs:
+      - source_labels: [servico, host]
+        separator: ";"
+        action: keep
+        regex: '{% for a in alvos %}{{ a.servico }};{% if a.hosts is defined %}(|_other|({{ a.hosts | map('regex_escape') | join('|') }})[.]{{ caddy_domain | regex_escape }}){% else %}.*{% endif %}{{ '|' if not loop.last }}{% endfor %}'
+{% endif %}
 
 {% endfor %}
   # A própria stack. O Loki mostra quanto recebe: é daí que sai o volume

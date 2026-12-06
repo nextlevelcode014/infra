@@ -78,6 +78,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0041](0041-cada-fonte-de-logs-no-seu-tenant.md) | Cada fonte de logs escreve no seu tenant, escolhido pelo IP de origem | Aceita |
 | [0042](0042-metricas-dos-hosts-e-servicos-so-pela-tailnet.md) | Métricas dos hosts e dos serviços, só pela tailnet | Aceita |
 | [0043](0043-uma-regra-fonte-sem-logs-por-fonte.md) | Cada fonte de logs tem a sua regra *Fonte sem logs* | Aceita |
+| [0044](0044-host-do-caddy-do-proxmox-so-com-sites-conhecidos.md) | O rótulo `host` do Caddy do Proxmox guarda só os sites conhecidos | Aceita |
 
 ## Modelo
 

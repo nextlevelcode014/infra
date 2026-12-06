@@ -13,8 +13,9 @@ O Loki recebe de fora só o envio, cada fonte no seu tenant
 [0041](../decisoes/0041-cada-fonte-de-logs-no-seu-tenant.md)). `4xx` fica só
 no painel até haver linha de base. A degradação com o serviço no ar já foi
 diagnosticada no Grafana, e a stack foi recriada pelo guia. O consumo
-projetado para os 30 dias de retenção cabe no LXC como está (#158). Seguem
-o Caddy do Proxmox por site (#170) e, por último, o investigador. Os
+projetado para os 30 dias de retenção cabe no LXC como está (#158), e o
+Caddy do Proxmox já mede cada site (#170). Seguem o exercício do painel
+*Caminho do forge* (#170) e, por último, o investigador. Os
 painéis *Hosts*, *Caminho do forge* e *Caddy do Proxmox* já estão no
 Grafana.
 
@@ -414,6 +415,18 @@ e 30 GB, sem mudança. O disco está no LVM-thin, e o que o LXC não usa não
 sai do pool, então diminuí-lo não ganha nada. A conta muda com o
 `per_host` do Caddy do Proxmox (#170), que multiplica as séries dos
 histogramas, e com os containers do Pi no Loki (#173).
+
+**Caddy do Proxmox por site em 06/12/2026** (#170): `per_host` nas
+métricas, e o painel *Caddy do Proxmox* separa taxa, status e p95 por
+site, com as conexões longas (ntfy, Jellyfin) num p95 à parte. Antes, o
+`caddy-proxmox` tinha 1.953 séries; ~25 min depois, já com o filtro, 2.090.
+A contagem cresce com os pares site e status que aparecem, e a estável,
+com um dia de tráfego, vai para o #170: até ~5 mil, os ~3 GB da projeção do
+#158 continuam de pé. Com `per_host`, todo nome que chega
+ao curinga `*.lab` vira um valor de `host`, até um erro de digitação
+(conferido com três nomes inexistentes): o Prometheus guarda só os sites
+do Caddyfile e o `_other`, pela lista `observabilidade_caddy_proxmox_hosts`
+([ADR 0044](../decisoes/0044-host-do-caddy-do-proxmox-so-com-sites-conhecidos.md)).
 
 Ainda sem registro neste plano: o cenário de indisponibilidade do critério
 de saída, com o aviso externo do Kuma.
