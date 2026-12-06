@@ -314,8 +314,10 @@ Como ler, na ordem:
 - **Ingestão do Loki:** bytes por segundo, antes da compressão. Vezes
   86 400 dá o volume bruto por dia.
 - **Amostras e séries do Prometheus:** amostras por segundo e séries
-  ativas. Uma amostra ocupa cerca de 1 a 2 bytes no bloco compactado:
-  amostras/s × 86 400 × 2 dá o teto do crescimento diário.
+  ativas. Uma amostra ocupou 0,86 byte no bloco compactado, índice
+  incluído, na leitura de 06/12/2026 (#158): amostras/s × 86 400 × 0,9 dá
+  o crescimento diário. O valor real sai do `meta.json` de cada bloco
+  (tamanho do diretório dividido por `numSamples`).
 - **Blocos e WAL:** o disco do Prometheus (e o WAL do Loki). Os blocos
   ficam em zero nas primeiras horas e o WAL cresce até a compactação, de
   2 em 2 h; por isso o `du` de um momento só não mede crescimento. Compare

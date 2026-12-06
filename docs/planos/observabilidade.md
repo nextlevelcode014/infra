@@ -1,6 +1,6 @@
 # Plano de observabilidade do homelab
 
-**Status em 05/12/2026:** etapas 1 a 3 ensaiadas no `lab`, com o critério
+**Status em 06/12/2026:** etapas 1 a 3 ensaiadas no `lab`, com o critério
 de saída cumprido. Etapa 4 (Kubernetes) descartada. Etapa 5 em andamento:
 o LXC de observabilidade coleta logs do Caddy da VPS e do kernel e do
 systemd do Pi, e métricas dos dois
@@ -12,10 +12,11 @@ O Loki recebe de fora só o envio, cada fonte no seu tenant
 ([ADR 0040](../decisoes/0040-loki-so-recebe-envio-de-fora.md) e
 [0041](../decisoes/0041-cada-fonte-de-logs-no-seu-tenant.md)). `4xx` fica só
 no painel até haver linha de base. A degradação com o serviço no ar já foi
-diagnosticada no Grafana, e a stack foi recriada pelo guia. Seguem a
-projeção do consumo, o Caddy do Proxmox por site (#170) e, por último, o
-investigador. Os painéis *Hosts*, *Caminho do forge* e *Caddy do Proxmox*
-já estão no Grafana.
+diagnosticada no Grafana, e a stack foi recriada pelo guia. O consumo
+projetado para os 30 dias de retenção cabe no LXC como está (#158). Seguem
+o Caddy do Proxmox por site (#170) e, por último, o investigador. Os
+painéis *Hosts*, *Caminho do forge* e *Caddy do Proxmox* já estão no
+Grafana.
 
 O [Uptime Kuma na Hetzner](../../ansible/docs/uptime-kuma.md) já avisa quando
 um serviço fica inacessível. A observabilidade deve ajudar a investigar
@@ -394,6 +395,25 @@ antes de um travamento). Os containers do Pi ficaram de fora: não estão no
 journal (#173). O tenant `pi` recebe desde 12:01 UTC, com a leitura inicial
 de 12 h do journal; a projeção do Loki no #158 passa a somar os dois
 tenants.
+
+**Consumo projetado em 06/12/2026**
+([#158](https://forge.nextlevelcode.pro/nextlevelcode/infra/issues/158),
+com a tabela da leitura), numa janela de ~25 h com os alvos da ADR 0042 e
+as duas fontes de logs:
+
+- CPU de ~0,04 núcleo em média e ~490 MiB de RAM nos containers, de 2
+  núcleos e 2 GB;
+- o Prometheus com ~20 mil séries estáveis e 1.286 amostras/s, a 0,86 B
+  por amostra no bloco: ~96 MB/dia, ~3 GB em 30 dias com o WAL;
+- o Loki com ~48 MB/dia antes da compressão (quase tudo do `vps`) e
+  compressão de pelo menos ~11×: ~130 MB em 30 dias;
+- o disco do LXC chega a ~7,7 GB de 30 GB, contando sistema e imagens.
+
+**Decidido em 06/12/2026:** retenção de 30 dias e LXC com 2 núcleos, 2 GB
+e 30 GB, sem mudança. O disco está no LVM-thin, e o que o LXC não usa não
+sai do pool, então diminuí-lo não ganha nada. A conta muda com o
+`per_host` do Caddy do Proxmox (#170), que multiplica as séries dos
+histogramas, e com os containers do Pi no Loki (#173).
 
 Ainda sem registro neste plano: o cenário de indisponibilidade do critério
 de saída, com o aviso externo do Kuma.
