@@ -138,6 +138,12 @@
             + (uptime_kuma_reboot_watch | dict2items | map(attribute='key')
                | map('regex_replace', '^', 'reboot-') | list))
 
+# A mesma rede que o role mailserver cria: o Kuma não depende dele para subir,
+# só para o e-mail sair (ADR 0045).
+- name: Criar a rede de envio do Mailserver
+  community.docker.docker_network:
+    name: "{{ uptime_kuma_smtp_rede }}"
+
 - name: Subir o Uptime Kuma
   ansible.builtin.include_role:
     name: compose_stack

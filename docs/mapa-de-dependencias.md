@@ -14,7 +14,6 @@ flowchart TD
         BB["BorgBase<br/>todos os backups"]
         HCP["HCP Terraform<br/>state"]
         HZ["Hetzner<br/>console da VPS"]
-        PROTON["Proton<br/>SMTP dos avisos"]
         KP["KeePass .kdbx<br/>em 2+ aparelhos"]
     end
 
@@ -41,7 +40,7 @@ flowchart TD
     CADDY -- "rotas do Pi" --> PISVC
     TS --> CADDY & FJ & VW & PI & ANUBIS & KUMA & MAIL
     ANUBIS -- "pela tailnet" --> FJ
-    KUMA --> PROTON
+    MAIL -- "e-mail dos avisos" --> KUMA
     VW -- "2FA por e-mail" --> MAIL
     FJ & VW & PISVC & MAIL & KUMA -- borgmatic --> BB
 ```
@@ -53,10 +52,11 @@ precisa dele. Quem tem muitas setas saindo é ponto único de falha.
 
 | Se cair... | Cai junto | Continua de pé | Doc |
 |---|---|---|---|
-| **Energia ou internet de casa** | Proxmox, Pi e tudo do `*.lab`; DNS da tailnet (AdGuard); `forge` dá 502 | VPS: status page, Uptime Kuma (avisa por e-mail via Proton), Mailserver recebendo | — |
+| **Energia ou internet de casa** | Proxmox, Pi e tudo do `*.lab`; DNS da tailnet (AdGuard); `forge` dá 502 | VPS: status page, Uptime Kuma (avisa por e-mail pelo Mailserver), Mailserver recebendo | — |
 | **Proxmox** | Forgejo, Vaultwarden, Bread of Life, runner e **todo o `*.lab`**, inclusive os sites do Pi (o curinga aponta para o `caddy-lxc`) | Pi e os serviços dele por IP Tailscale; VPS | [`pi-recuperacao.md`](../ansible/docs/pi-recuperacao.md) |
 | **Pi reiniciado** (queda de luz, reboot) | Todos os containers do Pi até o `secure-unlock`, inclusive o **AdGuard**: LAN e tailnet ficam sem DNS | Proxmox e os LXCs (DNS próprio, ADR 0023); VPS | [`pi.md`](../ansible/docs/pi.md), "A cada boot" |
 | **Pi perdido** (SSD, hardware) | O mesmo, e os dados locais | Backups no BorgBase | [`pi-reconstrucao.md`](../ansible/docs/pi-reconstrucao.md) |
+| **Mailserver** | E-mail dos avisos do Uptime Kuma (ele monitora e não avisa: `Cannot send notification` no log) e do 2FA do Vaultwarden; correio de `nextlevelcode.pro` | O Uptime Kuma monitorando, a status page; o resto da VPS | [`mailserver.md`](../ansible/docs/mailserver.md) |
 | **VPS** | `forge` público, status page, Uptime Kuma (**ninguém avisa** que algo caiu), Mailserver, sites `*.lab` da VPS | Tudo de casa, pela tailnet | [`vps.md`](../ansible/docs/vps.md), "VPS nova" |
 | **Tailscale** (serviço ou sua conta) | Todo acesso privado: `*.lab`, Vaultwarden, SSH, Git, IMAP/SMTP dos clientes de correio (ADR 0028), Ansible | O que é público: `forge`, status page, Funnel do FMD; os consoles externos | — |
 | **Cloudflare** | Resolução de todos os nomes, inclusive o MX; renovação de certificado (DNS-01) | Os serviços em si, por IP Tailscale ou `<host>.<tailnet>.ts.net` | — |
@@ -74,7 +74,7 @@ Aparelho fora da tailnet (emprestado, celular novo, Tailscale fora):
 | `https://fmd.<tailnet>.ts.net` (Funnel do FMD) | Vaultwarden (só pelo Caddy interno) |
 | Consoles: Tailscale, Cloudflare, Hetzner, BorgBase, HCP Terraform | SSH em qualquer máquina |
 | E-mail chegando no MX (o servidor recebe) | Ler e enviar pelo Mailserver (IMAP/SMTP só pela tailnet) |
-| Caixa do Proton (onde chegam os avisos do Uptime Kuma) | Nextcloud, Immich, Jellyfin |
+| A caixa que recebe os avisos do Uptime Kuma | Nextcloud, Immich, Jellyfin |
 | Cofre do Bitwarden **em cache** num app já logado (só leitura) | Sincronizar o cofre |
 | KeePass `.kdbx` copiado no aparelho | — |
 
@@ -113,6 +113,9 @@ O que o mapa mostra sem saída hoje:
   notebook liga sozinho quando a energia volta (opção da BIOS).
 - **A VPS é o único observador de fora.** Com ela fora, a status page não
   abre e nenhum aviso chega.
+- **Os avisos do Uptime Kuma têm um canal só.** O e-mail sai pelo
+  Mailserver da mesma VPS; com ele fora, o Kuma monitora e não avisa. O
+  segundo canal é o #120.
 
 ## Manter este mapa
 

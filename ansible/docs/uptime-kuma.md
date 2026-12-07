@@ -10,6 +10,7 @@ Proxmox ou a internet de casa caírem, o monitor continua de pé e avisa.
 | Status page pública | `https://status.nextlevelcode.pro` (ver "Status page pública") |
 | Dados | `/opt/uptime-kuma/data` (SQLite: monitores, avisos, histórico, status page) |
 | Monitores e aviso | **AutoKuma**, a partir de `inventory/group_vars/vps/monitors.yml` |
+| E-mail | conta `monitor@nextlevelcode.pro` no [Mailserver](mailserver.md) da própria VPS, pela rede Docker `mailserver_envio` |
 | Imagens | `uptime_kuma_image` (major, `:2`) e `uptime_kuma_autokuma_image` (versão exata) |
 | Docker | instalado pelo `geerlingguy.docker`, **sem** o usuário `hetzner` no grupo `docker` (use `sudo docker`) |
 
@@ -47,9 +48,13 @@ no Caddy do Proxmox. O Caddy da VPS só aceita conexões da tailnet nesse site.
    |---|---|
    | `vault_caddy_vps_cloudflare_token` | token da Cloudflare do Caddy da VPS (separado do do Proxmox); numa VPS que já tinha Caddy: `ssh hetzner@hetzner sudo grep CLOUDFLARE_API_TOKEN /etc/caddy/cf-token.env` |
    | `vault_uptime_kuma_username` / `_password` | o admin que você cria no passo 3 da instalação |
-   | `vault_uptime_kuma_smtp_username` | o endereço Proton que envia (ex.: `monitor@nextlevelcode.pro`) |
-   | `vault_uptime_kuma_smtp_password` | um **token SMTP** da Proton (*Settings → IMAP/SMTP → SMTP tokens*) |
+   | `vault_uptime_kuma_mailserver_smtp_password` | a senha da conta `monitor@nextlevelcode.pro` no Mailserver, em texto |
+   | `vault_mailserver_principal.contas.monitor` | o hash dessa mesma senha (`openssl passwd -6`) |
    | `vault_uptime_kuma_smtp_to` | quem recebe |
+
+4. **Mailserver** na VPS, com a conta `monitor` ([guia](mailserver.md)), para
+   o e-mail sair. O Uptime Kuma sobe sem ele: os dois roles criam a rede
+   Docker `mailserver_envio`. Sem o Mailserver, o Kuma monitora e não avisa.
 
 ## Instalação
 
@@ -101,7 +106,8 @@ no Caddy do Proxmox. O Caddy da VPS só aceita conexões da tailnet nesse site.
    ```
 
    Confira na interface: os grupos (Raspberry Pi, Proxmox, VPS), os
-   monitores da lista e o aviso **E-mail** ligado em todos. Em
+   monitores da lista e o aviso **E-mail** ligado nos grupos de host e nos
+   monitores de *Backups* e *Atualizações* (ver "Aviso por e-mail"). Em
    *Settings → Notifications*, clique em *Test* no **E-mail**: tem que chegar
    (no formato **● AVISO**, porque o teste não traz o estado). Se você criou
    um aviso à mão antes, apague-o: ficaria duplicado.
@@ -113,6 +119,70 @@ no Caddy do Proxmox. O Caddy da VPS só aceita conexões da tailnet nesse site.
    ```
 
    Confira: o monitor *Backup Uptime Kuma* fica verde.
+
+## Trocar o e-mail do Proton pelo Mailserver
+
+Para uma instalação que ainda envia pelo Proton, uma vez só. Rode de
+`ansible/`.
+
+1. Gere uma senha para `monitor@nextlevelcode.pro` **sem `{`** (o AutoKuma lê
+   cada valor como template; o role a protege, mas não custa evitar), guarde-a
+   no gerenciador e gere o hash. É manual porque passa pelo gerenciador e
+   pela senha do vault.
+
+   ```bash
+   openssl passwd -6
+   ansible-vault edit inventory/group_vars/all/vault.yml
+   ```
+
+   No editor: o hash em `vault_mailserver_principal.contas.monitor` (com
+   prefixo `$6$`) e a senha em `vault_uptime_kuma_mailserver_smtp_password`.
+   As variáveis do Proton ficam até o passo 4.
+
+2. **Mailserver:** cria a conta e a rede `mailserver_envio`. O container é
+   recriado (a rede nova), e o SMTP e o IMAP piscam alguns segundos.
+
+   ```bash
+   ansible-playbook playbooks/mailserver.yml --limit hetzner --ask-vault-pass -e mailserver_ativar=true --check --diff
+   ansible-playbook playbooks/mailserver.yml --limit hetzner --ask-vault-pass -e mailserver_ativar=true
+   ssh hetzner@hetzner 'sudo docker compose -f /opt/mailserver/compose.yml exec -T mailserver doveadm user monitor@nextlevelcode.pro; sudo docker network inspect mailserver_envio --format "{{range .Containers}}{{.Name}} {{end}}"'
+   ```
+
+   Confira: o `doveadm` devolve a conta, e a rede lista o `mailserver-mailserver-1`.
+
+3. **Uptime Kuma:** o container entra na rede e é recriado; o AutoKuma troca
+   o SMTP e move o aviso para os grupos de host.
+
+   ```bash
+   ansible-playbook playbooks/uptime-kuma.yml --ask-vault-pass --check --diff
+   ansible-playbook playbooks/uptime-kuma.yml --ask-vault-pass
+   ```
+
+   Confira os avisos ligados (o banco, só leitura):
+
+   ```bash
+   ssh hetzner@hetzner "sudo python3 -c \"import sqlite3; c=sqlite3.connect('file:/opt/uptime-kuma/data/kuma.db?mode=ro', uri=True); [print(*r) for r in c.execute('select m.name, m.type from monitor m join monitor_notification mn on mn.monitor_id = m.id order by m.parent, m.name')]\""
+   ```
+
+   Saem os três grupos de host (`group`) e os `push` de backup e
+   atualizações, nenhum `http`, `ping`, `dns` ou `port`. Depois de 2 min,
+   confira que o AutoKuma não ficou regravando os mesmos monitores:
+
+   ```bash
+   ssh hetzner@hetzner 'sudo docker logs --since 1m autokuma 2>&1 | grep -ci updat'
+   ```
+
+   Tem que dar `0`.
+
+4. **Teste:** em *Settings → Notifications → E-mail → Test*. Tem que chegar,
+   no formato **● AVISO**. É manual porque o botão só existe na interface.
+   Com o e-mail chegando, apague do vault `vault_uptime_kuma_smtp_username` e
+   `vault_uptime_kuma_smtp_password`.
+
+Não há volta ao Proton: o token dele já era recusado (`535`). Problema
+depois daqui se corrige para a frente. Um `git revert` sozinho deixaria o
+aviso nos grupos **e** nos filhos (o template antigo omite a lista do grupo,
+e o AutoKuma mantém o que o arquivo não diz).
 
 ## Backup
 
@@ -150,6 +220,40 @@ e reaplicar `playbooks/uptime-kuma.yml`. Item que sai da lista tem o monitor
 - **Não edite pela interface os monitores do AutoKuma:** a próxima
   sincronização desfaz a mudança. Monitor criado à mão fica, e o AutoKuma não
   mexe nele.
+
+### Aviso por e-mail
+
+O e-mail sai pelo Mailserver da própria VPS, como `monitor@nextlevelcode.pro`.
+A 587 do host só existe para a tailnet (`tailscale serve`), e um container da
+VPS não a alcança. Por isso o Mailserver entra na rede Docker
+`mailserver_envio` com o apelido `cliente-piloto.nextlevelcode.pro`, e o
+Uptime Kuma entra nela também: usa o mesmo nome dos clientes, e o
+certificado vale.
+
+Onde o aviso fica depende do grupo (`aviso_por_grupo` em
+`group_vars/vps/monitors.yml`, [ADR 0045](../../docs/decisoes/0045-kuma-avisa-uma-vez-por-grupo-de-host.md)):
+
+| Grupo | Aviso | Uma queda manda |
+|---|---|---|
+| Raspberry Pi, Proxmox, VPS | no grupo | um e-mail **FORA DO AR** com os filhos fora no *Detalhe* (`Child monitors down: Jellyfin, Sonarr`) e um **NO AR** quando todos voltam |
+| Backups, Atualizações | em cada monitor | um e-mail por monitor que cai, e outro quando volta |
+
+Com o grupo de host já fora, um segundo serviço que cai nele **não** manda
+e-mail: o grupo continua fora. Olhe o painel antes de dar a queda por
+entendida. O grupo leva até 1 min (o intervalo dele) depois das retentativas
+do filho.
+
+Mailserver fora, e-mail fora: o Uptime Kuma tenta, falha e registra
+`Cannot send notification` no log, sem outro canal. O segundo caminho é o
+#120.
+
+O Kuma registra sucesso quando o Mailserver **aceita** o e-mail. Se a
+entrega ao destinatário falhar depois, o aviso de falha (bounce) fica na
+caixa `monitor@`, que ninguém lê. Sentiu falta de um aviso, olhe lá:
+
+```bash
+ssh hetzner@hetzner 'sudo docker compose -f /opt/mailserver/compose.yml exec -T mailserver doveadm mailbox status -u monitor@nextlevelcode.pro messages INBOX'
+```
 
 ### Atualizações dos hosts: reboot pendente e apt
 

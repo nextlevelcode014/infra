@@ -12,6 +12,10 @@ services:
       - 1.1.1.1
     volumes:
       - {{ uptime_kuma_dir }}/data:/app/data
+    # O e-mail sai pelo Mailserver, que nesta rede atende pelo nome do cliente.
+    networks:
+      default:
+      envio:
     ports:
       - "127.0.0.1:{{ uptime_kuma_port }}:3001"
 
@@ -39,3 +43,8 @@ services:
     volumes:
       - {{ uptime_kuma_dir }}/autokuma/data:/data
       - {{ uptime_kuma_monitors_dir }}:/monitors:ro
+
+networks:
+  envio:
+    name: {{ uptime_kuma_smtp_rede }}
+    external: true

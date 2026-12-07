@@ -4,6 +4,9 @@
 - name: Configurar o Uptime Kuma na VPS
   hosts: vps
   gather_facts: true
+  # O e-mail sai pelo Mailserver da mesma VPS: nome do cliente e rede Docker.
+  vars_files:
+    - ../vars/mailserver.yml
   roles:
     - role: vps_host
     - role: uptime_kuma

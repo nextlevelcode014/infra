@@ -1,7 +1,9 @@
 {# customBody vem de um arquivo com Liquid ({{ }}, {% %}). O Jinja não
    reprocessa o lookup, mas o AutoKuma trata cada valor como template Tera, que
    usa a mesma sintaxe: sem o raw, ele tenta interpretar o Liquid, falha e o
-   aviso não é criado (e os monitores que o referenciam também não).
+   aviso não é criado (e os monitores que o referenciam também não). A senha
+   vai em raw pelo mesmo motivo: uma com {{ ou {% quebraria o parse, e o
+   AutoKuma despejaria o arquivo no log.
 
    applyExisting: o Uptime Kuma 2 grava sempre applyExisting=false no config.
    O AutoKuma só considera o aviso igual se o config tiver os mesmos campos;
@@ -19,7 +21,7 @@
     'smtpPort': uptime_kuma_smtp.port,
     'smtpSecure': false,
     'smtpUsername': uptime_kuma_smtp.username,
-    'smtpPassword': uptime_kuma_smtp.password,
+    'smtpPassword': '{% raw %}' ~ uptime_kuma_smtp.password ~ '{% endraw %}',
     'smtpFrom': uptime_kuma_smtp.from,
     'smtpTo': uptime_kuma_smtp.to,
     'htmlBody': true,

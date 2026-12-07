@@ -1,1 +1,4 @@
-{{ {'type': 'group', 'name': item.name} | to_nice_json }}
+{{ {'type': 'group', 'name': item.name,
+    'notification_name_list': [uptime_kuma_notification_id]
+      if item.id in uptime_kuma_grupos_com_aviso else []}
+   | to_nice_json }}

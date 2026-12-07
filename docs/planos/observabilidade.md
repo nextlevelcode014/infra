@@ -428,8 +428,39 @@ ao curinga `*.lab` vira um valor de `host`, até um erro de digitação
 do Caddyfile e o `_other`, pela lista `observabilidade_caddy_proxmox_hosts`
 ([ADR 0044](../decisoes/0044-host-do-caddy-do-proxmox-so-com-sites-conhecidos.md)).
 
-Ainda sem registro neste plano: o cenário de indisponibilidade do critério
-de saída, com o aviso externo do Kuma.
+**Indisponibilidade ensaiada em 06/12/2026, sem o aviso por e-mail.** Com o
+container do Forgejo parado no LXC 201, das 12:54:07 às 13:02:44 (-03):
+
+- o Kuma marcou os monitores do Forgejo fora em ~2 min, e a *Alvo sem
+  coleta* do Grafana chegou pelo ntfy às 12:57; uma segunda regra
+  (provavelmente a *5xx alta*, com 542 `502` em 10 min) também disparou.
+  Tudo voltou ao normal até 13:07:47;
+- **o e-mail do Kuma não saiu:** o SMTP do Proton respondia
+  `535 5.7.8 authentication failed` desde pelo menos 04/12 (18 recusas no
+  log). O critério de saída não foi cumprido na entrega (#120,
+  comentário 3201).
+
+**Indisponibilidade repetida em 07/12/2026, com o aviso entregue,** depois de
+passar o e-mail do Kuma pelo Mailserver e de avisar uma vez por grupo de
+host ([ADR 0045](../decisoes/0045-kuma-avisa-uma-vez-por-grupo-de-host.md),
+código do `df4b80c`). O container `forgejo` parou às 12:55:41 UTC e voltou às
+13:03:39, por um timer `systemd-run` no próprio LXC (o banco ficou no ar):
+
+- os dois monitores do Forgejo entraram em retentativa às 12:56:31 e caíram
+  às 12:58:31; os grupos Proxmox e VPS caíram às 12:59:19 com
+  `Child monitors down: Forgejo (SSH)` e `Child monitors down: Forgejo`;
+- **dois e-mails de queda e dois de volta**, um por grupo: enviados às
+  12:59:19 e às 13:05:19 pela conta `monitor@`, com DKIM, aceitos pelo MX do
+  Proton (`status=sent`, 8 entregas para dois destinatários) e conferidos na
+  caixa pelo responsável. Sem `Cannot send notification` no log do Kuma;
+- do stop ao e-mail de queda, 3 min 38 s: as duas retentativas do monitor
+  mais até 1 min do grupo;
+- limite: o Forgejo tem um monitor em cada grupo, então este cenário manda
+  quatro e-mails como antes. A redução aparece na queda de um host inteiro
+  (o Pi: ~15 monitores, um e-mail), não ensaiada.
+
+Com isso, o aviso externo do cenário de indisponibilidade do critério de
+saída está cumprido.
 
 Para cada ensaio, registrar os SHAs do cenário e do código correspondente,
 comandos literais, versões, resultado, alcance e limites. Usar cópias

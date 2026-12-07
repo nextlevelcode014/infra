@@ -61,6 +61,12 @@
 - name: Preparar a assinatura DKIM por domínio
   ansible.builtin.import_tasks: dkim.yml
 
+# A rede é dos dois lados: o Mailserver e o Uptime Kuma a criam, e o compose
+# de cada um a declara externa. Assim o Kuma sobe sem o Mailserver (ADR 0045).
+- name: Criar a rede de envio para os serviços da VPS
+  community.docker.docker_network:
+    name: "{{ mailserver_rede_envio }}"
+
 - name: Subir o Docker Mailserver
   ansible.builtin.include_role:
     name: compose_stack

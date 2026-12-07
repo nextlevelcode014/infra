@@ -149,12 +149,11 @@ vault_exit_node_wireguard_private_key: "CHANGE-ME"
 vault_nextcloud_turn_secret: "CHANGE-ME"
 
 # Uptime Kuma: o admin criado no primeiro acesso (o AutoKuma entra com ele) e
-# o SMTP do aviso por e-mail. O username do SMTP é o endereço Proton que envia;
-# a senha é um token SMTP (Proton → Settings → IMAP/SMTP → SMTP tokens).
+# o aviso por e-mail, que sai pelo Mailserver com a conta monitor@. A senha
+# vai em texto aqui; o hash dela, em vault_mailserver_principal.contas.monitor.
 vault_uptime_kuma_username: "admin"
 vault_uptime_kuma_password: "CHANGE-ME"
-vault_uptime_kuma_smtp_username: "monitor@nextlevelcode.pro"
-vault_uptime_kuma_smtp_password: "CHANGE-ME"
+vault_uptime_kuma_mailserver_smtp_password: "CHANGE-ME"
 vault_uptime_kuma_smtp_to: "voce@exemplo.com"
 
 # Tokens dos registros do Forgejo Runner (infra e lab). Os UUIDs e a
@@ -184,6 +183,7 @@ vault_mailserver_principal:
     caixa-pessoal: "CHANGE-ME"
     work: "CHANGE-ME"
     vaultwarden: "CHANGE-ME"
+    monitor: "CHANGE-ME"
   aliases:
     hello: "caixa-pessoal"
     support: "work"

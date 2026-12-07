@@ -7,6 +7,14 @@ services:
       - "{{ ansible_facts.default_ipv4.address }}:25:25"
       - "127.0.0.1:587:587"
       - "127.0.0.1:993:993"
+    # A 587 do host só existe para a tailnet (tailscale serve), e um container
+    # da própria VPS não a alcança. Na rede envio, quem entra (o Uptime Kuma)
+    # acha o Mailserver pelo nome do cliente, e o certificado vale para ele.
+    networks:
+      default:
+      envio:
+        aliases:
+          - {{ mailserver_cliente }}
     environment:
       POSTFIX_INET_PROTOCOLS: ipv4
       PERMIT_DOCKER: none
@@ -26,3 +34,8 @@ services:
       - ./dados/config:/tmp/docker-mailserver
       - {{ mailserver_certbot_dir }}/live/{{ mailserver_mx }}:/etc/letsencrypt/live/{{ mailserver_mx }}:ro
       - {{ mailserver_certbot_dir }}/archive/{{ mailserver_mx }}:/etc/letsencrypt/archive/{{ mailserver_mx }}:ro
+
+networks:
+  envio:
+    name: {{ mailserver_rede_envio }}
+    external: true

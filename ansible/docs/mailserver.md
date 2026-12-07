@@ -274,10 +274,13 @@ O domínio principal declara as contas e rotas em `vault_mailserver_principal`.
 Os campos `pessoal` e `trabalho` identificam as caixas conferidas pela prévia
 de migração. Na configuração atual, os aliases pessoais apontam para a
 caixa pessoal e `support@nextlevelcode.pro` aponta para `work@nextlevelcode.pro`,
-que também recebe os destinatários sem cadastro pelo catch-all. A conta
-de serviço `vaultwarden@nextlevelcode.pro` entra no mapa `contas` com senha
-própria. Veja a ordem de aplicação
-em [Migrar o SMTP para o Mailserver](vaultwarden.md#migrar-o-smtp-para-o-mailserver).
+que também recebe os destinatários sem cadastro pelo catch-all. As contas
+de serviço `vaultwarden@` e `monitor@nextlevelcode.pro` entram no mapa
+`contas`, cada uma com senha própria. Veja a ordem de aplicação em
+[Migrar o SMTP para o Mailserver](vaultwarden.md#migrar-o-smtp-para-o-mailserver)
+e em [Trocar o e-mail do Proton pelo Mailserver](uptime-kuma.md#trocar-o-e-mail-do-proton-pelo-mailserver).
+O Uptime Kuma, na mesma VPS, envia pela rede Docker `mailserver_envio`,
+onde o Mailserver atende pelo nome do cliente.
 
 1. Para caixas novas, crie uma senha para cada caixa no gerenciador. Gere
    os hashes e preencha `vault_mailserver_principal` seguindo o
@@ -446,8 +449,8 @@ requer que a chave privada já exista.
 
 Depois de confirmar o recebimento pelo Mailserver, verifique que o Proton
 já deixou de enviar por `nextlevelcode.pro` e confirme o fim da janela de
-reversão. O canal antigo de e-mail do Uptime Kuma usa o SMTP do Proton.
-Confira a situação desse canal e de outros envios antes de publicar.
+reversão. O Uptime Kuma e o Vaultwarden já enviam pelo Mailserver.
+Confira a situação de outros envios antes de publicar.
 
 Use `ansible/`. A prévia lê a VPS e a Cloudflare. Ela confere as caixas,
 o IPv4, o MX e a chave DKIM publicada. Confira que a prévia mostra
@@ -581,6 +584,10 @@ o mesmo ID e corpo, e em seguida remova a extração temporária após conferir
 o caminho.
 
 ## Desativação
+
+O Uptime Kuma envia os avisos por aqui. Antes de começar, troque o SMTP dele
+(`uptime_kuma_smtp` no role `uptime_kuma`) ou aceite o Kuma sem e-mail até o
+#120 ([guia](uptime-kuma.md#aviso-por-e-mail)).
 
 1. De `ansible/`, retire o MX. Aguarde ao menos seu TTL e confira a fila.
 

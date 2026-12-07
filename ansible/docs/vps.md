@@ -169,8 +169,9 @@ O que vem antes de o Ansible conseguir entrar, mais o DNS público:
    ansible-playbook playbooks/node-exporter.yml --ask-vault-pass --limit vps
    ```
 
-   O `node_exporter` é o que a observabilidade coleta da VPS (ADR 0042); sem
-   ele, a *Alvo sem coleta* dispara para `vps`. O Anubis vem antes: o Caddy aponta o `forge` para ele, e sem ele o `forge`
+   O Uptime Kuma sobe sem o Mailserver, mas só avisa por e-mail depois dele
+   (`docs/mailserver.md`, ADR 0045). O `node_exporter` é o que a
+   observabilidade coleta da VPS (ADR 0042); sem ele, a *Alvo sem coleta* dispara para `vps`. O Anubis vem antes: o Caddy aponta o `forge` para ele, e sem ele o `forge`
    dá 502.
 
    Confira: `forge.nextlevelcode.pro` e `uptime.lab.nextlevelcode.pro`

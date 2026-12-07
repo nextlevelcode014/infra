@@ -1,4 +1,10 @@
+{# Em grupo com aviso_por_grupo, o aviso fica no grupo e a lista do monitor
+   vai vazia, não omitida: assim o AutoKuma também tira o aviso que o monitor
+   já tinha. #}
 {{ uptime_kuma_monitor_defaults
    | combine(item | dict2items | rejectattr('key', 'in', ['id', 'group']) | items2dict)
-   | combine({'parent_name': item.group, 'notification_name_list': [uptime_kuma_notification_id]})
+   | combine({'parent_name': item.group,
+              'notification_name_list': []
+                if item.group in uptime_kuma_grupos_com_aviso
+                else [uptime_kuma_notification_id]})
    | to_nice_json }}

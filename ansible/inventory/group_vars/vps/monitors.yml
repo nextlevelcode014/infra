@@ -11,16 +11,23 @@
 #
 # Os *arr usam /ping: a raiz redireciona para http://<host>/login (eles não
 # sabem que estão atrás de HTTPS), na porta 80, que a VPS não alcança.
+#
+# aviso_por_grupo: true põe o e-mail no grupo, não em cada monitor: a queda do
+# Pi vira um e-mail, não quinze. Só nos grupos de host; backups e atualizações
+# falham cada um por si e avisam por monitor (ADR 0045).
 
 uptime_kuma_groups:
   - id: pi
     name: Raspberry Pi
+    aviso_por_grupo: true
   - id: proxmox
     name: Proxmox
+    aviso_por_grupo: true
   # O id ficou "publico" de quando o grupo tinha esse nome: trocar o id faz o
   # AutoKuma apagar o grupo e criar outro, e o histórico dele se perde.
   - id: publico
     name: VPS
+    aviso_por_grupo: true
   - id: backups
     name: Backups
   - id: atualizacoes

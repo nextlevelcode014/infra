@@ -26,7 +26,16 @@ uptime_kuma_monitor_defaults:
   retry_interval: 60
   max_retries: 2
 
+# Grupo com aviso_por_grupo: true leva o aviso no próprio grupo, e os
+# monitores dele não: uma queda manda um e-mail com os filhos fora no detalhe,
+# e outro quando todos voltam. Serve aos grupos de host, em que uma causa
+# derruba vários monitores. Grupo de falhas independentes (backups,
+# atualizações) fica com o aviso em cada monitor: com o grupo já fora, uma
+# segunda falha não avisaria (ADR 0045).
 uptime_kuma_groups: []
+uptime_kuma_grupos_com_aviso: >-
+  {{ uptime_kuma_groups | selectattr('aviso_por_grupo', 'defined')
+     | selectattr('aviso_por_grupo') | map(attribute='id') | list }}
 uptime_kuma_monitors: []
 
 # Backups com monitor push, {borg_backup_name: rótulo}. O monitor cai com o
@@ -51,13 +60,17 @@ uptime_kuma_reboot_watch_monitor:
   interval: 7200
   max_retries: 0
 
-# Aviso por e-mail (SMTP da Proton), ligado em todo monitor. O corpo é o
-# files/email-body.html (Liquid do Uptime Kuma).
+# Aviso por e-mail pelo Mailserver da própria VPS, com a conta de serviço
+# monitor@ (a senha em texto aqui, o hash em vault_mailserver_principal). O
+# host é o nome do cliente, alcançado pela rede Docker do Mailserver (a 587
+# do host só atende a tailnet). O corpo é o files/email-body.html (Liquid do
+# Uptime Kuma).
 uptime_kuma_notification_id: email
 uptime_kuma_smtp:
-  host: smtp.protonmail.ch
+  host: "{{ mailserver_cliente }}"
   port: 587
-  username: "{{ vault_uptime_kuma_smtp_username }}"
-  password: "{{ vault_uptime_kuma_smtp_password }}"
-  from: "{{ vault_uptime_kuma_smtp_username }}"
+  username: "monitor@{{ mailserver_zona }}"
+  password: "{{ vault_uptime_kuma_mailserver_smtp_password }}"
+  from: "monitor@{{ mailserver_zona }}"
   to: "{{ vault_uptime_kuma_smtp_to }}"
+uptime_kuma_smtp_rede: "{{ mailserver_rede_envio }}"
