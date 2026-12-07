@@ -1,6 +1,6 @@
 # Plano de observabilidade do homelab
 
-**Status em 06/12/2026:** etapas 1 a 3 ensaiadas no `lab`, com o critério
+**Status em 07/12/2026:** etapas 1 a 3 ensaiadas no `lab`, com o critério
 de saída cumprido. Etapa 4 (Kubernetes) descartada. Etapa 5 em andamento:
 o LXC de observabilidade coleta logs do Caddy da VPS e do kernel e do
 systemd do Pi, e métricas dos dois
@@ -13,11 +13,13 @@ O Loki recebe de fora só o envio, cada fonte no seu tenant
 [0041](../decisoes/0041-cada-fonte-de-logs-no-seu-tenant.md)). `4xx` fica só
 no painel até haver linha de base. A degradação com o serviço no ar já foi
 diagnosticada no Grafana, e a stack foi recriada pelo guia. O consumo
-projetado para os 30 dias de retenção cabe no LXC como está (#158), e o
-Caddy do Proxmox já mede cada site (#170). Seguem o exercício do painel
-*Caminho do forge* (#170) e, por último, o investigador. Os
-painéis *Hosts*, *Caminho do forge* e *Caddy do Proxmox* já estão no
-Grafana.
+projetado para os 30 dias de retenção cabe no LXC como está (#158),
+inclusive com o Caddy do Proxmox medindo cada site (#170). Os painéis
+*Hosts*, *Caminho do forge* e *Caddy do Proxmox* estão no Grafana, e o
+*Caminho do forge* apontou o trecho de uma degradação sem consulta à mão
+(#170). O Kuma avisa por e-mail, uma vez por grupo de host (ADR 0045).
+Seguem o segundo canal de aviso do Kuma (#120) e, por último, o
+investigador.
 
 O [Uptime Kuma na Hetzner](../../ansible/docs/uptime-kuma.md) já avisa quando
 um serviço fica inacessível. A observabilidade deve ajudar a investigar
@@ -420,13 +422,47 @@ histogramas, e com os containers do Pi no Loki (#173).
 métricas, e o painel *Caddy do Proxmox* separa taxa, status e p95 por
 site, com as conexões longas (ntfy, Jellyfin) num p95 à parte. Antes, o
 `caddy-proxmox` tinha 1.953 séries; ~25 min depois, já com o filtro, 2.090.
-A contagem cresce com os pares site e status que aparecem, e a estável,
-com um dia de tráfego, vai para o #170: até ~5 mil, os ~3 GB da projeção do
-#158 continuam de pé. Com `per_host`, todo nome que chega
+A contagem cresce com os pares site e status que aparecem. Com um dia de
+tráfego, em 07/12/2026 às 13:42 UTC, estava em **3.918 séries**, estável
+(#170, comentário 3216): ganhou 86 nas últimas 6 h e nenhuma nas últimas
+2 h. As séries vistas em 24 h são
+as mesmas do momento, porque o contador do Caddy não some. O Nextcloud
+sozinho tem 1.439, e o Grafana, 402. Fica abaixo dos ~5 mil que o #170
+aceitava, e a decisão de tamanho e retenção continua de pé. O Prometheus
+inteiro foi a 22.179 séries e 1.475 amostras/s (eram ~20 mil e 1.286), e
+pela conta do #158 o disco dele vai de ~3 GB a ~3,4 GB em 30 dias, com o
+WAL. Com `per_host`, todo nome que chega
 ao curinga `*.lab` vira um valor de `host`, até um erro de digitação
 (conferido com três nomes inexistentes): o Prometheus guarda só os sites
 do Caddyfile e o `_other`, pela lista `observabilidade_caddy_proxmox_hosts`
 ([ADR 0044](../decisoes/0044-host-do-caddy-do-proxmox-so-com-sites-conhecidos.md)).
+
+**Degradação repetida em 06/12/2026 com o painel *Caminho do forge***
+([#170](https://forge.nextlevelcode.pro/nextlevelcode/infra/issues/170),
+comentário 3199), já com o PR #178 aplicado: 1,5 s de `netem` na
+`tailscale0` do Forgejo (LXC 201), pelo roteiro do guia, com a remoção
+agendada antes. Não foi às cegas: o objetivo era ver se o painel aponta o
+trecho sozinho. As leituras são as consultas do próprio painel, pela API do
+Prometheus e do Loki:
+
+| Linha do *Trechos do caminho* | Antes (14:16 UTC) | Durante (14:28) | Depois (14:33) |
+| --- | --- | --- | --- |
+| `/api/healthz` pelo caminho inteiro (média de 5 min, log do Caddy da VPS) | 0,19 s | 1,69 s | 0,20 s |
+| Coleta do Forgejo, do LXC direto a ele | 0,008 s | 1,51 s | 0,008 s |
+| Ida e volta até a VPS (coleta do `node_exporter`) | 0,50 s | 0,48 s | 0,48 s |
+| p95 do forge no Caddy da VPS (log, fora do *Trechos*) | 0,20 s | 1,70 s | 0,21 s |
+
+- os dois caminhos que passam pela tailnet do Forgejo subiram 1,5 s, e a
+  VPS ficou parada: a causa fica do lado do Forgejo, e o Anubis e a VPS
+  ficam de fora. Em 04/12, só com o Caddy, a conclusão parava em "abaixo
+  do Caddy";
+- injeção às 14:16:59 UTC; *Latência alta* em *pending* ~14:20 e no
+  celular às 14:28, ~11 min depois, como em 04/12; atraso removido às
+  14:28:19 (`tc` de volta a `mq`), regra em *Normal* às 14:33:49.
+
+O critério do #170 (o painel responde onde está o atraso sem consulta à
+mão) está cumprido, e o *Trechos do caminho* passou a ser o primeiro lugar
+a olhar no passo 4 do roteiro.
 
 **Indisponibilidade ensaiada em 06/12/2026, sem o aviso por e-mail.** Com o
 container do Forgejo parado no LXC 201, das 12:54:07 às 13:02:44 (-03):

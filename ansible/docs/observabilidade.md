@@ -339,8 +339,10 @@ ssh root@proxmox 'pct exec 205 -- docker top observabilidade-grafana-1 -o pid,rs
 
 Confere que uma lentidão com o serviço no ar chega como alerta e se
 diagnostica no Grafana. Feito em 04/12/2026: 1,5 s de atraso no Forgejo,
-alerta *Latência alta* ~11 min depois, Kuma verde o tempo todo
-(`docs/planos/observabilidade.md`, etapa 5). Deixa o Forgejo de produção
+alerta *Latência alta* ~11 min depois, Kuma verde o tempo todo. Repetido
+em 06/12/2026 com o painel *Caminho do forge*, que pôs o atraso do lado
+do Forgejo sem consulta à mão (#170). Os dois estão no
+`docs/planos/observabilidade.md`, etapa 5. Deixa o Forgejo de produção
 lento enquanto dura: combine antes. O melhor formato é às cegas: quem
 aplica não conta o quê; quem diagnostica usa só o Grafana.
 
@@ -371,8 +373,14 @@ aplica não conta o quê; quem diagnostica usa só o Grafana.
    Kuma segue verde, com o ping ~1,5 s maior. O aviso *Latência alta* chega
    ~11 min depois (10 min do `for` e a avaliação).
 
-4. **Diagnosticar** nos painéis *Caminho do forge* e *Caddy da VPS*, e no
-   Explore. Consultas úteis:
+4. **Diagnosticar**, começando pelo *Trechos do caminho*, no painel
+   *Caminho do forge*: ele separa o trecho sem consulta à mão, e o *Como
+   ler* no topo do painel diz como comparar as três linhas. Em 06/12/2026,
+   o `/api/healthz` pelo caminho inteiro e a coleta direta do Forgejo
+   subiram os dois 1,5 s, e a ida e volta até a VPS ficou parada: o atraso
+   estava do lado do Forgejo, fora o Anubis e a VPS.
+
+   Para detalhar, o painel *Caddy da VPS* e o Explore. Consultas úteis:
 
    - p95 por host, no Loki (as métricas do Caddy não têm o rótulo `host`):
      `quantile_over_time(0.95, {servico="caddy-vps"} | json | logger="http.log.access.log0" | unwrap duration | __error__="" [5m]) by (request_host)`;
