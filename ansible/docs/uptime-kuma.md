@@ -9,8 +9,9 @@ Proxmox ou a internet de casa caírem, o monitor continua de pé e avisa.
 | Interface | `https://uptime.lab.nextlevelcode.pro` (Caddy da VPS → `127.0.0.1:3001`), só da tailnet |
 | Status page pública | `https://status.nextlevelcode.pro` (ver "Status page pública") |
 | Dados | `/opt/uptime-kuma/data` (SQLite: monitores, avisos, histórico, status page) |
-| Monitores e aviso | **AutoKuma**, a partir de `inventory/group_vars/vps/monitors.yml` |
+| Monitores e avisos | **AutoKuma**, a partir de `inventory/group_vars/vps/monitors.yml` |
 | E-mail | conta `monitor@nextlevelcode.pro` no [Mailserver](mailserver.md) da própria VPS, pela rede Docker `mailserver_envio` |
+| Matrix | conta de bot e sala privada sem cifra no `matrix.org`, o segundo caminho (ver "Aviso pelo Matrix") |
 | Imagens | `uptime_kuma_image` (major, `:2`) e `uptime_kuma_autokuma_image` (versão exata) |
 | Docker | instalado pelo `geerlingguy.docker`, **sem** o usuário `hetzner` no grupo `docker` (use `sudo docker`) |
 
@@ -51,10 +52,17 @@ no Caddy do Proxmox. O Caddy da VPS só aceita conexões da tailnet nesse site.
    | `vault_uptime_kuma_mailserver_smtp_password` | a senha da conta `monitor@nextlevelcode.pro` no Mailserver, em texto |
    | `vault_mailserver_principal.contas.monitor` | o hash dessa mesma senha (`openssl passwd -6`) |
    | `vault_uptime_kuma_smtp_to` | quem recebe |
+   | `vault_uptime_kuma_matrix_token` | o token do bot no Matrix (passo 5) |
+   | `vault_uptime_kuma_matrix_sala` | o *Internal room ID* da sala de avisos (passo 5) |
 
 4. **Mailserver** na VPS, com a conta `monitor` ([guia](mailserver.md)), para
    o e-mail sair. O Uptime Kuma sobe sem ele: os dois roles criam a rede
-   Docker `mailserver_envio`. Sem o Mailserver, o Kuma monitora e não avisa.
+   Docker `mailserver_envio`. Sem o Mailserver, o e-mail não sai, e o aviso
+   chega só pelo Matrix.
+
+5. **Conta do bot, sala e token no Matrix:** os passos 1 a 4 de "Ligar o
+   aviso pelo Matrix". Numa VPS reconstruída com o vault de antes, a conta,
+   a sala e o token continuam valendo: pule.
 
 ## Instalação
 
@@ -98,19 +106,20 @@ no Caddy do Proxmox. O Caddy da VPS só aceita conexões da tailnet nesse site.
    manual porque o Uptime Kuma não aceita esse usuário por variável de
    ambiente; o AutoKuma entra com ele.
 
-4. **AutoKuma**, que cria o aviso por e-mail e os monitores a partir de
-   arquivos que o Ansible gera. Agora que o admin existe:
+4. **AutoKuma**, que cria os avisos (e-mail e Matrix) e os monitores a
+   partir de arquivos que o Ansible gera. Agora que o admin existe:
 
    ```bash
    ansible-playbook playbooks/uptime-kuma.yml --ask-vault-pass
    ```
 
    Confira na interface: os grupos (Raspberry Pi, Proxmox, VPS), os
-   monitores da lista e o aviso **E-mail** ligado nos grupos de host e nos
-   monitores de *Backups* e *Atualizações* (ver "Aviso por e-mail"). Em
-   *Settings → Notifications*, clique em *Test* no **E-mail**: tem que chegar
-   (no formato **● AVISO**, porque o teste não traz o estado). Se você criou
-   um aviso à mão antes, apague-o: ficaria duplicado.
+   monitores da lista e os avisos **E-mail** e **Matrix** ligados nos grupos
+   de host e nos monitores de *Backups* e *Atualizações* (ver "Aviso por
+   e-mail"). Em *Settings → Notifications*, clique em *Test* em cada um: o
+   e-mail e a mensagem na sala têm que chegar (no formato **● AVISO**, porque
+   o teste não traz o estado). Se você criou um aviso à mão antes, apague-o:
+   ficaria duplicado.
 
 5. **Primeiro backup:**
 
@@ -184,6 +193,125 @@ depois daqui se corrige para a frente. Um `git revert` sozinho deixaria o
 aviso nos grupos **e** nos filhos (o template antigo omite a lista do grupo,
 e o AutoKuma mantém o que o arquivo não diz).
 
+## Ligar o aviso pelo Matrix
+
+Uma vez só, para ligar o segundo caminho (#120). O e-mail continua: o
+Matrix fica fora da VPS e da casa, então um não cala junto com o outro. Os
+passos 1 a 3 são manuais: a conta e a sala passam pelo navegador (CAPTCHA,
+termos de uso, e-mail de confirmação), e o token sai da senha do bot, que
+mora no gerenciador. Rode de `ansible/`.
+
+1. **Conta do bot** no `matrix.org`: em <https://app.element.io>, *Create
+   account*, servidor `matrix.org`. Use um e-mail que você leia (é a
+   recuperação da conta) e guarde a senha no gerenciador. A conta só posta
+   na sala de avisos.
+
+   Confira: o login com ela no Element funciona e os termos de uso estão
+   aceitos (sem eles, o login do passo 3 devolve `M_CONSENT_NOT_GIVEN`).
+   Depois, *Sign out*: o token do Kuma vem de uma sessão própria, no passo 3.
+
+2. **Sala**, criada pela **sua** conta no Element: *+ → New room*, nome
+   `Avisos da infra`, *Private room (invite only)* e **desligue *Enable
+   end-to-end encryption*** antes de criar, porque depois não dá para
+   desligar. O Kuma não é um cliente Matrix completo: posta em texto, sem
+   cifra, e por isso a mensagem leva o mínimo (ver "Aviso pelo Matrix").
+   Convide o bot (`@<bot>:matrix.org`) e a segunda pessoa. A conversa do
+   dia ruim continua na sala cifrada de vocês; esta só recebe avisos.
+
+   Em *Room settings → Advanced*, copie o *Internal room ID*
+   (`!…:matrix.org`).
+
+   Confira: em *Room settings → Security & Privacy*, *Encrypted* aparece
+   desligado. O role confere de novo a cada aplicação.
+
+3. **Token do bot**, por login com senha. Cria uma sessão só para o Kuma, e
+   o token dela não expira (o login não pede *refresh token*):
+
+   ```bash
+   read -rp 'Usuário do bot (sem @ nem :matrix.org): ' BOT; read -rsp 'Senha do bot: ' SENHA; echo
+   BOT="$BOT" SENHA="$SENHA" python3 -c 'import json, os; print(json.dumps({"type": "m.login.password", "identifier": {"type": "m.id.user", "user": os.environ["BOT"]}, "password": os.environ["SENHA"], "initial_device_display_name": "uptime-kuma"}))' \
+     | curl -s -X POST -H 'Content-Type: application/json' --data @- https://matrix-client.matrix.org/_matrix/client/v3/login
+   unset SENHA
+   ```
+
+   A resposta traz `user_id`, `access_token` e `device_id`. Só o
+   `access_token` vai ao vault.
+
+   Confira:
+
+   ```bash
+   read -rsp 'Token: ' TOKEN; echo
+   curl -s -H "Authorization: Bearer $TOKEN" https://matrix-client.matrix.org/_matrix/client/v3/account/whoami
+   unset TOKEN
+   ```
+
+   Devolve o `user_id` do bot e o mesmo `device_id`.
+
+4. **Vault:**
+
+   ```bash
+   ansible-vault edit inventory/group_vars/all/vault.yml
+   ```
+
+   No editor, o token em `vault_uptime_kuma_matrix_token` e o *Internal room
+   ID* em `vault_uptime_kuma_matrix_sala`, **entre aspas**: o `!` no começo é
+   sintaxe de tag no YAML.
+
+5. **Aplicar.** O role aceita o convite da sala com o token do bot (a mesma
+   chamada, nas próximas aplicações, só confirma que ele continua lá),
+   recusa sala com cifra ligada, e o AutoKuma cria o aviso **Matrix** onde
+   o **E-mail** já está.
+
+   ```bash
+   ansible-playbook playbooks/uptime-kuma.yml --ask-vault-pass --check --diff
+   ansible-playbook playbooks/uptime-kuma.yml --ask-vault-pass
+   ```
+
+   Confira os avisos ligados (o banco, só leitura):
+
+   ```bash
+   ssh hetzner@hetzner "sudo python3 -c \"import sqlite3; c=sqlite3.connect('file:/opt/uptime-kuma/data/kuma.db?mode=ro', uri=True); [print(*r) for r in c.execute('select n.name, m.name, m.type from monitor m join monitor_notification mn on mn.monitor_id = m.id join notification n on n.id = mn.notification_id order by n.name, m.parent, m.name')]\""
+   ```
+
+   As duas listas, *E-mail* e *Matrix*, são iguais: os três grupos de host
+   e os `push` de backup e atualizações. Depois de 2 min, o AutoKuma não
+   pode ter ficado regravando o aviso novo:
+
+   ```bash
+   ssh hetzner@hetzner 'sudo docker logs --since 1m autokuma 2>&1 | grep -ci updat'
+   ```
+
+   Tem que dar `0`.
+
+6. **Teste:** em *Settings → Notifications → Matrix → Test*. Na sala chega
+   uma mensagem **● AVISO** do bot. É manual porque o botão só existe na
+   interface.
+
+7. **Exercício de queda**, o último item do #120: pare o Forgejo, que tem
+   um monitor no grupo Proxmox e outro no VPS, e confira os dois caminhos.
+   O forge fica fora uns 5 min: escolha a hora.
+
+   ```bash
+   ssh root@10.50.0.201 docker stop forgejo
+   ```
+
+   Espere o **▼ FORA DO AR** de *Proxmox* e de *VPS* na sala e no e-mail
+   (cerca de 2 min depois do `stop`: 1 tentativa + 2 retentativas, e o
+   grupo leva até 1 min a mais). Então:
+
+   ```bash
+   ssh root@10.50.0.201 docker start forgejo
+   ```
+
+   Confira: quatro mensagens na sala (dois **▼ FORA DO AR** com `Child
+   monitors down` e dois **▲ NO AR**) e os mesmos quatro e-mails. Registre
+   os horários no #120, como no exercício de 06/12.
+
+Volta: tirar o aviso do Matrix é reverter o PR e reaplicar o `uptime-kuma.yml`
+(o arquivo `matrix.json` some, e o AutoKuma apaga o aviso). A conta e a sala
+ficam no `matrix.org`; para desligar de vez o token, encerre a sessão
+`uptime-kuma` (ver "Aviso pelo Matrix").
+
 ## Backup
 
 Prefixo `uptime-kuma-*` no borgmatic da VPS, às 03:00 (`docs/backup.md`):
@@ -244,8 +372,8 @@ entendida. O grupo leva até 1 min (o intervalo dele) depois das retentativas
 do filho.
 
 Mailserver fora, e-mail fora: o Uptime Kuma tenta, falha e registra
-`Cannot send notification` no log, sem outro canal. O segundo caminho é o
-#120.
+`Cannot send notification to E-mail` no log. O aviso chega só pelo Matrix
+(ver "Aviso pelo Matrix").
 
 O Kuma registra sucesso quando o Mailserver **aceita** o e-mail. Se a
 entrega ao destinatário falhar depois, o aviso de falha (bounce) fica na
@@ -254,6 +382,37 @@ caixa `monitor@`, que ninguém lê. Sentiu falta de um aviso, olhe lá:
 ```bash
 ssh hetzner@hetzner 'sudo docker compose -f /opt/mailserver/compose.yml exec -T mailserver doveadm mailbox status -u monitor@nextlevelcode.pro messages INBOX'
 ```
+
+### Aviso pelo Matrix
+
+O segundo caminho, ligado nos mesmos monitores que o e-mail: o Kuma faz um
+`PUT` na API do `matrix.org` com o token do bot, para a sala `Avisos da
+infra`. Não depende do Mailserver nem de nada em casa.
+
+A sala não tem cifra, então o `matrix.org` lê cada mensagem. Por isso o
+modelo (`files/matrix-body.txt`) leva só o estado, o nome do grupo ou
+monitor e a hora, e, nos grupos de host, os filhos fora (`Child monitors
+down: Forgejo`). Sem endereço, IP ou detalhe de erro: esses ficam no e-mail
+e no painel. Quem está na sala e quando cada mensagem saiu o `matrix.org` vê
+de qualquer jeito, com ou sem cifra.
+
+| Falha | O que acontece |
+|---|---|
+| `matrix.org` fora | o Kuma registra `Cannot send notification to Matrix` no log; o e-mail segue |
+| token revogado ou bot fora da sala | o mesmo no log, e a próxima aplicação do `uptime-kuma.yml` falha na tarefa que confere a sala |
+| alguém liga a cifra da sala | a próxima aplicação falha; a cifra não desliga, então crie outra sala (passo 2 de "Ligar o aviso pelo Matrix") e troque o ID no vault |
+
+**Trocar o token:** repita os passos 3 e 4 de "Ligar o aviso pelo Matrix" e
+reaplique. Depois encerre a sessão antiga, com o token **antigo**:
+
+```bash
+read -rsp 'Token antigo: ' TOKEN; echo
+curl -s -X POST -H "Authorization: Bearer $TOKEN" https://matrix-client.matrix.org/_matrix/client/v3/logout
+unset TOKEN
+```
+
+Devolve `{}`. Também dá para encerrar pela conta do bot em
+<https://account.matrix.org>, nas sessões, a de nome `uptime-kuma`.
 
 ### Atualizações dos hosts: reboot pendente e apt
 
