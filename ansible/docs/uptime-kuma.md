@@ -218,8 +218,8 @@ mora no gerenciador. Rode de `ansible/`.
    Convide o bot (`@<bot>:matrix.org`) e a segunda pessoa. A conversa do
    dia ruim continua na sala cifrada de vocês; esta só recebe avisos.
 
-   Em *Room settings → Advanced*, copie o *Internal room ID*
-   (`!…:matrix.org`).
+   Em *Room settings → Advanced*, copie o *Internal room ID*: começa com
+   `!`, e em sala nova (versão 12) pode não ter o `:matrix.org` no fim.
 
    Confira: em *Room settings → Security & Privacy*, *Encrypted* aparece
    desligado. O role confere de novo a cada aplicação.
@@ -257,10 +257,10 @@ mora no gerenciador. Rode de `ansible/`.
    ID* em `vault_uptime_kuma_matrix_sala`, **entre aspas**: o `!` no começo é
    sintaxe de tag no YAML.
 
-5. **Aplicar.** O role aceita o convite da sala com o token do bot (a mesma
-   chamada, nas próximas aplicações, só confirma que ele continua lá),
-   recusa sala com cifra ligada, e o AutoKuma cria o aviso **Matrix** onde
-   o **E-mail** já está.
+5. **Aplicar.** O AutoKuma cria o aviso **Matrix** onde o **E-mail** já
+   está. Por último, com o Kuma já no ar, o role aceita o convite da sala
+   com o token do bot (nas próximas aplicações, só confere na lista de
+   salas do bot que ele continua lá) e recusa sala com cifra ligada.
 
    ```bash
    ansible-playbook playbooks/uptime-kuma.yml --ask-vault-pass --check --diff
@@ -389,7 +389,8 @@ O segundo caminho, ligado nos mesmos monitores que o e-mail: o Kuma faz um
 `PUT` na API do `matrix.org` com o token do bot, para a sala `Avisos da
 infra`. Não depende do Mailserver nem de nada em casa.
 
-A sala não tem cifra, então o `matrix.org` lê cada mensagem. Por isso o
+A sala não tem cifra, então o `matrix.org` lê cada mensagem
+([ADR 0046](../../docs/decisoes/0046-kuma-avisa-tambem-pelo-matrix-sem-cifra.md)). Por isso o
 modelo (`files/matrix-body.txt`) leva só o estado, o nome do grupo ou
 monitor e a hora, e, nos grupos de host, os filhos fora (`Child monitors
 down: Forgejo`). Sem endereço, IP ou detalhe de erro: esses ficam no e-mail
@@ -401,6 +402,17 @@ de qualquer jeito, com ou sem cifra.
 | `matrix.org` fora | o Kuma registra `Cannot send notification to Matrix` no log; o e-mail segue |
 | token revogado ou bot fora da sala | o mesmo no log, e a próxima aplicação do `uptime-kuma.yml` falha na tarefa que confere a sala |
 | alguém liga a cifra da sala | a próxima aplicação falha; a cifra não desliga, então crie outra sala (passo 2 de "Ligar o aviso pelo Matrix") e troque o ID no vault |
+
+A conferência da sala é a última tarefa do role: com ela falhando, o Kuma,
+os monitores, o e-mail e o backup já foram aplicados, e só a aplicação sai
+com erro. Para aplicar uma mudança de monitor sem passar por ela (o
+`matrix.org` fora, o token perdido), tire o Matrix da lista só nessa
+aplicação. O AutoKuma então **apaga** o aviso Matrix, e a próxima aplicação
+normal o recria:
+
+```bash
+ansible-playbook playbooks/uptime-kuma.yml --ask-vault-pass -e '{"uptime_kuma_avisos": ["email"]}'
+```
 
 **Trocar o token:** repita os passos 3 e 4 de "Ligar o aviso pelo Matrix" e
 reaplique. Depois encerre a sessão antiga, com o token **antigo**:

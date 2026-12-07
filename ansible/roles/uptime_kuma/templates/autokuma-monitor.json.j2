@@ -6,5 +6,5 @@
    | combine({'parent_name': item.group,
               'notification_name_list': []
                 if item.group in uptime_kuma_grupos_com_aviso
-                else [uptime_kuma_notification_id]})
+                else uptime_kuma_avisos})
    | to_nice_json }}

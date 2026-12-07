@@ -1,0 +1,3 @@
+{% if heartbeatJSON %}{% if heartbeatJSON["status"] == 1 %}▲ NO AR{% else %}▼ FORA DO AR{% endif %} · {{ name }}
+{{ heartbeatJSON["localDateTime"] }}{% if monitorJSON and monitorJSON["type"] == "group" and heartbeatJSON["msg"] != blank %}
+{{ heartbeatJSON["msg"] }}{% endif %}{% else %}● AVISO{% if monitorJSON %} · {{ name }}{% endif %}{% endif %}

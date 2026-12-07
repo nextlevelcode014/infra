@@ -35,11 +35,12 @@
   no_log: true
 
 # Um .json por entidade; o nome do arquivo é o ID que o AutoKuma usa.
-- name: Gerar o aviso por e-mail
+- name: Gerar os avisos
   ansible.builtin.template:
-    src: autokuma-notification.json.j2
-    dest: "{{ uptime_kuma_monitors_dir }}/{{ uptime_kuma_notification_id }}.json"
+    src: "autokuma-aviso-{{ item }}.json.j2"
+    dest: "{{ uptime_kuma_monitors_dir }}/{{ item }}.json"
     mode: "0600"
+  loop: "{{ uptime_kuma_avisos }}"
   no_log: true
 
 - name: Gerar os grupos
@@ -130,7 +131,7 @@
     label: "{{ item.path | basename }}"
   when: >-
     (item.path | basename | splitext | first)
-    not in ([uptime_kuma_notification_id]
+    not in (uptime_kuma_avisos
             + (uptime_kuma_groups | map(attribute='id') | list)
             + (uptime_kuma_monitors | map(attribute='id') | list)
             + (uptime_kuma_backups_ativos | dict2items | map(attribute='key')
@@ -178,3 +179,91 @@
           - docker compose -f {{ uptime_kuma_dir }}/compose.yml up -d --wait
       - after: error
         run: *uptime_kuma_backup_up
+
+# --- Sala do Matrix ---------------------------------------------------------
+# Por último, com o Kuma, o e-mail e o backup já no lugar: o canal quebrado
+# (token recusado, bot fora da sala, sala cifrada) faz a aplicação falhar,
+# mas não impede o único observador de fora de subir (ADR 0045 e 0046). Roda
+# da VPS, o mesmo caminho de saída do Kuma; as leituras rodam também no
+# --check. O no_log esconde o token, e o assert de cada uma diz o que deu
+# errado. Sem 'matrix' em uptime_kuma_avisos, nada daqui roda: é a saída com
+# o matrix.org fora (docs/uptime-kuma.md, "Aviso pelo Matrix").
+- name: Conferir a sala de avisos no Matrix
+  when: "'matrix' in uptime_kuma_avisos"
+  block:
+    - name: Listar as salas do bot no Matrix
+      ansible.builtin.uri:
+        url: "{{ uptime_kuma_matrix.homeserver }}/_matrix/client/v3/joined_rooms"
+        headers:
+          Authorization: "Bearer {{ uptime_kuma_matrix.token }}"
+      register: uptime_kuma_matrix_salas
+      failed_when: false
+      check_mode: false
+      no_log: true
+
+    - name: Conferir o token do bot
+      ansible.builtin.assert:
+        that: uptime_kuma_matrix_salas.status == 200
+        fail_msg: >-
+          O matrix.org não aceitou o token do bot ({{ uptime_kuma_matrix_salas.status }}
+          {{ uptime_kuma_matrix_salas.json.errcode | default(uptime_kuma_matrix_salas.msg | default('')) }}).
+          Gere outro: docs/uptime-kuma.md, "Ligar o aviso pelo Matrix", passos 3 e 4.
+        quiet: true
+
+    - name: Montar se o bot já está na sala
+      ansible.builtin.set_fact:
+        uptime_kuma_matrix_na_sala: "{{ uptime_kuma_matrix.sala in uptime_kuma_matrix_salas.json.joined_rooms }}"
+
+    # Aceita o convite. Fora do --check, porque entrar na sala é mudança.
+    - name: Entrar na sala de avisos
+      ansible.builtin.uri:
+        url: "{{ uptime_kuma_matrix.homeserver }}/_matrix/client/v3/join/{{ uptime_kuma_matrix.sala | urlencode }}"
+        method: POST
+        headers:
+          Authorization: "Bearer {{ uptime_kuma_matrix.token }}"
+        body_format: json
+        body: {}
+      register: uptime_kuma_matrix_entrada
+      failed_when: false
+      changed_when: uptime_kuma_matrix_entrada.status == 200
+      when: not uptime_kuma_matrix_na_sala
+      no_log: true
+
+    - name: Conferir a entrada na sala
+      ansible.builtin.assert:
+        that: uptime_kuma_matrix_entrada.status == 200
+        fail_msg: >-
+          O bot não entrou na sala ({{ uptime_kuma_matrix_entrada.status }}
+          {{ uptime_kuma_matrix_entrada.json.errcode | default(uptime_kuma_matrix_entrada.msg | default('')) }}).
+          Confira o convite e o Internal room ID no vault (docs/uptime-kuma.md,
+          "Ligar o aviso pelo Matrix", passo 2).
+        quiet: true
+      when: uptime_kuma_matrix_entrada is not skipped
+
+    # A sala sem cifra é a premissa do conteúdo mínimo (ADR 0046): o 404
+    # diz que não há evento m.room.encryption. Só quem está na sala lê o
+    # estado dela, então no --check com o bot ainda de fora a leitura espera
+    # a aplicação.
+    - name: Ler a cifra da sala de avisos
+      ansible.builtin.uri:
+        url: "{{ uptime_kuma_matrix.homeserver }}/_matrix/client/v3/rooms/{{ uptime_kuma_matrix.sala | urlencode }}/state/m.room.encryption"
+        headers:
+          Authorization: "Bearer {{ uptime_kuma_matrix.token }}"
+      register: uptime_kuma_matrix_cifra
+      failed_when: false
+      check_mode: false
+      when: uptime_kuma_matrix_na_sala or not ansible_check_mode
+      no_log: true
+
+    - name: Conferir que a sala não tem cifra
+      ansible.builtin.assert:
+        that:
+          - uptime_kuma_matrix_cifra.status == 404
+          - (uptime_kuma_matrix_cifra.json.errcode | default('')) == 'M_NOT_FOUND'
+        fail_msg: >-
+          A sala de avisos não está sem cifra ({{ uptime_kuma_matrix_cifra.status }}
+          {{ uptime_kuma_matrix_cifra.json.errcode | default('') }}). Com cifra, o
+          Kuma posta em texto numa sala cifrada; crie outra sala sem cifra
+          (docs/uptime-kuma.md, "Aviso pelo Matrix").
+        quiet: true
+      when: uptime_kuma_matrix_cifra is not skipped

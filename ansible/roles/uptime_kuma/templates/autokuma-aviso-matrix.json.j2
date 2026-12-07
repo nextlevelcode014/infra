@@ -1,0 +1,21 @@
+{# Os mesmos cuidados do autokuma-aviso-email.json.j2: o modelo (Liquid), o
+   token e a sala vão em raw, porque o AutoKuma lê cada valor como template
+   Tera; e o applyExisting: false, que o Uptime Kuma 2 grava sempre, entra
+   aqui para a contagem de campos bater e o aviso não ser regravado a cada
+   5 s. Os campos são os do formulário do Kuma 2.5 (Matrix.vue). #}
+{{ {
+  'type': 'notification',
+  'name': 'Matrix',
+  'active': true,
+  'is_default': true,
+  'config': {
+    'type': 'matrix',
+    'name': 'Matrix',
+    'homeserverUrl': uptime_kuma_matrix.homeserver,
+    'internalRoomId': '{% raw %}' ~ uptime_kuma_matrix.sala ~ '{% endraw %}',
+    'accessToken': '{% raw %}' ~ uptime_kuma_matrix.token ~ '{% endraw %}',
+    'matrixUseTemplate': true,
+    'matrixTemplate': '{% raw %}' ~ lookup('ansible.builtin.file', 'matrix-body.txt') ~ '{% endraw %}',
+    'applyExisting': false,
+  }
+} | to_nice_json }}

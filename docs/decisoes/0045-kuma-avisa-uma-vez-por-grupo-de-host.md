@@ -1,6 +1,6 @@
 # 0045. O Uptime Kuma avisa uma vez por grupo de host, pelo Mailserver da VPS
 
-- **Status:** Aceita
+- **Status:** Aceita, complementada pela 0046
 - **Data:** 2026-12-07
 
 ## Contexto

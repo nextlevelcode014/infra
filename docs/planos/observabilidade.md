@@ -17,8 +17,8 @@ projetado para os 30 dias de retenção cabe no LXC como está (#158),
 inclusive com o Caddy do Proxmox medindo cada site (#170). Os painéis
 *Hosts*, *Caminho do forge* e *Caddy do Proxmox* estão no Grafana, e o
 *Caminho do forge* apontou o trecho de uma degradação sem consulta à mão
-(#170). O Kuma avisa por e-mail, uma vez por grupo de host (ADR 0045).
-Seguem o segundo canal de aviso do Kuma (#120) e, por último, o
+(#170). O Kuma avisa por e-mail, uma vez por grupo de host (ADR 0045), e
+pelo Matrix, como segundo caminho (ADR 0046). Segue, por último, o
 investigador.
 
 O [Uptime Kuma na Hetzner](../../ansible/docs/uptime-kuma.md) já avisa quando

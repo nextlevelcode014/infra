@@ -60,12 +60,16 @@ uptime_kuma_reboot_watch_monitor:
   interval: 7200
   max_retries: 0
 
+# Os avisos, pelo ID da entidade no AutoKuma (o nome do arquivo). Cada um sai
+# do templates/autokuma-aviso-<id>.json.j2, e todo lugar que avisa leva os
+# dois: o Matrix é o segundo caminho, independente do Mailserver (#120).
+uptime_kuma_avisos: [email, matrix]
+
 # Aviso por e-mail pelo Mailserver da própria VPS, com a conta de serviço
 # monitor@ (a senha em texto aqui, o hash em vault_mailserver_principal). O
 # host é o nome do cliente, alcançado pela rede Docker do Mailserver (a 587
 # do host só atende a tailnet). O corpo é o files/email-body.html (Liquid do
 # Uptime Kuma).
-uptime_kuma_notification_id: email
 uptime_kuma_smtp:
   host: "{{ mailserver_cliente }}"
   port: 587
@@ -74,3 +78,12 @@ uptime_kuma_smtp:
   from: "monitor@{{ mailserver_zona }}"
   to: "{{ vault_uptime_kuma_smtp_to }}"
 uptime_kuma_smtp_rede: "{{ mailserver_rede_envio }}"
+
+# Aviso pelo Matrix: conta de bot no matrix.org postando numa sala privada sem
+# cifra (o Kuma não é cliente Matrix completo, posta em texto). Por isso o
+# corpo, files/matrix-body.txt, leva só estado, nome, hora e os filhos fora
+# (ADR 0046). A sala vai pelo Internal room ID (começa com !).
+uptime_kuma_matrix:
+  homeserver: https://matrix-client.matrix.org
+  sala: "{{ vault_uptime_kuma_matrix_sala }}"
+  token: "{{ vault_uptime_kuma_matrix_token }}"

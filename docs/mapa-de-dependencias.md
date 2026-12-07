@@ -15,6 +15,7 @@ flowchart TD
         HCP["HCP Terraform<br/>state"]
         HZ["Hetzner<br/>console da VPS"]
         KP["KeePass .kdbx<br/>em 2+ aparelhos"]
+        MX["matrix.org<br/>sala de avisos"]
     end
 
     subgraph casa["Casa (energia + internet + roteador OpenWrt)"]
@@ -41,6 +42,7 @@ flowchart TD
     TS --> CADDY & FJ & VW & PI & ANUBIS & KUMA & MAIL
     ANUBIS -- "pela tailnet" --> FJ
     MAIL -- "e-mail dos avisos" --> KUMA
+    MX -- "avisos pelo Matrix" --> KUMA
     VW -- "2FA por e-mail" --> MAIL
     FJ & VW & PISVC & MAIL & KUMA -- borgmatic --> BB
 ```
@@ -52,11 +54,12 @@ precisa dele. Quem tem muitas setas saindo é ponto único de falha.
 
 | Se cair... | Cai junto | Continua de pé | Doc |
 |---|---|---|---|
-| **Energia ou internet de casa** | Proxmox, Pi e tudo do `*.lab`; DNS da tailnet (AdGuard); `forge` dá 502 | VPS: status page, Uptime Kuma (avisa por e-mail pelo Mailserver), Mailserver recebendo | — |
+| **Energia ou internet de casa** | Proxmox, Pi e tudo do `*.lab`; DNS da tailnet (AdGuard); `forge` dá 502 | VPS: status page, Uptime Kuma (avisa por e-mail pelo Mailserver e pelo Matrix), Mailserver recebendo | — |
 | **Proxmox** | Forgejo, Vaultwarden, Bread of Life, runner e **todo o `*.lab`**, inclusive os sites do Pi (o curinga aponta para o `caddy-lxc`) | Pi e os serviços dele por IP Tailscale; VPS | [`pi-recuperacao.md`](../ansible/docs/pi-recuperacao.md) |
 | **Pi reiniciado** (queda de luz, reboot) | Todos os containers do Pi até o `secure-unlock`, inclusive o **AdGuard**: LAN e tailnet ficam sem DNS | Proxmox e os LXCs (DNS próprio, ADR 0023); VPS | [`pi.md`](../ansible/docs/pi.md), "A cada boot" |
 | **Pi perdido** (SSD, hardware) | O mesmo, e os dados locais | Backups no BorgBase | [`pi-reconstrucao.md`](../ansible/docs/pi-reconstrucao.md) |
-| **Mailserver** | E-mail dos avisos do Uptime Kuma (ele monitora e não avisa: `Cannot send notification` no log) e do 2FA do Vaultwarden; correio de `nextlevelcode.pro` | O Uptime Kuma monitorando, a status page; o resto da VPS | [`mailserver.md`](../ansible/docs/mailserver.md) |
+| **Mailserver** | E-mail dos avisos do Uptime Kuma (`Cannot send notification to E-mail` no log; o aviso chega só pelo Matrix) e do 2FA do Vaultwarden; correio de `nextlevelcode.pro` | O Uptime Kuma monitorando, a status page; o resto da VPS | [`mailserver.md`](../ansible/docs/mailserver.md) |
+| **matrix.org** | Avisos do Uptime Kuma pelo Matrix (`Cannot send notification to Matrix` no log) | O e-mail dos avisos | [`uptime-kuma.md`](../ansible/docs/uptime-kuma.md), "Aviso pelo Matrix" |
 | **VPS** | `forge` público, status page, Uptime Kuma (**ninguém avisa** que algo caiu), Mailserver, sites `*.lab` da VPS | Tudo de casa, pela tailnet | [`vps.md`](../ansible/docs/vps.md), "VPS nova" |
 | **Tailscale** (serviço ou sua conta) | Todo acesso privado: `*.lab`, Vaultwarden, SSH, Git, IMAP/SMTP dos clientes de correio (ADR 0028), Ansible | O que é público: `forge`, status page, Funnel do FMD; os consoles externos | — |
 | **Cloudflare** | Resolução de todos os nomes, inclusive o MX; renovação de certificado (DNS-01) | Os serviços em si, por IP Tailscale ou `<host>.<tailnet>.ts.net` | — |
@@ -74,7 +77,7 @@ Aparelho fora da tailnet (emprestado, celular novo, Tailscale fora):
 | `https://fmd.<tailnet>.ts.net` (Funnel do FMD) | Vaultwarden (só pelo Caddy interno) |
 | Consoles: Tailscale, Cloudflare, Hetzner, BorgBase, HCP Terraform | SSH em qualquer máquina |
 | E-mail chegando no MX (o servidor recebe) | Ler e enviar pelo Mailserver (IMAP/SMTP só pela tailnet) |
-| A caixa que recebe os avisos do Uptime Kuma | Nextcloud, Immich, Jellyfin |
+| A caixa que recebe os avisos do Uptime Kuma e a sala de avisos no Matrix | Nextcloud, Immich, Jellyfin |
 | Cofre do Bitwarden **em cache** num app já logado (só leitura) | Sincronizar o cofre |
 | KeePass `.kdbx` copiado no aparelho | — |
 
@@ -96,7 +99,7 @@ um tem uma saída que não passa pela infra:
 | O remote deste repo é o Forgejo, que este repo reconstrói | Qualquer clone local serve; os docs estão nele |
 | O 2FA por e-mail do Vaultwarden sai pelo Mailserver da VPS | App já logado continua abrindo o cofre; o código só é pedido em login novo |
 | A passphrase do LUKS e a senha mestra do KeePass só existem na sua cabeça | Nenhuma, de propósito: é o limite do que a segunda pessoa consegue fazer sozinha |
-| O Uptime Kuma avisa que algo caiu, mas mora na VPS | Ninguém avisa da VPS fora: a status page não abre e o e-mail não chega. O silêncio também é sinal |
+| O Uptime Kuma avisa que algo caiu, mas mora na VPS | Ninguém avisa da VPS fora: a status page não abre, e nem o e-mail nem o Matrix chegam (os dois saem do Kuma). O silêncio também é sinal |
 
 ## Lacunas
 
@@ -113,9 +116,6 @@ O que o mapa mostra sem saída hoje:
   notebook liga sozinho quando a energia volta (opção da BIOS).
 - **A VPS é o único observador de fora.** Com ela fora, a status page não
   abre e nenhum aviso chega.
-- **Os avisos do Uptime Kuma têm um canal só.** O e-mail sai pelo
-  Mailserver da mesma VPS; com ele fora, o Kuma monitora e não avisa. O
-  segundo canal é o #120.
 
 ## Manter este mapa
 

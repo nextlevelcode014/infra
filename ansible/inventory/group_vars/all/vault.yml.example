@@ -155,6 +155,11 @@ vault_uptime_kuma_username: "admin"
 vault_uptime_kuma_password: "CHANGE-ME"
 vault_uptime_kuma_mailserver_smtp_password: "CHANGE-ME"
 vault_uptime_kuma_smtp_to: "voce@exemplo.com"
+# O aviso pelo Matrix (ADR 0046): o token do bot, do login com senha, e o
+# Internal room ID da sala de avisos, entre aspas (o ! inicial é tag no YAML).
+# Passo a passo em docs/uptime-kuma.md, "Ligar o aviso pelo Matrix".
+vault_uptime_kuma_matrix_token: "CHANGE-ME"
+vault_uptime_kuma_matrix_sala: "!CHANGE-ME"
 
 # Tokens dos registros do Forgejo Runner (infra e lab). Os UUIDs e a
 # ativação ficam em group_vars/forgejo_runners (ADR 0034).
