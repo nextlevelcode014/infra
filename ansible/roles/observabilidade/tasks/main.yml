@@ -186,6 +186,85 @@
   no_log: true
   register: observabilidade_grafana_env
 
+# --- Entrega do relatório pelo Matrix (ADR 0047) ---------------------------
+# A tag da imagem é um resumo do código e da imagem do build: código novo vira
+# tag nova, e o build roda só quando a tag não existe no LXC.
+- name: Montar a imagem e o estado da entrega pelo Matrix
+  ansible.builtin.set_fact:
+    observabilidade_entrega_matrix_imagem: >-
+      entrega-matrix:{{ (observabilidade_entrega_matrix_imagem_go
+        ~ lookup('ansible.builtin.file', 'entrega-matrix/Dockerfile')
+        ~ lookup('ansible.builtin.file', 'entrega-matrix/go.mod')
+        ~ lookup('ansible.builtin.file', 'entrega-matrix/go.sum')
+        ~ lookup('ansible.builtin.file', 'entrega-matrix/main.go'))
+        | hash('sha256') | truncate(12, true, '') }}
+    observabilidade_entrega_matrix_pronta: "{{ observabilidade_entrega_matrix_chave_recuperacao | length > 0 }}"
+
+# Os segredos entram no container só ao subir. Um resumo deles num rótulo do
+# compose faz o próprio up recriar a entrega quando um muda, sem o restart
+# do fim do role, que a derrubava no meio do login da subida que o up
+# acabara de fazer. Um resumo de segredo aleatório não o revela.
+- name: Resumir os segredos da entrega pelo Matrix
+  ansible.builtin.set_fact:
+    observabilidade_entrega_matrix_segredos_resumo: >-
+      {{ [observabilidade_entrega_matrix_senha,
+          observabilidade_entrega_matrix_chave_picle,
+          observabilidade_entrega_matrix_chave_recuperacao]
+         | to_json | hash('sha256') | truncate(16, true, '') }}
+  no_log: true
+
+- name: Copiar o código da entrega pelo Matrix
+  ansible.builtin.copy:
+    src: entrega-matrix/
+    dest: "{{ observabilidade_dir }}/entrega-matrix/"
+    owner: root
+    group: root
+    mode: "0644"
+    directory_mode: "0755"
+
+# Precisa do Docker Hub (imagem do Go) e do proxy.golang.org; o go.sum confere
+# cada módulo. Fora do --check, que não constrói.
+- name: Construir a imagem da entrega pelo Matrix
+  community.docker.docker_image_build:
+    name: "{{ observabilidade_entrega_matrix_imagem }}"
+    path: "{{ observabilidade_dir }}/entrega-matrix"
+    args:
+      IMAGEM_GO: "{{ observabilidade_entrega_matrix_imagem_go }}"
+    rebuild: never
+  when: not ansible_check_mode
+
+# 65532 é o usuário com que a entrega roda (Dockerfile).
+- name: Preparar o diretório dos segredos da entrega
+  ansible.builtin.file:
+    path: "{{ observabilidade_dir }}/entrega-matrix-segredos"
+    state: directory
+    owner: "65532"
+    group: "65532"
+    mode: "0500"
+
+- name: Gravar os segredos da entrega
+  ansible.builtin.copy:
+    content: "{{ item.valor }}"
+    dest: "{{ observabilidade_dir }}/entrega-matrix-segredos/{{ item.nome }}"
+    owner: "65532"
+    group: "65532"
+    mode: "0400"
+  loop:
+    - {nome: senha, valor: "{{ observabilidade_entrega_matrix_senha }}"}
+    - {nome: chave-picle, valor: "{{ observabilidade_entrega_matrix_chave_picle }}"}
+    - {nome: chave-recuperacao, valor: "{{ observabilidade_entrega_matrix_chave_recuperacao }}"}
+  loop_control:
+    label: "{{ item.nome }}"
+  no_log: true
+
+- name: Instalar o preparar da entrega
+  ansible.builtin.template:
+    src: entrega-matrix-preparar.sh.j2
+    dest: "{{ observabilidade_dir }}/entrega-matrix-preparar.sh"
+    owner: root
+    group: root
+    mode: "0700"
+
 # Plugins só pela imagem (ADR 0039). O que estiver no plugins/ do volume vale
 # sobre a versão da imagem: é o que sobrou da pré-instalação, ou algo posto à
 # mão. Apaga o conteúdo, não o diretório, para o vazio dar changed=0. Num host
@@ -239,3 +318,69 @@
   when:
     - not ansible_check_mode
     - item.mudou | bool
+
+# Cada código novo vira uma tag nova, e o prune das atualizações só apaga
+# imagem sem tag. Depois do up, quando nenhum container usa mais a antiga,
+# fica só a atual. O cache do build e a imagem do Go ficam, e aparecem no
+# docker system df (docs/observabilidade.md, "Medir").
+- name: Listar as imagens antigas da entrega pelo Matrix
+  ansible.builtin.command:
+    cmd: docker image ls entrega-matrix --format '{{ "{{" }}.Repository{{ "}}" }}:{{ "{{" }}.Tag{{ "}}" }}'
+  register: observabilidade_entrega_matrix_imagens
+  changed_when: false
+  check_mode: false
+
+# Pela CLI, como a listagem: o docker_image_remove usa o SDK do Docker em
+# Python, e o role não deve depender do python3-requests, que só o
+# atualizar_maquina instala. Só tags no formato do role: uma linha
+# inesperada (entrega-matrix:<none>) faria o rm falhar em toda aplicação.
+- name: Apagar as imagens antigas da entrega pelo Matrix
+  ansible.builtin.command:
+    cmd: docker image rm {{ item }}
+  changed_when: true
+  loop: >-
+    {{ observabilidade_entrega_matrix_imagens.stdout_lines
+       | select('match', '^entrega-matrix:[0-9a-f]{12}$')
+       | reject('equalto', observabilidade_entrega_matrix_imagem) | list }}
+
+# --- Conferir a entrega pelo Matrix -----------------------------------------
+# Por último: a entrega quebrada (senha recusada, sala sem cifra, bot fora da
+# sala) faz a aplicação falhar, mas não impede o resto da stack de subir.
+# O /saude diz o motivo (ADR 0047); a primeira sincronização com o
+# matrix.org pode levar alguns segundos.
+- name: Esperar a entrega pelo Matrix ficar pronta
+  community.docker.docker_compose_v2_exec:
+    project_src: "{{ observabilidade_dir }}"
+    service: entrega-matrix
+    command: /entrega-matrix saude
+  register: observabilidade_entrega_matrix_saude
+  until: observabilidade_entrega_matrix_saude.rc == 0
+  retries: 12
+  delay: 10
+  failed_when: false
+  changed_when: false
+  when:
+    - observabilidade_entrega_matrix_pronta
+    - not ansible_check_mode
+
+- name: Conferir a entrega pelo Matrix
+  ansible.builtin.assert:
+    that: observabilidade_entrega_matrix_saude.rc == 0
+    fail_msg: >-
+      A entrega pelo Matrix não ficou pronta:
+      {{ observabilidade_entrega_matrix_saude.stdout | default('') }}
+      {{ observabilidade_entrega_matrix_saude.stderr | default('') }}.
+      O log diz mais: docker compose logs entrega-matrix
+      (docs/observabilidade.md, "Entrega pelo Matrix").
+    quiet: true
+  when: observabilidade_entrega_matrix_saude is not skipped
+
+- name: Avisar que a entrega pelo Matrix espera o preparar
+  ansible.builtin.debug:
+    msg: >-
+      Sem vault_observabilidade_matrix_chave_recuperacao, a entrega pelo
+      Matrix ficou fora do up. A chave é a da recuperação do Element (passo 1
+      de "Ligar a entrega pelo Matrix", docs/observabilidade.md); o
+      {{ observabilidade_dir }}/entrega-matrix-preparar.sh é só para conta
+      sem chaves de cross-signing (passo 5).
+  when: not observabilidade_entrega_matrix_pronta

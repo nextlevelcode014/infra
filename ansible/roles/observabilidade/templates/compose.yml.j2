@@ -102,6 +102,47 @@ services:
     logging: *logging
     restart: unless-stopped
 
+  # Entrega do relatório do investigador numa sala cifrada do Matrix (ADR
+  # 0047). A imagem é construída pelo role (tasks/main.yml). Fora da rede
+  # default: só a rede investigacao, interna, alcança a porta, e a rede
+  # entrega dá a saída para o matrix.org. Sem a chave de recuperação no
+  # vault, o profile a deixa fora do up (docs/observabilidade.md).
+  entrega-matrix:
+    image: {{ observabilidade_entrega_matrix_imagem }}
+    # Só existe no LXC: o pull do proxmox-atualizar.yml a pularia com
+    # never, e falharia sem ele (ADR 0047).
+    pull_policy: never
+{% if not observabilidade_entrega_matrix_pronta %}
+    profiles: [preparar]
+{% endif %}
+    # Muda com qualquer segredo da entrega, e o up a recria (tasks/main.yml).
+    labels:
+      com.nextlevelcode.segredos: "{{ observabilidade_entrega_matrix_segredos_resumo }}"
+    environment:
+      MATRIX_SERVIDOR: "{{ observabilidade_entrega_matrix_servidor }}"
+      MATRIX_USUARIO: "{{ observabilidade_entrega_matrix_usuario }}"
+      MATRIX_SALA: "{{ observabilidade_entrega_matrix_sala }}"
+    volumes:
+      - ./entrega-matrix-segredos:/run/segredos:ro
+      - entrega-matrix-dados:/dados
+    networks:
+      - entrega
+      - investigacao
+    healthcheck:
+      test: ["CMD", "/entrega-matrix", "saude"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+    logging: *logging
+    restart: unless-stopped
+
+networks:
+  entrega:
+  # Sem saída: quem entra nela só fala com a entrega (e, depois, com o
+  # investigador).
+  investigacao:
+    internal: true
+
 # Sem backup (ADR 0037): a configuração volta do Git e do vault; o
 # histórico de métricas e logs se perde com o LXC.
 volumes:
@@ -110,3 +151,6 @@ volumes:
   grafana-dados:
   # Cache de 72 h das mensagens e o user.db, que o ntfy.yml recria.
   ntfy-dados:
+  # Armazém de chaves do bot, também sem backup (ADR 0047): perdido, a
+  # entrega faz um aparelho novo e o assina com a chave de recuperação.
+  entrega-matrix-dados:

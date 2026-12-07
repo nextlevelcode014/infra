@@ -72,7 +72,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0035](0035-cloud-init-do-runner-so-no-primeiro-boot.md) | O cloud-init da VM do runner só roda no primeiro boot | Aceita |
 | [0036](0036-log-de-acesso-do-caddy-sem-query-string-nem-cabecalhos.md) | O log de acesso do Caddy sai sem query string nem cabeçalhos | Aceita |
 | [0037](0037-observabilidade-com-o-que-o-ensaio-fixou.md) | A observabilidade leva ao infra o que o ensaio fixou | Aceita |
-| [0038](0038-alertas-da-observabilidade-pelo-ntfy-do-proprio-lxc.md) | Os alertas da observabilidade avisam pelo ntfy do próprio LXC | Aceita, complementada pela 0043 |
+| [0038](0038-alertas-da-observabilidade-pelo-ntfy-do-proprio-lxc.md) | Os alertas da observabilidade avisam pelo ntfy do próprio LXC | Aceita, complementada pela 0043 e pela 0047 |
 | [0039](0039-plugins-do-grafana-so-pela-imagem.md) | Os plugins do Grafana vêm só da imagem | Aceita |
 | [0040](0040-loki-so-recebe-envio-de-fora.md) | De fora do LXC, o Loki só recebe o envio de logs | Aceita, complementada pela 0041 |
 | [0041](0041-cada-fonte-de-logs-no-seu-tenant.md) | Cada fonte de logs escreve no seu tenant, escolhido pelo IP de origem | Aceita |
@@ -81,6 +81,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0044](0044-host-do-caddy-do-proxmox-so-com-sites-conhecidos.md) | O rótulo `host` do Caddy do Proxmox guarda só os sites conhecidos | Aceita |
 | [0045](0045-kuma-avisa-uma-vez-por-grupo-de-host.md) | O Uptime Kuma avisa uma vez por grupo de host, pelo Mailserver da VPS | Aceita, complementada pela 0046 |
 | [0046](0046-kuma-avisa-tambem-pelo-matrix-sem-cifra.md) | O Uptime Kuma avisa também pelo Matrix, numa sala sem cifra no matrix.org | Aceita |
+| [0047](0047-relatorio-do-investigador-pelo-matrix-com-cifra.md) | O relatório do investigador vai pelo Matrix, numa sala cifrada, por um container de entrega em Go | Aceita |
 
 ## Modelo
 

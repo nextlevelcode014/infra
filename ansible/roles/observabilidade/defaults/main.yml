@@ -52,6 +52,18 @@ observabilidade_ntfy_dominio: "ntfy.{{ caddy_domain }}"
 observabilidade_ntfy_leitor_senha: "{{ vault_observabilidade_ntfy_leitor_senha }}"
 observabilidade_ntfy_grafana_token: "{{ vault_observabilidade_ntfy_grafana_token }}"
 
+# Entrega do relatório do investigador pelo Matrix, numa sala cifrada (ADR
+# 0047). A imagem é construída no LXC a partir de files/entrega-matrix; esta
+# é a do build, com tag exata (ADR 0005). A de execução é scratch.
+observabilidade_entrega_matrix_imagem_go: "golang:1.27.4-alpine3.24"
+observabilidade_entrega_matrix_servidor: https://matrix-client.matrix.org
+observabilidade_entrega_matrix_usuario: "{{ vault_observabilidade_matrix_usuario }}"
+observabilidade_entrega_matrix_sala: "{{ vault_observabilidade_matrix_sala }}"
+observabilidade_entrega_matrix_senha: "{{ vault_observabilidade_matrix_senha }}"
+observabilidade_entrega_matrix_chave_picle: "{{ vault_observabilidade_matrix_chave_picle }}"
+# Vazia até o preparar: a entrega fica fora do up (docs/observabilidade.md).
+observabilidade_entrega_matrix_chave_recuperacao: "{{ vault_observabilidade_matrix_chave_recuperacao | default('') }}"
+
 # Fontes de logs (ADR 0041). Cada uma escreve só no seu tenant, escolhido
 # pelo IP Tailscale de origem na loki-entrada, e ganha no Grafana a fonte de
 # dados loki-<tenant>. IP fora da lista leva 403. Fonte nova entra aqui, no

@@ -15,6 +15,7 @@ caminho do Forgejo ([plano](../../docs/planos/observabilidade.md), etapa 5).
 | Painéis | *Infra → Caddy da VPS*, *Caminho do forge*, *Hosts* e *Caddy do Proxmox*, versionados em `roles/observabilidade/files/grafana/paineis/` |
 | Alertas | *Infra → infra* no Grafana, versionadas em `roles/observabilidade/files/grafana/provisioning/alerting/` |
 | Avisos | `https://ntfy.lab.nextlevelcode.pro`, tópico `avisos`, usuário `leitor` (Caddy → `observabilidade-lxc:2586`) |
+| Relatórios | sala cifrada do `matrix.org`, pelo `entrega-matrix` (ver "Entrega pelo Matrix") |
 
 As decisões estão nos ADRs
 [0036](../../docs/decisoes/0036-log-de-acesso-do-caddy-sem-query-string-nem-cabecalhos.md)
@@ -28,7 +29,9 @@ As decisões estão nos ADRs
 [0041](../../docs/decisoes/0041-cada-fonte-de-logs-no-seu-tenant.md)
 (cada fonte de logs no seu tenant) e
 [0042](../../docs/decisoes/0042-metricas-dos-hosts-e-servicos-so-pela-tailnet.md)
-(`node_exporter` e as métricas do Forgejo e do Anubis).
+(`node_exporter` e as métricas do Forgejo e do Anubis) e
+[0047](../../docs/decisoes/0047-relatorio-do-investigador-pelo-matrix-com-cifra.md)
+(o relatório pelo Matrix, numa sala cifrada).
 
 ## Antes de aplicar
 
@@ -38,6 +41,10 @@ As decisões estão nos ADRs
   `vault_pi_tailscale_ip`, pelos quais a entrada do Loki reconhece a VPS e
   o Pi, e `vault_forgejo_metricas_token`,
   que o Prometheus manda ao `/metrics` do Forgejo (`openssl rand -hex 32`).
+  E os `vault_observabilidade_matrix_*` da entrega pelo Matrix: usuário,
+  sala, senha e chave do armazém, com a de recuperação vazia no começo (ver
+  "Ligar a entrega pelo Matrix"). Sem eles a aplicação falha por variável
+  indefinida.
   O IP do LXC só existe depois do passo 2 da instalação.
 - **Na ACL** (`tailscale/policy.hujson`): a tag `tag:observabilidade` e os
   grants VPS e Pi → `tcp:3100`, Caddy do Proxmox → `tcp:2586` (ntfy) e, da
@@ -246,6 +253,149 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
     retoma do ponto em que parou no journal, então os logs do intervalo
     também chegam ao Loki.
 
+## Entrega pelo Matrix
+
+O `entrega-matrix` posta o relatório do investigador numa sala cifrada do
+`matrix.org`, com conta de bot própria, separada da sala e do bot do Kuma
+(ADR 0047). O investigador ainda não entrou: por enquanto, só o `enviar`
+abaixo posta na sala. A porta da entrega fica só na rede `investigacao` do
+compose, interna; ninguém de fora do LXC chega a ela.
+
+A cada partida, a entrega faz login com a senha, reaproveitando o aparelho
+guardado no volume `observabilidade_entrega-matrix-dados`, e assina o
+aparelho com a chave de recuperação se ele ainda não estiver assinado. Só
+posta cifrado e suspende a entrega (`503` no `/saude`, com o motivo) com a
+sala sem cifra, pública ou com histórico aberto, ou com o bot fora dela. A
+chave de cada mensagem vai só para aparelho assinado pelo próprio dono:
+celular ou navegador que você não verificou na sua conta não lê o
+relatório.
+
+### Ligar a entrega pelo Matrix
+
+Uma vez, na ordem. Os passos 1, 2, 5 e 7 são manuais: a conta do
+`matrix.org` pede navegador e aceite de termos, e a chave de recuperação sai
+uma vez só, para o vault, que só você edita.
+
+1. **Conta do bot** em `https://app.element.io`, com *Create account* no
+   `matrix.org`, **outra** que não a do Kuma (`@<bot>:matrix.org`). Guarde a
+   senha no gerenciador de senhas e aceite os termos (sem eles, o login da
+   entrega devolve `M_CONSENT_NOT_GIVEN`). Ainda logado como o bot, em
+   *Settings → Encryption*, ligue a **recuperação** e guarde a chave que o
+   Element mostra: é ela que vai ao vault no passo 5. O Element cria as
+   chaves de cross-signing do bot no cadastro, então a chave sai dele, não
+   do preparar (visto em 07/12/2026). Depois, *Sign out*: a entrega cria a
+   sessão dela.
+
+2. **Sala**, criada pela **sua** conta no Element: *+ → New room*, nome
+   `Relatórios da infra`, *Private room (invite only)*, com *Enable
+   end-to-end encryption* **ligado** (o padrão). Convide o bot. Em *Room
+   settings → Advanced*, copie o *Internal room ID* (começa com `!`).
+
+   Confira: em *Room settings → Security & Privacy*, *Encrypted* aparece
+   ligado e *Who can read history?* não é *Anyone*.
+
+3. **Vault:** o usuário e a senha do bot, a sala e a chave do armazém; a de
+   recuperação fica vazia até o passo 5.
+
+   ```bash
+   openssl rand -hex 32        # vault_observabilidade_matrix_chave_picle
+   ansible-vault edit inventory/group_vars/all/vault.yml
+   ```
+
+   `vault_observabilidade_matrix_usuario` (`"@<bot>:matrix.org"`) e
+   `vault_observabilidade_matrix_sala` **entre aspas**: o `@` e o `!` do
+   começo têm sentido no YAML. `vault_observabilidade_matrix_chave_recuperacao: ""`.
+
+4. **Aplicar.** Constrói a imagem no LXC (alguns minutos na primeira vez:
+   baixa a imagem do Go e os módulos), grava os segredos e o preparar, e
+   deixa a entrega fora do `up`; o último aviso da aplicação diz isso.
+
+   ```bash
+   ansible-playbook playbooks/observabilidade.yml --ask-vault-pass --check --diff
+   ansible-playbook playbooks/observabilidade.yml --ask-vault-pass
+   ```
+
+   Confira: `ssh root@proxmox 'pct exec 205 -- docker image ls entrega-matrix'`
+   lista uma imagem, de uns 18 MB.
+
+5. **Chave de recuperação** no vault: a do Element, do passo 1, em
+   `vault_observabilidade_matrix_chave_recuperacao`, entre aspas (grupos de
+   quatro letras e números). Se ela não foi guardada, entre no Element como
+   o bot, confirme a sessão com *redefinir a identidade* (o `matrix.org`
+   pode pedir aprovação no navegador), ligue a recuperação, guarde a chave
+   e saia. Apague também, em *Settings → Sessions*, as sessões que não são
+   a da entrega.
+
+   O preparar é para a conta **sem** chaves de cross-signing (criada fora
+   do Element): ele as cria, imprime a chave e sai da conta. Roda fora do
+   compose, com o log do Docker desligado, para a chave não passar pelo
+   journal nem pelo Loki. Numa conta com chaves, ele recusa e sai da conta
+   sem mudar nada.
+
+   ```bash
+   ssh -t root@proxmox 'pct exec 205 -- /opt/observabilidade/entrega-matrix-preparar.sh'
+   ```
+
+6. **Aplicar de novo.** A entrega sobe, aceita o convite da sala, assina o
+   próprio aparelho com a chave e passa na conferência do fim do role, que
+   espera o `/saude` responder `pronta`.
+
+   ```bash
+   ansible-playbook playbooks/observabilidade.yml --ask-vault-pass
+   ```
+
+   Confira: `ssh root@proxmox 'pct exec 205 -- docker compose -f /opt/observabilidade/compose.yml exec entrega-matrix /entrega-matrix saude'`
+   devolve `{"estado":"pronta"}`.
+
+7. **Mensagem de teste**, lida no Element:
+
+   ```bash
+   echo '**Teste** da entrega pelo Matrix' | ssh root@proxmox 'pct exec 205 -- docker compose -f /opt/observabilidade/compose.yml exec -T entrega-matrix /entrega-matrix enviar'
+   ```
+
+   Devolve `{"evento":"$..."}`, e a mensagem chega à sala, legível no
+   celular e no navegador. Confira a cifra: na mensagem, *⋯ → View source*
+   mostra o evento original como `m.room.encrypted`. O Element fixa a
+   identidade do bot nessa primeira mensagem; a entrega não faz a
+   verificação por emoji.
+
+### Se a entrega falhar
+
+O motivo está no `/saude` (passo 6) e no log, que não leva o texto dos
+relatórios:
+
+```bash
+ssh root@proxmox 'pct exec 205 -- docker compose -f /opt/observabilidade/compose.yml logs --since 1h entrega-matrix'
+```
+
+| Sintoma | O que fazer |
+|---|---|
+| `M_FORBIDDEN` ou `M_USER_DEACTIVATED` no login | senha errada no vault ou conta suspensa: confira entrando no Element com o bot |
+| `M_CONSENT_NOT_GIVEN` no login | entre no Element com o bot e aceite os termos novos |
+| `o bot não tem chaves de cross-signing` | a conta não tem chaves: rode o preparar do passo 5 |
+| `assinar o aparelho com a chave de recuperação` | a chave do vault não é a do bot: confira a cópia do gerenciador de senhas |
+| `sem acesso à sala (convite pendente?)` | convide o bot de novo; a entrega aceita o convite na sincronização seguinte |
+| `sala pública` ou `histórico da sala legível por qualquer um` | volte a sala para *Private* e o histórico para *Members only* |
+| mensagem chega como *Unable to decrypt* num aparelho | o aparelho não está verificado na sua conta: verifique-o por outro aparelho seu |
+| `login e armazém de chaves` logo depois de trocar `vault_observabilidade_matrix_chave_picle` | o armazém foi cifrado com a chave antiga: apague o volume (abaixo) e reaplique |
+| `relatório grande demais` (`413`) | o relatório cifrado passa do limite de um evento no Matrix: encurte-o no investigador |
+
+**Volume do armazém perdido** (LXC recriado, volume apagado): nada a fazer.
+A entrega faz login com um aparelho novo e o assina com a chave de
+recuperação; o Element continua confiando, porque a identidade do bot é a
+mesma. O aparelho antigo fica na conta do bot: apague-o entrando no Element
+com o bot (*Settings → Sessions*). Para apagar de propósito (a troca da
+chave do armazém):
+
+```bash
+ssh root@proxmox 'pct exec 205 -- sh -c "cd /opt/observabilidade && docker compose rm -sf entrega-matrix && docker volume rm observabilidade_entrega-matrix-dados"'
+```
+
+**Chave de recuperação perdida:** a entrega não assina aparelho novo. Entre
+no Element com o bot, confirme a sessão com *redefinir a identidade* e
+ligue a recuperação de novo; a chave nova vai ao vault (passo 5). A
+identidade do bot muda, e o Element avisa na sala até você aceitar a nova.
+
 ## Backup
 
 Nenhum (ADR 0037). A configuração volta do Git e do vault; perder o LXC
@@ -279,6 +429,7 @@ O retrato do momento:
 ssh root@proxmox 'pct exec 205 -- docker stats --no-stream'
 ssh root@proxmox 'pct exec 205 -- du -sh /var/lib/docker/volumes/observabilidade_*'
 ssh root@proxmox 'pct exec 205 -- df -h /'
+ssh root@proxmox 'pct exec 205 -- docker system df'
 ```
 
 A janela inteira vem do Prometheus, que coleta a si mesmo, o Loki e o

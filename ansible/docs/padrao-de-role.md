@@ -80,6 +80,10 @@ do diretório: `compose_stack_owner`, `_group`, `_mode` (padrão `root`,
 `0750`). Depois do segundo include, `compose_stack_render is changed` diz se
 o compose mudou; nesse caso o `up` já recriou o container, e um restart
 próprio do role pode pular (o Forgejo faz assim com a chave de assinatura).
+Para segredo em arquivo que o container só lê ao subir, a outra saída é um
+resumo dele num rótulo do serviço (`sha256` truncado, só de segredo com
+parte aleatória): o próprio `up` recria quando ele muda, sem restart que
+corra contra a subida (a `entrega-matrix` do role `observabilidade`).
 
 Porta publicada sempre num IP específico, nunca em `0.0.0.0`: no Pi em
 `{{ ts_ip }}` (ou `lan_ip`, se a LAN precisa), na VPS em `127.0.0.1` (o Docker

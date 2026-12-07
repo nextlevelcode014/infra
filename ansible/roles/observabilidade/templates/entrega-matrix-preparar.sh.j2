@@ -1,0 +1,17 @@
+#!/bin/sh
+# Gerido pelo Ansible. Cria as chaves de cross-signing do bot da entrega e
+# imprime a chave de recuperação, que vai para o vault
+# (docs/observabilidade.md, "Ligar a entrega pelo Matrix").
+#
+# Fora do compose de propósito: o compose manda a saída do container ao
+# journal, e o journal vai ao Loki. Aqui o log do Docker fica desligado e a
+# chave sai só neste terminal. O armazém fica num tmpfs: o preparar sai da
+# conta no fim, e a entrega cria o aparelho dela.
+set -eu
+exec docker run --rm --log-driver none \
+  --tmpfs /dados:uid=65532,gid=65532,mode=0700 \
+  -v {{ observabilidade_dir }}/entrega-matrix-segredos:/run/segredos:ro \
+  -e MATRIX_SERVIDOR={{ observabilidade_entrega_matrix_servidor | quote }} \
+  -e MATRIX_USUARIO={{ observabilidade_entrega_matrix_usuario | quote }} \
+  -e MATRIX_SALA={{ observabilidade_entrega_matrix_sala | quote }} \
+  {{ observabilidade_entrega_matrix_imagem }} preparar

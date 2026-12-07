@@ -19,7 +19,9 @@ inclusive com o Caddy do Proxmox medindo cada site (#170). Os painéis
 *Caminho do forge* apontou o trecho de uma degradação sem consulta à mão
 (#170). O Kuma avisa por e-mail, uma vez por grupo de host (ADR 0045), e
 pelo Matrix, como segundo caminho (ADR 0046). Segue, por último, o
-investigador.
+investigador: o relatório dele vai pelo Matrix, numa sala cifrada, pelo
+container `entrega-matrix`, já no LXC
+([ADR 0047](../decisoes/0047-relatorio-do-investigador-pelo-matrix-com-cifra.md)).
 
 O [Uptime Kuma na Hetzner](../../ansible/docs/uptime-kuma.md) já avisa quando
 um serviço fica inacessível. A observabilidade deve ajudar a investigar
@@ -227,9 +229,10 @@ para o receptor privado. O receptor autentica o evento, usa seu serviço e sua
 janela para iniciar a investigação e agrupa reenvios da mesma ocorrência.
 O MCP dá acesso às consultas. A entrega do relatório fica a cargo do
 investigador, por um canal privado: o [ntfy](https://ntfy.sh), escolhido
-pelo responsável em 02/12/2026. Configurar a notificação original por um
-caminho independente para que ela chegue mesmo se a investigação falhar ou
-exceder seu tempo limite.
+pelo responsável em 02/12/2026, e trocado em 07/12/2026 por uma sala cifrada
+no Matrix (ADR 0047), porque o relatório passava do limite do ntfy.
+Configurar a notificação original por um caminho independente para que
+ela chegue mesmo se a investigação falhar ou exceder seu tempo limite.
 O responsável decide e executa intervenções na infra.
 O investigador roda com usuário, configuração e credencial próprios,
 gerenciados pelo Ansible, sem herdar nada de quem o instalou: o contexto

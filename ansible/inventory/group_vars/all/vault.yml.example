@@ -206,3 +206,17 @@ vault_observabilidade_ntfy_leitor_senha: "CHANGE-ME"
 # minúsculos ou dígitos. Gere com:
 #   printf 'tk_%s\n' "$(openssl rand -hex 15 | cut -c1-29)"
 vault_observabilidade_ntfy_grafana_token: "tk_CHANGE-ME"
+
+# Entrega do relatório do investigador pelo Matrix, numa sala cifrada
+# (ADR 0047). Outra conta de bot e outra sala, não as do Kuma. Passo a passo
+# em docs/observabilidade.md, "Ligar a entrega pelo Matrix". O usuário e a
+# sala vão entre aspas (o ! e o @ iniciais têm sentido no YAML).
+vault_observabilidade_matrix_usuario: "@CHANGE-ME:matrix.org"
+vault_observabilidade_matrix_sala: "!CHANGE-ME"
+vault_observabilidade_matrix_senha: "CHANGE-ME"
+# Cifra o armazém de chaves em disco. Gere com:
+#   openssl rand -hex 32
+vault_observabilidade_matrix_chave_picle: "CHANGE-ME"
+# A chave de recuperação que o entrega-matrix-preparar.sh imprime. Vazia, o
+# role instala tudo e deixa a entrega parada, à espera dela.
+vault_observabilidade_matrix_chave_recuperacao: ""
