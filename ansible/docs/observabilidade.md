@@ -1,7 +1,7 @@
 # Observabilidade no LXC
 
-`playbooks/observabilidade.yml` sobe Prometheus, Loki, Grafana e o ntfy dos
-avisos no LXC `observabilidade` (VMID 205). `playbooks/alloy-vps.yml` põe na VPS o Alloy,
+`playbooks/observabilidade.yml` sobe Prometheus, Loki, Grafana, o ntfy dos
+avisos e o investigador de incidentes no LXC `observabilidade` (VMID 205). `playbooks/alloy-vps.yml` põe na VPS o Alloy,
 que envia o journal do Caddy ao Loki, e `playbooks/alloy-pi.yml` põe no Pi o
 que envia o kernel e o systemd. O primeiro alvo é o Caddy da VPS, no
 caminho do Forgejo ([plano](../../docs/planos/observabilidade.md), etapa 5).
@@ -16,6 +16,7 @@ caminho do Forgejo ([plano](../../docs/planos/observabilidade.md), etapa 5).
 | Alertas | *Infra → infra* no Grafana, versionadas em `roles/observabilidade/files/grafana/provisioning/alerting/` |
 | Avisos | `https://ntfy.lab.nextlevelcode.pro`, tópico `avisos`, usuário `leitor` (Caddy → `observabilidade-lxc:2586`) |
 | Relatórios | sala cifrada do `matrix.org`, pelo `entrega-matrix` (ver "Entrega pelo Matrix") |
+| Investigação | `investigador`, com o MCP do Grafana e a saída só para a API da Anthropic (ver "Investigador") |
 
 As decisões estão nos ADRs
 [0036](../../docs/decisoes/0036-log-de-acesso-do-caddy-sem-query-string-nem-cabecalhos.md)
@@ -31,7 +32,9 @@ As decisões estão nos ADRs
 [0042](../../docs/decisoes/0042-metricas-dos-hosts-e-servicos-so-pela-tailnet.md)
 (`node_exporter` e as métricas do Forgejo e do Anubis) e
 [0047](../../docs/decisoes/0047-relatorio-do-investigador-pelo-matrix-com-cifra.md)
-(o relatório pelo Matrix, numa sala cifrada).
+(o relatório pelo Matrix, numa sala cifrada) e
+[0048](../../docs/decisoes/0048-investigador-sem-saida-direta.md)
+(o investigador, as redes dele e a saída pelo proxy).
 
 ## Antes de aplicar
 
@@ -44,7 +47,8 @@ As decisões estão nos ADRs
   E os `vault_observabilidade_matrix_*` da entrega pelo Matrix: usuário,
   sala, senha e chave do armazém, com a de recuperação vazia no começo (ver
   "Ligar a entrega pelo Matrix"). Sem eles a aplicação falha por variável
-  indefinida.
+  indefinida. O `vault_observabilidade_claude_token` é opcional: sem ele o
+  investigador fica fora do `up` (ver "Ligar o investigador").
   O IP do LXC só existe depois do passo 2 da instalação.
 - **Na ACL** (`tailscale/policy.hujson`): a tag `tag:observabilidade` e os
   grants VPS e Pi → `tcp:3100`, Caddy do Proxmox → `tcp:2586` (ntfy) e, da
@@ -257,9 +261,9 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
 
 O `entrega-matrix` posta o relatório do investigador numa sala cifrada do
 `matrix.org`, com conta de bot própria, separada da sala e do bot do Kuma
-(ADR 0047). O investigador ainda não entrou: por enquanto, só o `enviar`
-abaixo posta na sala. A porta da entrega fica só na rede `investigacao` do
-compose, interna; ninguém de fora do LXC chega a ela.
+(ADR 0047). Quem posta é o investigador (ver "Investigador") e o `enviar`
+abaixo. A porta da entrega fica só na rede `investigacao` do compose,
+interna, com o investigador e o MCP; ninguém de fora do LXC chega a ela.
 
 A cada partida, a entrega faz login com a senha, reaproveitando o aparelho
 guardado no volume `observabilidade_entrega-matrix-dados`, e assina o
@@ -395,6 +399,272 @@ ssh root@proxmox 'pct exec 205 -- sh -c "cd /opt/observabilidade && docker compo
 no Element com o bot, confirme a sessão com *redefinir a identidade* e
 ligue a recuperação de novo; a chave nova vai ao vault (passo 5). A
 identidade do bot muda, e o Element avisa na sala até você aceitar a nova.
+
+## Investigador
+
+Cada alerta vai também, por uma rota irmã da do aviso, ao `investigador`
+(ADR 0048): ele confere o HMAC do webhook, junta os alertas de 30 min num
+incidente, checa as fontes pelo MCP sem gastar nada e, se houver
+autorização, roda um `claude -p` só com as ferramentas do MCP. O relatório
+vai à sala cifrada, pela `entrega-matrix`. O aviso do ntfy não passa por
+ele: chega com o investigador parado.
+
+A lógica dele (assinatura, junção, duplicados, autorização e cada
+resultado) tem teste local, sem modelo, que o `verificar.py` roda; depois
+de mexer no `investigador.py`, de dentro de `ansible/`:
+
+```bash
+python3 roles/observabilidade/tests/test_investigador.py -v
+```
+
+| O quê | Onde |
+|---|---|
+| Investigador | container `investigador`, imagem construída no LXC; estado, relatórios e transcrições no volume `observabilidade_investigador-dados` |
+| MCP | container `mcp` (`mcp-grafana`), conta de serviço `mcp-leitura` (Viewer) no Grafana, criada e conferida pelo role |
+| Saída | container `saida` (Smokescreen): o único caminho do investigador para fora, só para `observabilidade_saida_dominios` |
+| Redes | `grafana-api` (Grafana, MCP, investigador), `investigacao` (investigador, MCP, entrega) e `saida-interna` (investigador, saída), todas internas |
+| Segredos | o HMAC e o token do MCP nascem em `/opt/observabilidade/segredos`; o do Grafana para o MCP, em `mcp-segredos/`; o do Claude vem do vault |
+
+Os comandos dentro do investigador repetem um prefixo longo; nesta seção ele
+vai como `inv`:
+
+```bash
+inv() { ssh root@proxmox "pct exec 205 -- docker compose -f /opt/observabilidade/compose.yml exec -T investigador python /app/investigador.py $*"; }
+```
+
+### Ligar o investigador
+
+Uma vez, na ordem. O passo 1 é manual: o `claude setup-token` abre o login
+da sua assinatura no navegador, e o token sai dele, uma vez só, para o
+vault, que só você edita.
+
+1. **Token do Claude da produção**, na sua estação, **outro** que não o do
+   lab (o lab tem o seu; revogar um não derruba o outro):
+
+   ```bash
+   claude setup-token
+   ```
+
+   Faça o login no navegador que ele abrir. Ele imprime um token que começa
+   com `sk-ant-oat01-`, válido por um ano: anote a data de hoje junto dele
+   no gerenciador de senhas, para a troca.
+
+2. **Vault:**
+
+   ```bash
+   ansible-vault edit inventory/group_vars/all/vault.yml
+   ```
+
+   `vault_observabilidade_claude_token: "sk-ant-oat01-..."`.
+
+3. **Aplicar.** Constrói as imagens do investigador e da saída no LXC
+   (baixa o Claude Code de `downloads.claude.ai` e o Smokescreen do GitHub,
+   cada um conferido pelo SHA-256 do Dockerfile), cria a conta de serviço do
+   MCP e o token dela e sobe os três.
+
+   ```bash
+   ansible-playbook playbooks/observabilidade.yml --ask-vault-pass --check --diff
+   ansible-playbook playbooks/observabilidade.yml --ask-vault-pass
+   ```
+
+   Confira: a aplicação termina com *Conferir o investigador* ok. Ela roda
+   `saude`, `conferir-saida` e `conferir-fontes` dentro do container, sem
+   chamar o modelo:
+
+   ```bash
+   inv conferir-saida
+   inv conferir-fontes
+   ```
+
+   O primeiro devolve `"ok": true`, a API da Anthropic com `HTTP 4xx` pelo
+   proxy, `example.com` com `407` e a conexão direta sem saída. O segundo,
+   `"ok": true` com `prometheus`, `loki-vps` e `loki-pi` em `ok`.
+
+4. **Autorizar.** O investigador nasce com zero autorizações: alerta sem
+   autorização vira o relatório `nao_autorizado`, sem gastar nada. Cada
+   autorização é uma investigação (US$ 0,43 a 0,95 no lab, teto de US$ 1,50).
+
+   ```bash
+   inv autorizar 3
+   inv estado
+   ```
+
+   Confira: `estado` mostra `autorizações: 3`. `autorizar 0` revoga.
+
+### Testes de saída
+
+O critério da etapa 3 do plano: um incidente conhecido dá um relatório
+verificável; evento duplicado, credencial inválida e fonte ausente dão
+resultados distinguíveis; e o aviso chega com o investigador parado. Os
+casos 2 a 4 usam o `alerta-teste`, que assina como o Grafana. Alertas a
+menos de 30 min um do outro caem no mesmo incidente, então eles rodam com a
+junção em 1 min, e a aplicação normal do fim a devolve:
+
+```bash
+ansible-playbook playbooks/observabilidade.yml --ask-vault-pass -e observabilidade_investigador_juncao_s=60
+```
+
+1. **Aviso com o investigador parado, e incidente conhecido.** Comece o
+   [exercício de degradação](#exercício-de-degradação), com `inv
+   autorizar 1`. Antes do passo 3 dele, pare o investigador:
+
+   ```bash
+   ssh root@proxmox 'pct exec 205 -- docker compose -f /opt/observabilidade/compose.yml stop investigador'
+   ```
+
+   Confira: o aviso *Latência alta* chega ao ntfy (~11 min). Suba o
+   investigador:
+
+   ```bash
+   ssh root@proxmox 'pct exec 205 -- docker compose -f /opt/observabilidade/compose.yml start investigador'
+   ```
+
+   O Grafana tenta de novo a cada 2 min enquanto o alerta dispara, e o
+   relatório chega à sala alguns minutos depois. Confira: `concluida`, com o
+   Forgejo e o minuto da virada, e cada afirmação com a consulta que a
+   sustenta. Rode a consulta no Explore e veja o mesmo número. Remova o
+   atraso (passo 5 do exercício).
+
+2. **Evento duplicado** (sem gastar autorização: `inv autorizar 0` antes):
+
+   ```bash
+   inv alerta-teste Duplicado 0d0d
+   inv alerta-teste Duplicado 0d0d
+   ```
+
+   Confira: o segundo devolve `"duplicados": 1`, e `estado` mostra um
+   incidente com `reenvios=1`. Um só relatório na sala. O `alerta-teste`
+   usa a hora cheia como início: rode os dois dentro da mesma hora. Pelo
+   mesmo motivo, para repetir qualquer teste na mesma hora, troque a
+   impressão (`0c0c` → `0c0d`): a mesma vira duplicado, sem incidente, e o
+   `alerta-teste` avisa.
+
+3. **Fonte ausente.** Espere 1 min.
+
+   ```bash
+   inv alerta-teste DatasourceNoData 0f0f
+   ```
+
+   Confira: `fonte_ausente`, motivo `só alertas de fonte`, sem gastar
+   autorização. Uma fonte fora (Loki parado) daria `parcial`, com a fonte no
+   motivo. Vem antes das credenciais porque a checagem das fontes roda
+   antes de tudo: com o token do MCP errado, este teste daria
+   `mcp_credencial`.
+
+4. **Credencial inválida.** Espere 1 min. Troque o token do Claude por um
+   errado e autorize uma:
+
+   ```bash
+   ssh root@proxmox 'pct exec 205 -- sh -c "printf invalido > /opt/observabilidade/investigador-segredos/claude-token"'
+   inv autorizar 1
+   inv alerta-teste Credencial 0c0c
+   ```
+
+   Confira: o relatório chega com `falhou` e `claude_credencial`, em
+   segundos. A próxima aplicação devolve o token certo.
+
+   Agora o do MCP. Espere 1 min, troque o token que o investigador manda
+   ao MCP e autorize uma, que esta falha não deve gastar:
+
+   ```bash
+   ssh root@proxmox 'pct exec 205 -- sh -c "printf invalido > /opt/observabilidade/investigador-segredos/mcp-token"'
+   inv autorizar 1
+   inv alerta-teste CredencialMcp 0e0e
+   ```
+
+   Confira: o relatório chega com `falhou` e `mcp_credencial`, e `estado`
+   ainda mostra `autorizações: 1`: a checagem das fontes parou antes de
+   gastar. O passo 5 acerta o saldo.
+
+5. **Voltar ao normal:** a aplicação sem o `-e` devolve a junção de 30 min e
+   os tokens; depois, `inv autorizar` com o saldo que quiser deixar.
+
+   ```bash
+   ansible-playbook playbooks/observabilidade.yml --ask-vault-pass
+   ```
+
+### Se o investigador falhar
+
+O resultado de cada incidente está no `estado` e na primeira linha do
+relatório; o log não leva o texto do relatório nem do alerta. A transcrição
+inteira de cada investigação fica em `/dados/transcricoes/<n>.jsonl`, no
+volume.
+
+```bash
+inv estado
+ssh root@proxmox 'pct exec 205 -- docker compose -f /opt/observabilidade/compose.yml logs --since 1h investigador saida mcp'
+```
+
+| Resultado ou sintoma | O que fazer |
+|---|---|
+| `nao_autorizado` | saldo zero: `inv autorizar N` |
+| `falhou`, `claude_credencial` | token do Claude vencido ou revogado: "Trocar ou revogar o token do Claude" |
+| `falhou`, `mcp_credencial` | o MCP recusou o token do investigador: reaplique, que o role grava de novo os dois lados |
+| `fonte_ausente`, `nenhuma fonte respondeu` | o MCP responde, mas nenhuma consulta passa; o detalhe está em `fontes`, no `estado`. Token do Grafana revogado: reaplique, que o role testa e refaz |
+| `falhou`, `erro_interno (...)` | exceção não prevista no investigador, com o tipo entre parênteses: `logs investigador` e a transcrição |
+| `falhou`, `mcp_indisponivel` | o MCP não responde: `logs mcp` |
+| `conferir-fontes` com `401` em toda fonte, e `grafana_user=""` no `logs mcp` | o MCP subiu sem o token do Grafana: ele só lê o arquivo ao subir, e uma aplicação interrompida entre gravar o token e reiniciá-lo o deixa assim. `ssh root@proxmox 'pct exec 205 -- docker compose -f /opt/observabilidade/compose.yml restart mcp'`; se o 401 continuar, o token foi revogado: reaplique |
+| `falhou`, `claude_sem_resultado` | o CLI não chegou a responder: veja no log do `saida` se ele recusou um domínio (`decision_reason`), e o `conferir-saida` |
+| `tempo_esgotado` ou `teto_custo` | a investigação passou de 10 min ou de US$ 1,50; o relatório traz o que ela tinha |
+| `interrompida` | o investigador reiniciou no meio; não roda de novo sozinho |
+| `webhook recusado` no log | assinatura errada, sem cabeçalho ou com horário fora de 5 min: confira o `INVESTIGADOR_HMAC` do `grafana.env` contra `segredos/investigador-hmac` |
+| `entrega=falhou` no `estado` | a entrega recusou ou ficou fora por 15 min: "Se a entrega falhar" |
+| o `saida` recusa um domínio que o CLI passou a usar | confira o domínio no log e, se for da Anthropic, acrescente em `observabilidade_saida_dominios` |
+
+### Trocar ou revogar o token do Claude
+
+O token do `setup-token` vale um ano e gasta a sua assinatura. Troque antes
+de vencer, e revogue o antigo; revogue também se o LXC for comprometido ou
+recriado sem você saber por quê. Manual porque só a conta, no navegador,
+revoga.
+
+1. **Token novo:** os passos 1 a 3 de "Ligar o investigador".
+2. **Revogar o antigo:** em claude.ai, nas configurações da conta
+   (*Account*), seção *Where you're logged in*, o token aparece como
+   **Claude Code token**, com a data e a hora em que o `setup-token` foi
+   autorizado. É essa linha, e não a "Claude Code" (o login da estação):
+   menu **⋯ → Log out**. Confira a data contra a que você anotou: a do
+   token novo fica.
+
+Confira, só ao revogar sem trocar: uma investigação autorizada sai
+`falhou` com `claude_credencial` (teste de saída 4, sem o `printf`).
+
+### Trocar a versão do Claude Code
+
+O hash do `Dockerfile` do investigador é o do `manifest.json` da versão,
+depois de conferir a assinatura dele. Na estação, num diretório vazio:
+
+```bash
+V=2.1.332  # a versão nova
+R=https://downloads.claude.ai/claude-code-releases/$V
+curl -fsSLO "$R/manifest.json" && curl -fsSLO "$R/manifest.json.sig"
+export GNUPGHOME=$(mktemp -d)  # chaveiro só desta conferência
+curl -fsSL https://downloads.claude.ai/keys/claude-code.asc | gpg --import
+gpg --fingerprint security@anthropic.com
+gpg --verify manifest.json.sig manifest.json
+python3 -c 'import json; print(json.load(open("manifest.json"))["platforms"]["linux-x64"]["checksum"])'
+rm -rf "$GNUPGHOME"; unset GNUPGHOME  # volta ao seu chaveiro
+```
+
+Confira: a impressão digital é
+`31DD DE24 DDFA B679 F42D 7BD2 BAA9 29FF 1A7E CACE` e o `gpg` diz
+`Good signature`. Ponha a versão na URL e o hash no `--checksum` de
+`roles/observabilidade/files/investigador/Dockerfile`. A aplicação
+reconstrói a imagem; repita depois os testes de saída 1 e 4.
+
+### Trocar a versão do Smokescreen
+
+O release não tem assinatura, só o `SHA256SUMS` (ADR 0048). Na estação:
+
+```bash
+V=v1.0.1  # a versão nova
+gh release download $V -R stripe/smokescreen -p SHA256SUMS -O - | grep linux_amd64
+```
+
+Ponha a versão em todos os lugares do
+`roles/observabilidade/files/saida/Dockerfile` (a URL e o diretório que o
+`tar` extrai) e o hash no `--checksum`. Leia o changelog antes: a
+linha v2 muda o formato do ACL. Depois de aplicar, `inv conferir-saida`.
 
 ## Backup
 
@@ -604,9 +874,12 @@ Tailscale de origem (ADR 0041). Uma fonte nova (um host com Alloy) pede:
 
 1. o IP Tailscale do host no vault (`vault_<host>_tailscale_ip`) e exposto
    no `group_vars/all/vars.yml`, como o `vps_tailscale_ip`;
-2. uma entrada `{tenant: <host>, ip: ...}` em `observabilidade_loki_fontes`
-   (`roles/observabilidade/defaults/main.yml`). Ela gera a rota da
-   `loki-entrada` e a fonte de dados `loki-<host>` no Grafana;
+2. uma entrada `{tenant: <host>, ip: ..., descricao: ...}` em
+   `observabilidade_loki_fontes` (`roles/observabilidade/defaults/main.yml`).
+   Ela gera a rota da `loki-entrada`, a fonte de dados `loki-<host>` no
+   Grafana e a entrada da fonte na checagem do investigador; a `descricao`
+   (o que a fonte traz, como "kernel e systemd do Pi") é o que o prompt diz
+   dela;
 3. um grant `tag:<host>` → `tag:observabilidade` `tcp:3100` no
    `tailscale/policy.hujson`, com o teste correspondente;
 4. as unidades em `alloy_unidades` do host (o kernel, que não tem unidade,
@@ -655,3 +928,13 @@ host, e a *Loki (vps)* não mostra nenhuma delas.
   de kernel na cronologia de um travamento (#61).
 - Os logs de antes do ADR 0041 ficaram no tenant padrão (`fake`), que
   nenhuma fonte de dados lê, até a retenção apagá-los.
+- O `--max-budget-usd` do investigador é conferido pelo CLI entre turnos: uma
+  investigação pode passar um pouco do teto (no lab, US$ 0,08 com teto de
+  US$ 0,05). A cota gasta é a da assinatura do responsável.
+- O conteúdo dos logs na janela vai à Anthropic, pelo investigador. O
+  filtro de segredo do Alloy cobre o Loki (lab#29), mas padrão fora da lista
+  passa.
+- O filtro `ambiente="producao"` do MCP esconde valores, não a existência
+  deles: a dica de resultado vazio diz que a métrica tem séries (lab#28).
+- Alerta que dispara e resolve com o investigador parado não é investigado:
+  a rota dele não manda resolvido, e o Grafana desiste quando o alerta sai.

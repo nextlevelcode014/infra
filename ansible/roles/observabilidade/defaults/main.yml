@@ -43,6 +43,9 @@ observabilidade_grafana_porta: 3000
 observabilidade_prometheus_porta: 9090
 observabilidade_grafana_dominio: "grafana.{{ caddy_domain }}"
 observabilidade_grafana_senha: "{{ vault_observabilidade_grafana_senha }}"
+# Por onde o role fala com a API do Grafana, de dentro do LXC (a conta de
+# serviço do MCP, tasks/main.yml).
+observabilidade_grafana_api: "http://{{ observabilidade_ts_ip }}:{{ observabilidade_grafana_porta }}"
 
 # ntfy dos avisos (ADR 0038): no IP Tailscale, atrás do Caddy do Proxmox
 # (ntfy.lab). Tudo negado por padrão; o Grafana só publica em avisos, por
@@ -64,15 +67,48 @@ observabilidade_entrega_matrix_chave_picle: "{{ vault_observabilidade_matrix_cha
 # Vazia até o preparar: a entrega fica fora do up (docs/observabilidade.md).
 observabilidade_entrega_matrix_chave_recuperacao: "{{ vault_observabilidade_matrix_chave_recuperacao | default('') }}"
 
+# Investigador (ADR 0048): recebe o webhook do Grafana e roda um `claude -p`
+# só com as ferramentas do MCP. Versões do ensaio (lab#31), exatas (ADR 0005).
+observabilidade_mcp_imagem: "grafana/mcp-grafana:2.4.0"
+# A imagem do investigador é construída no LXC a partir desta, como a da
+# entrega (tasks/main.yml).
+observabilidade_investigador_imagem_python: "python:3.15.2-slim"
+# A versão e o SHA-256 do Claude Code ficam no files/investigador/Dockerfile,
+# e os do Smokescreen no files/saida/Dockerfile: o --checksum do ADD não lê
+# ARG. A tag de cada imagem é um resumo do Dockerfile, e trocar a versão
+# reconstrói.
+# Fixado: o padrão do CLI muda com as versões.
+observabilidade_investigador_modelo: claude-opus-5-5
+# Fora do modelo, o que limita (plano, etapa 3): tempo com SIGINT, teto de
+# custo (conferido entre turnos: pode passar um pouco) e a junção dos alertas
+# de um incidente, maior que o group_interval da rota (notificacao.yml).
+observabilidade_investigador_limite_s: 600
+observabilidade_investigador_orcamento_usd: "1.50"
+observabilidade_investigador_juncao_s: 1800
+# Token do `claude setup-token` da produção, separado do lab. Vazio, o
+# investigador fica fora do up (docs/observabilidade.md, "Ligar o
+# investigador").
+observabilidade_investigador_claude_token: "{{ vault_observabilidade_claude_token | default('') }}"
+
+# Saída do investigador para a API da Anthropic (ADR 0048): o Smokescreen
+# deixa passar só os domínios da lista e recusa IP privado, de loopback ou da
+# faixa da tailnet. O binário vem do release; a imagem que o extrai é a do Go
+# da entrega, que já está no LXC.
+observabilidade_saida_dominios:
+  - api.anthropic.com
+
 # Fontes de logs (ADR 0041). Cada uma escreve só no seu tenant, escolhido
 # pelo IP Tailscale de origem na loki-entrada, e ganha no Grafana a fonte de
 # dados loki-<tenant>. IP fora da lista leva 403. Fonte nova entra aqui, no
 # alloy_unidades do host dela e num grant para a tcp:3100 no policy.hujson.
+# descricao, obrigatória, é o que o prompt do investigador diz da fonte.
 observabilidade_loki_fontes:
   - tenant: vps
     ip: "{{ vps_tailscale_ip }}"
+    descricao: o journal do Caddy da VPS
   - tenant: pi
     ip: "{{ pi_tailscale_ip }}"
+    descricao: kernel e systemd do Pi
 
 # Sites do Caddy do Proxmox (Caddyfile.j2 do role caddy), sob caddy_domain.
 # Com per_host, todo nome que chega ao curinga *.lab vira um valor do rótulo
@@ -90,29 +126,50 @@ observabilidade_caddy_proxmox_hosts: >-
 # num arquivo só do Prometheus e segue como Authorization: Bearer.
 # hosts guarda só esses valores do rótulo host (e o _other do Caddy) nas
 # séries daquele alvo; os outros alvos do job passam sem filtro.
+# descricao, obrigatória, é o que o prompt do investigador diz do servico.
 observabilidade_alvos:
   - job: caddy
     alvo: "hetzner.{{ tailnet }}:{{ caddy_metricas_porta }}"
     servico: caddy-vps
+    descricao: o Caddy da VPS, na frente dos domínios públicos e dos sites `*.lab` que moram nela
   - job: caddy
     alvo: "caddy-lxc.{{ tailnet }}:{{ caddy_metricas_porta }}"
     servico: caddy-proxmox
+    descricao: o Caddy do Proxmox, que atende o `*.lab` da tailnet
     hosts: "{{ observabilidade_caddy_proxmox_hosts }}"
   - job: anubis
     alvo: "hetzner.{{ tailnet }}:{{ caddy_metricas_porta }}"
     caminho: /anubis/forgejo/metrics
     servico: anubis-forgejo
+    descricao: o Anubis na frente do Forgejo público
   - job: forgejo
     alvo: "forgejo-lxc.{{ tailnet }}:3000"
     token: "{{ forgejo_metricas_token }}"
     servico: forgejo
+    descricao: o Forgejo
   # node_exporter (ADR 0042). O servico é o host.
   - job: node
     alvo: "proxmox.{{ tailnet }}:{{ node_exporter_porta }}"
     servico: proxmox
+    descricao: o host do Proxmox, pelo node_exporter
   - job: node
     alvo: "nextlevelcode.{{ tailnet }}:{{ node_exporter_porta }}"
     servico: pi
+    descricao: o Raspberry Pi 5, pelo node_exporter
   - job: node
     alvo: "hetzner.{{ tailnet }}:{{ node_exporter_porta }}"
     servico: vps
+    descricao: a VPS da Hetzner, pelo node_exporter
+
+# A própria stack, buscada dentro do compose (prometheus.yml.j2). O servico
+# é também o nome do job.
+observabilidade_stack_alvos:
+  - servico: prometheus
+    alvo: localhost:9090
+    descricao: o Prometheus desta stack
+  - servico: loki
+    alvo: loki:3100
+    descricao: o Loki desta stack, com o volume que recebe
+  - servico: grafana
+    alvo: grafana:3000
+    descricao: o Grafana desta stack

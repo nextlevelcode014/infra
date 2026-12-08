@@ -1,0 +1,13 @@
+# Gerido pelo Ansible. Os domínios que o investigador alcança
+# (observabilidade_saida_dominios). Domínio fora da lista leva 407 no CONNECT
+# e uma linha "decision_reason" no log do saida: é por ali que se descobre o
+# que o CLI tentou alcançar (docs/observabilidade.md).
+version: v1
+services: []
+default:
+  project: investigador
+  action: enforce
+  allowed_domains:
+{% for dominio in observabilidade_saida_dominios %}
+    - {{ dominio }}
+{% endfor %}

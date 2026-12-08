@@ -1,12 +1,20 @@
-# Gerido pelo Ansible. Para onde os alertas vão (ADR 0038): o tópico avisos
-# do ntfy do próprio LXC, que o app do celular assina pela tailnet.
+# Gerido pelo Ansible. Para onde os alertas vão: duas rotas irmãs para a
+# mesma notificação, como no ensaio (lab#30).
 #
-# É o aviso original, que o plano manda manter independente do investigador.
-# Quando ele entrar, a rota dele vem como irmã desta, com continue: true,
-# como no ensaio (lab#30): uma rota lenta ou falhando não segura a outra.
+# 1. O aviso original (ADR 0038), no tópico avisos do ntfy do próprio LXC,
+#    que o app do celular assina pela tailnet. Não passa pelo investigador,
+#    para chegar mesmo com ele parado, travado ou sem autorização.
+# 2. O investigador (ADR 0048), por webhook assinado (HMAC-SHA256 do horário
+#    e do corpo). Agrupado por pasta: um incidente costuma disparar vários
+#    alertas juntos, e cada investigação custa. Sem aviso de resolvido: ele
+#    só investiga o que dispara.
 #
-# O $NTFY_TOKEN_GRAFANA vem do grafana.env (vault). Variável ausente vira
-# texto vazio, e o ntfy recusa o envio.
+# Rotas irmãs com continue: true têm grupos e entregas próprios no
+# Alertmanager do Grafana: uma lenta ou falhando não segura a outra.
+#
+# Os $VARIAVEIS vêm do grafana.env (vault e segredo gerado no LXC). Variável
+# ausente vira texto vazio: o ntfy recusa o envio, e o investigador, a
+# assinatura.
 apiVersion: 1
 
 contactPoints:
@@ -24,9 +32,32 @@ contactPoints:
           authorization_scheme: Bearer
           authorization_credentials: $NTFY_TOKEN_GRAFANA
 
-# Os tempos padrão do Alertmanager, não os curtos do ensaio: o primeiro aviso
-# de um grupo espera 30 s para juntar os irmãos, um alerta novo num grupo
-# aberto sai em até 5 min, e o que continua disparando é lembrado a cada 4 h.
+  - orgId: 1
+    name: investigador
+    receivers:
+      - uid: investigador
+        type: webhook
+        disableResolveMessage: true
+        settings:
+          url: http://investigador:8080/alerta
+          httpMethod: POST
+          maxAlerts: 50
+          hmacConfig:
+            secret: $INVESTIGADOR_HMAC
+            header: X-Grafana-Alerting-Signature
+            timestampHeader: X-Grafana-Alerting-Timestamp
+
+# Na raiz, os tempos padrão do Alertmanager, não os curtos do ensaio: o
+# primeiro aviso de um grupo espera 30 s para juntar os irmãos, um alerta
+# novo num grupo aberto sai em até 5 min, e o que continua disparando é
+# lembrado a cada 4 h. A rota do aviso herda tudo isso da raiz.
+#
+# Na rota do investigador, o group_interval fica abaixo da junção dele
+# (observabilidade_investigador_juncao_s, 30 min). Alerta que dispara com o
+# grupo já aberto só sai no próximo group_interval: com 5 min, no ensaio, um
+# alerta novo num grupo vivo chegou ao investigador 2,5 min depois do aviso
+# original. Com 2 min, chega antes e entra no incidente certo.
+# Todo alerta tem alertname: o matcher =~ .+ pega todos.
 policies:
   - orgId: 1
     receiver: ntfy
@@ -34,3 +65,15 @@ policies:
     group_wait: 30s
     group_interval: 5m
     repeat_interval: 4h
+    routes:
+      - receiver: ntfy
+        object_matchers:
+          - ['alertname', '=~', '.+']
+        continue: true
+      - receiver: investigador
+        object_matchers:
+          - ['alertname', '=~', '.+']
+        group_by: ['grafana_folder']
+        group_wait: 60s
+        group_interval: 2m
+        repeat_interval: 4h

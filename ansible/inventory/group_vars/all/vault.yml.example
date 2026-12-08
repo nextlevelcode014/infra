@@ -220,3 +220,8 @@ vault_observabilidade_matrix_chave_picle: "CHANGE-ME"
 # A chave de recuperação que o entrega-matrix-preparar.sh imprime. Vazia, o
 # role instala tudo e deixa a entrega parada, à espera dela.
 vault_observabilidade_matrix_chave_recuperacao: ""
+
+# Token do `claude setup-token` do investigador da produção (ADR 0048),
+# separado do do lab; vale um ano. Vazio, o investigador fica fora do up.
+# Passo a passo em docs/observabilidade.md, "Ligar o investigador".
+vault_observabilidade_claude_token: ""

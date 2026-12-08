@@ -1,6 +1,6 @@
 # Plano de observabilidade do homelab
 
-**Status em 07/12/2026:** etapas 1 a 3 ensaiadas no `lab`, com o critério
+**Status em 08/12/2026:** etapas 1 a 3 ensaiadas no `lab`, com o critério
 de saída cumprido. Etapa 4 (Kubernetes) descartada. Etapa 5 em andamento:
 o LXC de observabilidade coleta logs do Caddy da VPS e do kernel e do
 systemd do Pi, e métricas dos dois
@@ -22,6 +22,10 @@ pelo Matrix, como segundo caminho (ADR 0046). Segue, por último, o
 investigador: o relatório dele vai pelo Matrix, numa sala cifrada, pelo
 container `entrega-matrix`, já no LXC
 ([ADR 0047](../decisoes/0047-relatorio-do-investigador-pelo-matrix-com-cifra.md)).
+O investigador está no role, sem saída direta: o MCP por redes internas e a
+API da Anthropic por um proxy com lista
+([ADR 0048](../decisoes/0048-investigador-sem-saida-direta.md)). Ele está
+ligado na produção, com os testes de saída da etapa 3 cumpridos.
 
 O [Uptime Kuma na Hetzner](../../ansible/docs/uptime-kuma.md) já avisa quando
 um serviço fica inacessível. A observabilidade deve ajudar a investigar
@@ -327,6 +331,34 @@ repetidos de um mesmo IP no login ou na API.
 
 Habilitar a investigação automática depois de validar acesso, retenção,
 conteúdo e recuperação com a coleta real.
+
+**Investigador no role em 08/12/2026**
+([ADR 0048](../decisoes/0048-investigador-sem-saida-direta.md)): o do lab,
+com a entrega pela `entrega-matrix`, a checagem de cada fonte (Prometheus e
+um tenant do Loki por fonte) e a rota irmã com reenvio de 2 min e sem
+resolvido. A rede `investigacao` continua interna; o investigador sai só
+por um proxy que deixa passar a API da Anthropic, e o MCP não sai. O ligar
+e os testes de saída estão no
+[guia](../../ansible/docs/observabilidade.md#investigador).
+
+**Investigador ativado em 08/12/2026** (#185). A primeira aplicação pegou,
+na conferência do próprio role, o MCP lendo o token do Grafana só ao
+subir e o guardrail de custo dele recusando seletor do Loki que pega
+tudo; corrigidos no mesmo PR. Testes de saída, na produção:
+
+- evento duplicado, fonte ausente e credencial errada do Claude e do MCP
+  deram resultados distintos (`reenvios=1`, `fonte_ausente`,
+  `claude_credencial`, `mcp_credencial`), e só o que rodou gastou
+  autorização;
+- com o investigador parado, o aviso *Latência alta* chegou ao ntfy ~11
+  min depois de 1,5 s de atraso no Forgejo. Religado, o investigador
+  recebeu o reenvio e devolveu `concluida` em 90 s (26 chamadas de
+  ferramenta, US$ 1,14 estimados): o degrau entre 11:12:24 e 11:12:26 UTC,
+  com a injeção às 11:12:25, +1,5 s em toda rota, `/api/healthz`
+  inclusive, sem 5xx, e a hipótese de atraso fixo depois do Caddy da VPS.
+  A média do `srv1` que ele citou (0,20 s → 1,70 s) bateu com a consulta
+  refeita à mão. Ele não separou o lado do Forgejo, e disse por quê nas
+  lacunas: não há latência do Anubis nem do Forgejo com dados.
 
 **Critério de saída.** O responsável recebe um aviso externo do Kuma para
 o cenário de indisponibilidade e consegue diagnosticar, no Grafana, o

@@ -1,0 +1,14 @@
+# Gerido pelo Ansible. Configuração do Smokescreen, a saída do investigador
+# (ADR 0048). Quem chama não apresenta certificado: todo pedido cai na regra
+# default do ACL (saida-acl.yml), e só quem está na rede do proxy chama.
+#
+# IP privado, de loopback, link-local e a faixa da tailnet (100.64.0.0/10)
+# são recusados por padrão, mesmo que um domínio da lista resolva para eles.
+# A faixa da tailnet vai declarada também, para não depender da lista
+# embutida de uma versão.
+ip: 0.0.0.0
+port: 4750
+allow_missing_role: true
+acl_file: /etc/smokescreen/acl.yml
+deny_ranges:
+  - 100.64.0.0/10

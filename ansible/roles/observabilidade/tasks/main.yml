@@ -176,6 +176,47 @@
   no_log: true
   register: observabilidade_ntfy_config
 
+# --- Segredos do investigador (ADR 0048) ------------------------------------
+# O HMAC do webhook e o token de quem chama o MCP nascem no LXC e não passam
+# pelo Git nem pelo vault, como no ensaio: só o Grafana, o MCP e o
+# investigador os usam, todos aqui. O token do Grafana para o MCP nasce
+# depois, pela API, com o Grafana no ar.
+- name: Preparar o diretório dos segredos gerados no LXC
+  ansible.builtin.file:
+    path: "{{ observabilidade_dir }}/segredos"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+# Caminho inteiro, sem chdir: no --check de um host novo o diretório ainda
+# não existe, e o chdir falharia antes de o creates ser lido.
+- name: Gerar os segredos do investigador
+  ansible.builtin.shell: umask 077 && openssl rand -hex 32 > {{ observabilidade_dir }}/segredos/{{ item }}
+  args:
+    creates: "{{ observabilidade_dir }}/segredos/{{ item }}"
+  loop: [investigador-hmac, mcp-token]
+
+# No --check de um host novo os arquivos ainda não existem: o resto recebe
+# um marcador, como os hashes do ntfy.
+- name: Ler os segredos do investigador
+  ansible.builtin.slurp:
+    src: "{{ observabilidade_dir }}/segredos/{{ item }}"
+  loop: [investigador-hmac, mcp-token]
+  register: observabilidade_investigador_segredos_lidos
+  failed_when: not ansible_check_mode and 'content' not in observabilidade_investigador_segredos_lidos
+  no_log: true
+
+- name: Guardar os segredos do investigador
+  ansible.builtin.set_fact:
+    observabilidade_investigador_hmac: >-
+      {{ observabilidade_investigador_segredos_lidos.results[0].content
+         | default('Q0hFQ0stTU9ERQ==') | b64decode | trim }}
+    observabilidade_mcp_token: >-
+      {{ observabilidade_investigador_segredos_lidos.results[1].content
+         | default('Q0hFQ0stTU9ERQ==') | b64decode | trim }}
+  no_log: true
+
 - name: Renderizar o grafana.env
   ansible.builtin.template:
     src: grafana.env.j2
@@ -265,6 +306,121 @@
     group: root
     mode: "0700"
 
+# --- Investigador, MCP e saída (ADR 0048) ----------------------------------
+# Como a entrega: a tag é um resumo do código e da imagem base, e o build
+# roda só quando a tag não existe no LXC.
+- name: Montar as imagens e o estado do investigador
+  ansible.builtin.set_fact:
+    observabilidade_investigador_imagem: >-
+      investigador:{{ (observabilidade_investigador_imagem_python
+        ~ lookup('ansible.builtin.file', 'investigador/Dockerfile')
+        ~ lookup('ansible.builtin.file', 'investigador/investigador.py')
+        ~ lookup('ansible.builtin.file', 'investigador/prompt.md')
+        ~ lookup('ansible.builtin.file', 'investigador/mcp.json'))
+        | hash('sha256') | truncate(12, true, '') }}
+    observabilidade_saida_imagem: >-
+      saida:{{ (observabilidade_entrega_matrix_imagem_go
+        ~ lookup('ansible.builtin.file', 'saida/Dockerfile'))
+        | hash('sha256') | truncate(12, true, '') }}
+    observabilidade_investigador_pronto: "{{ observabilidade_investigador_claude_token | length > 0 }}"
+
+- name: Copiar o código do investigador e da saída
+  ansible.builtin.copy:
+    src: "{{ item }}/"
+    dest: "{{ observabilidade_dir }}/{{ item }}/"
+    owner: root
+    group: root
+    mode: "0644"
+    directory_mode: "0755"
+  loop: [investigador, saida]
+
+# O investigador baixa o Claude Code de downloads.claude.ai, e a saída, o
+# Smokescreen do GitHub; o --checksum de cada Dockerfile confere o arquivo.
+- name: Construir as imagens do investigador e da saída
+  community.docker.docker_image_build:
+    name: "{{ item.imagem }}"
+    path: "{{ observabilidade_dir }}/{{ item.dir }}"
+    args: "{{ item.args }}"
+    rebuild: never
+  loop:
+    - dir: investigador
+      imagem: "{{ observabilidade_investigador_imagem }}"
+      args: {IMAGEM_PYTHON: "{{ observabilidade_investigador_imagem_python }}"}
+    - dir: saida
+      imagem: "{{ observabilidade_saida_imagem }}"
+      args: {IMAGEM_BASE: "{{ observabilidade_entrega_matrix_imagem_go }}"}
+  loop_control:
+    label: "{{ item.imagem }}"
+  when: not ansible_check_mode
+
+- name: Renderizar a configuração da saída
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "{{ observabilidade_dir }}/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: [saida.yml, saida-acl.yml]
+  register: observabilidade_saida_config
+
+- name: Renderizar o ambiente do MCP
+  ansible.builtin.copy:
+    content: |
+      # Gerido pelo Ansible. O token que o investigador manda ao MCP.
+      MCP_GRAFANA_SERVER_TOKEN={{ observabilidade_mcp_token }}
+    dest: "{{ observabilidade_dir }}/mcp.env"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+# 1000 é o usuário com que o mcp-grafana roda (como no ensaio).
+- name: Preparar o diretório do token do Grafana para o MCP
+  ansible.builtin.file:
+    path: "{{ observabilidade_dir }}/mcp-segredos"
+    state: directory
+    owner: "1000"
+    group: root
+    mode: "0500"
+
+# Só um arquivo vazio, para o bind mount ter o que montar: sem ele, o Docker
+# criaria um diretório no lugar. O token de verdade vem depois de subir, com
+# o Grafana no ar.
+- name: Reservar o arquivo do token do Grafana para o MCP
+  ansible.builtin.copy:
+    content: ""
+    dest: "{{ observabilidade_dir }}/mcp-segredos/grafana-token"
+    owner: "1000"
+    group: root
+    mode: "0400"
+    force: false
+
+# 10001 é o usuário do investigador (Dockerfile). Ele relê os arquivos a cada
+# uso: reaplicar desfaz um arquivo trocado à mão, que é como o teste de
+# credencial errada volta (docs/observabilidade.md).
+- name: Preparar o diretório dos segredos do investigador
+  ansible.builtin.file:
+    path: "{{ observabilidade_dir }}/investigador-segredos"
+    state: directory
+    owner: "10001"
+    group: root
+    mode: "0500"
+
+- name: Gravar os segredos do investigador
+  ansible.builtin.copy:
+    content: "{{ item.valor }}"
+    dest: "{{ observabilidade_dir }}/investigador-segredos/{{ item.nome }}"
+    owner: "10001"
+    group: root
+    mode: "0400"
+  loop:
+    - {nome: hmac, valor: "{{ observabilidade_investigador_hmac }}"}
+    - {nome: mcp-token, valor: "{{ observabilidade_mcp_token }}"}
+    - {nome: claude-token, valor: "{{ observabilidade_investigador_claude_token }}"}
+  loop_control:
+    label: "{{ item.nome }}"
+  no_log: true
+
 # Plugins só pela imagem (ADR 0039). O que estiver no plugins/ do volume vale
 # sobre a versão da imagem: é o que sobrou da pré-instalação, ou algo posto à
 # mão. Apaga o conteúdo, não o diretório, para o vazio dar changed=0. Num host
@@ -291,7 +447,7 @@
   vars:
     compose_stack_dir: "{{ observabilidade_dir }}"
 
-# Os cinco só leem a configuração ao subir. O compose só recria o serviço
+# Os seis só leem a configuração ao subir. O compose só recria o serviço
 # cuja definição mudou: uma imagem trocada junto com uma regra ou senha nova
 # recriaria um e deixaria o outro com a configuração antiga. Por isso o
 # restart não depende do compose; o custo é reiniciar um container que
@@ -307,6 +463,7 @@
     - servico: [loki-entrada]
       mudou: "{{ observabilidade_loki_entrada_config is changed }}"
     - {servico: [ntfy], mudou: "{{ observabilidade_ntfy_config is changed }}"}
+    - {servico: [saida], mudou: "{{ observabilidade_saida_config is changed }}"}
     - servico: [grafana]
       mudou: >-
         {{ observabilidade_grafana_arquivos is changed
@@ -321,12 +478,12 @@
 
 # Cada código novo vira uma tag nova, e o prune das atualizações só apaga
 # imagem sem tag. Depois do up, quando nenhum container usa mais a antiga,
-# fica só a atual. O cache do build e a imagem do Go ficam, e aparecem no
-# docker system df (docs/observabilidade.md, "Medir").
-- name: Listar as imagens antigas da entrega pelo Matrix
+# fica só a atual de cada uma. O cache do build e as imagens base ficam, e
+# aparecem no docker system df (docs/observabilidade.md, "Medir").
+- name: Listar as imagens construídas no LXC
   ansible.builtin.command:
-    cmd: docker image ls entrega-matrix --format '{{ "{{" }}.Repository{{ "}}" }}:{{ "{{" }}.Tag{{ "}}" }}'
-  register: observabilidade_entrega_matrix_imagens
+    cmd: docker image ls --format '{{ "{{" }}.Repository{{ "}}" }}:{{ "{{" }}.Tag{{ "}}" }}'
+  register: observabilidade_imagens_locais
   changed_when: false
   check_mode: false
 
@@ -334,14 +491,150 @@
 # Python, e o role não deve depender do python3-requests, que só o
 # atualizar_maquina instala. Só tags no formato do role: uma linha
 # inesperada (entrega-matrix:<none>) faria o rm falhar em toda aplicação.
-- name: Apagar as imagens antigas da entrega pelo Matrix
+- name: Apagar as imagens antigas construídas no LXC
   ansible.builtin.command:
     cmd: docker image rm {{ item }}
   changed_when: true
   loop: >-
-    {{ observabilidade_entrega_matrix_imagens.stdout_lines
-       | select('match', '^entrega-matrix:[0-9a-f]{12}$')
-       | reject('equalto', observabilidade_entrega_matrix_imagem) | list }}
+    {{ observabilidade_imagens_locais.stdout_lines
+       | select('match', '^(entrega-matrix|investigador|saida):[0-9a-f]{12}$')
+       | reject('in', [observabilidade_entrega_matrix_imagem,
+                       observabilidade_investigador_imagem,
+                       observabilidade_saida_imagem]) | list }}
+
+# --- Conta de serviço do MCP (ADR 0048) -------------------------------------
+# Viewer, criada e conferida pela API a cada aplicação: é ela que limita o
+# que o agente pode fazer no Grafana, seja qual for o prompt. O token não sai
+# do LXC: o Grafana não o devolve depois de criado, então o role testa o que
+# está no arquivo e só cria outro se ele não valer mais. Fora do --check, que
+# não sobe a stack.
+- name: Esperar o Grafana responder
+  ansible.builtin.uri:
+    url: "{{ observabilidade_grafana_api }}/api/health"
+  register: observabilidade_grafana_saude
+  until: observabilidade_grafana_saude.status == 200
+  retries: 30
+  delay: 2
+  when: not ansible_check_mode
+
+- name: Procurar a conta de serviço do MCP
+  ansible.builtin.uri:
+    url: "{{ observabilidade_grafana_api }}/api/serviceaccounts/search?query=mcp-leitura"
+    user: admin
+    password: "{{ observabilidade_grafana_senha }}"
+    force_basic_auth: true
+  register: observabilidade_mcp_conta_busca
+  no_log: true
+  when: not ansible_check_mode
+
+- name: Criar a conta de serviço do MCP como Viewer
+  ansible.builtin.uri:
+    url: "{{ observabilidade_grafana_api }}/api/serviceaccounts"
+    method: POST
+    user: admin
+    password: "{{ observabilidade_grafana_senha }}"
+    force_basic_auth: true
+    body_format: json
+    body: {name: mcp-leitura, role: Viewer, isDisabled: false}
+    status_code: 201
+  register: observabilidade_mcp_conta_nova
+  changed_when: true
+  no_log: true
+  when:
+    - not ansible_check_mode
+    - observabilidade_mcp_conta_busca.json.serviceAccounts
+      | selectattr('name', 'eq', 'mcp-leitura') | list | length == 0
+
+- name: Guardar a conta de serviço do MCP
+  ansible.builtin.set_fact:
+    observabilidade_mcp_conta: >-
+      {{ observabilidade_mcp_conta_nova.json if observabilidade_mcp_conta_nova is changed
+         else observabilidade_mcp_conta_busca.json.serviceAccounts
+              | selectattr('name', 'eq', 'mcp-leitura') | first }}
+  when: not ansible_check_mode
+
+# Alguém pode ter subido o papel ou desligado a conta pela interface.
+- name: Manter a conta de serviço do MCP como Viewer
+  ansible.builtin.uri:
+    url: "{{ observabilidade_grafana_api }}/api/serviceaccounts/{{ observabilidade_mcp_conta.id }}"
+    method: PATCH
+    user: admin
+    password: "{{ observabilidade_grafana_senha }}"
+    force_basic_auth: true
+    body_format: json
+    body: {role: Viewer, isDisabled: false}
+  changed_when: true
+  no_log: true
+  when:
+    - not ansible_check_mode
+    - observabilidade_mcp_conta.role != 'Viewer' or observabilidade_mcp_conta.isDisabled | bool
+
+- name: Ler o token do Grafana em uso pelo MCP
+  ansible.builtin.slurp:
+    src: "{{ observabilidade_dir }}/mcp-segredos/grafana-token"
+  register: observabilidade_mcp_grafana_token
+  no_log: true
+  when: not ansible_check_mode
+
+# Token vazio, revogado ou de outra conta: gera outro.
+- name: Conferir se o token do Grafana do MCP ainda vale
+  ansible.builtin.uri:
+    url: "{{ observabilidade_grafana_api }}/api/user"
+    headers:
+      Authorization: "Bearer {{ observabilidade_mcp_grafana_token.content | b64decode | trim }}"
+    status_code: [200, 401]
+  register: observabilidade_mcp_grafana_token_teste
+  no_log: true
+  when:
+    - not ansible_check_mode
+    - observabilidade_mcp_grafana_token.content | b64decode | trim | length > 0
+
+- name: Criar um token para a conta de serviço do MCP
+  ansible.builtin.uri:
+    url: "{{ observabilidade_grafana_api }}/api/serviceaccounts/{{ observabilidade_mcp_conta.id }}/tokens"
+    method: POST
+    user: admin
+    password: "{{ observabilidade_grafana_senha }}"
+    force_basic_auth: true
+    body_format: json
+    body: {name: "mcp-{{ now(utc=true, fmt='%Y%m%dT%H%M%SZ') }}"}
+  register: observabilidade_mcp_grafana_token_novo
+  changed_when: true
+  no_log: true
+  when:
+    - not ansible_check_mode
+    - observabilidade_mcp_grafana_token_teste is skipped
+      or observabilidade_mcp_grafana_token_teste.status != 200
+      or observabilidade_mcp_grafana_token_teste.json.login != observabilidade_mcp_conta.login
+
+# O MCP lê o arquivo só ao subir (conferido na produção em 08/12/2026: com o
+# token gravado depois, ele seguia mandando o vazio e levando 401). Gravou,
+# reinicia.
+- name: Gravar o token novo do Grafana para o MCP
+  ansible.builtin.copy:
+    content: "{{ observabilidade_mcp_grafana_token_novo.json.key }}"
+    dest: "{{ observabilidade_dir }}/mcp-segredos/grafana-token"
+    owner: "1000"
+    group: root
+    mode: "0400"
+  no_log: true
+  register: observabilidade_mcp_grafana_token_gravado
+  when:
+    - not ansible_check_mode
+    - observabilidade_mcp_grafana_token_novo is not skipped
+
+- name: Reiniciar o MCP com o token novo
+  community.docker.docker_compose_v2:
+    project_src: "{{ observabilidade_dir }}"
+    services: "{{ item.servico }}"
+    state: restarted
+  loop:
+    - {servico: [mcp], mudou: "{{ observabilidade_mcp_grafana_token_gravado is changed }}"}
+  loop_control:
+    label: "{{ item.servico[0] }}"
+  when:
+    - not ansible_check_mode
+    - item.mudou | bool
 
 # --- Conferir a entrega pelo Matrix -----------------------------------------
 # Por último: a entrega quebrada (senha recusada, sala sem cifra, bot fora da
@@ -384,3 +677,45 @@
       {{ observabilidade_dir }}/entrega-matrix-preparar.sh é só para conta
       sem chaves de cross-signing (passo 5).
   when: not observabilidade_entrega_matrix_pronta
+
+# --- Conferir o investigador (ADR 0048) --------------------------------------
+# Por último, como a entrega. De dentro do container: a saída só pelo proxy e
+# só à Anthropic, e as fontes respondendo pelo MCP com os dois tokens. Nenhum
+# dos dois chama o modelo nem gasta autorização. O token novo do Grafana pode
+# levar uns segundos para o MCP subir com ele.
+- name: Conferir o investigador
+  community.docker.docker_compose_v2_exec:
+    project_src: "{{ observabilidade_dir }}"
+    service: investigador
+    command: python /app/investigador.py {{ item }}
+  loop: [saude, conferir-saida, conferir-fontes]
+  register: observabilidade_investigador_conferencia
+  until: observabilidade_investigador_conferencia.rc == 0
+  retries: 6
+  delay: 10
+  failed_when: false
+  changed_when: false
+  when:
+    - observabilidade_investigador_pronto
+    - not ansible_check_mode
+
+- name: Conferir o resultado do investigador
+  ansible.builtin.assert:
+    that: item.rc == 0
+    fail_msg: >-
+      {{ item.item }} falhou: {{ item.stdout | default('') }}
+      {{ item.stderr | default('') }} (docs/observabilidade.md, "Se o
+      investigador falhar").
+    quiet: true
+  loop: "{{ observabilidade_investigador_conferencia.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: item is not skipped
+
+- name: Avisar que o investigador espera o token do Claude
+  ansible.builtin.debug:
+    msg: >-
+      Sem vault_observabilidade_claude_token, o investigador ficou fora do up
+      (o MCP e a saída sobem). O token sai do `claude setup-token`
+      ("Ligar o investigador", docs/observabilidade.md).
+  when: not observabilidade_investigador_pronto

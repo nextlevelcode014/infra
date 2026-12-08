@@ -119,6 +119,12 @@ def verificar(copia, caminhos, args, temporario, ambiente):
         conferir_ansible = True
 
     for caminho in caminhos:
+        # Markdown dentro de files/ ou templates/ de um role vai para a
+        # máquina (o prompt do investigador): é código, não documentação.
+        if caminho.suffix == ".md" and caminho.is_relative_to("ansible/roles") \
+                and {"files", "templates"} & set(caminho.parts):
+            conferir_ansible = True
+            continue
         if caminho.suffix == ".md" or caminho.name == ".gitignore" or caminho == Path("verificar.py"):
             continue
         if caminho.is_relative_to(".forgejo/workflows"):
@@ -154,6 +160,7 @@ def verificar(copia, caminhos, args, temporario, ambiente):
         executar(["systemctl", "--version"], pasta, env)
         executar([sys.executable, "roles/lxc_dns/tests/test_estado.py", "-v"], pasta, env)
         executar([sys.executable, "roles/forgejo_repositorios/tests/test_api.py", "-v"], pasta, env)
+        executar([sys.executable, "roles/observabilidade/tests/test_investigador.py", "-v"], pasta, env)
         executar(
             ["ansible-playbook", "-i", "localhost,", "-c", "local", "roles/adguard_dns/tests/test.yml"],
             pasta, env,

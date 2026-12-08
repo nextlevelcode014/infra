@@ -1,6 +1,6 @@
 ---
 name: revisor-infra
-description: Revisa um diff do infra antes da entrega, com o checklist deste repo (segredos, idempotência, drift, ACL, rollback, ADR, passo manual, seleção do verificar.py). Só aconselha, não edita nem bloqueia. Use depois do commit e antes do push, quando a mudança não for só documental (só documental é todo arquivo alterado ser .md fora de .claude/ e nenhum ser AGENTS.md ou CLAUDE.md). Recebe o caminho de um arquivo com o diff.
+description: Revisa um diff do infra antes da entrega, com o checklist deste repo (segredos, idempotência, drift, ACL, rollback, ADR, passo manual, seleção do verificar.py). Só aconselha, não edita nem bloqueia. Use depois do commit e antes do push, quando a mudança não for só documental (só documental é todo arquivo alterado ser .md fora de .claude/ e dos files/ e templates/ dos roles, e nenhum ser AGENTS.md ou CLAUDE.md). Recebe o caminho de um arquivo com o diff.
 tools: Read, Grep, Glob
 effort: high
 ---

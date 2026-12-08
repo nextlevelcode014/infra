@@ -82,6 +82,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0045](0045-kuma-avisa-uma-vez-por-grupo-de-host.md) | O Uptime Kuma avisa uma vez por grupo de host, pelo Mailserver da VPS | Aceita, complementada pela 0046 |
 | [0046](0046-kuma-avisa-tambem-pelo-matrix-sem-cifra.md) | O Uptime Kuma avisa também pelo Matrix, numa sala sem cifra no matrix.org | Aceita |
 | [0047](0047-relatorio-do-investigador-pelo-matrix-com-cifra.md) | O relatório do investigador vai pelo Matrix, numa sala cifrada, por um container de entrega em Go | Aceita |
+| [0048](0048-investigador-sem-saida-direta.md) | O investigador roda sem saída direta: só o MCP por dentro e a API da Anthropic por um proxy com lista | Aceita |
 
 ## Modelo
 

@@ -82,6 +82,10 @@ services:
       - grafana-dados:/var/lib/grafana
     ports:
       - "{{ observabilidade_ts_ip }}:{{ observabilidade_grafana_porta }}:3000"
+    # grafana-api: o webhook ao investigador e as consultas do MCP (ADR 0048).
+    networks:
+      - default
+      - grafana-api
     depends_on:
       - prometheus
       - loki
@@ -136,12 +140,141 @@ services:
     logging: *logging
     restart: unless-stopped
 
+  # Servidor MCP do Grafana (ADR 0048): é por ele que o agente consulta. O
+  # que impede, independente do modelo: conta Viewer no Grafana (conferida
+  # pelo role), sem ferramenta de escrita, só as categorias de consulta e
+  # toda consulta presa a ambiente="{{ observabilidade_ambiente }}". O filtro
+  # só vale com a API genérica, a renderização e os snapshots desligados: os
+  # três leem os dados por fora dele (lab#28). Só redes internas: o token do
+  # Grafana não tem por onde sair.
+  mcp:
+    image: {{ observabilidade_mcp_imagem }}
+    entrypoint: ["/app/mcp-grafana"]
+    command:
+      - --transport=streamable-http
+      - --address=0.0.0.0:8000
+      # Nome pelo qual o investigador chega; outro Host leva 403 (proteção
+      # contra DNS rebinding).
+      - --allowed-hosts=mcp:8000,127.0.0.1:8000
+      - --enabled-tools=search,datasource,prometheus,loki,alerting,dashboard,navigation
+      - --disable-write
+      - --disable-api
+      - --disable-rendering
+      - --disable-snapshot
+      - --loki-enforced-matchers=ambiente="{{ observabilidade_ambiente }}"
+      - --prometheus-enforced-matchers=ambiente="{{ observabilidade_ambiente }}"
+      # Recusa consulta cara com uma explicação que o modelo pode seguir.
+      - --loki-guardrail-mode=enforce
+      - --loki-guardrail-max-range=6h
+      - --prometheus-guardrail-mode=enforce
+      - --prometheus-guardrail-max-range=24h
+      - --grafana-timeout=20s
+      # Uma linha por chamada de ferramenta, com a identidade usada e sem os
+      # argumentos: o registro do que o agente fez.
+      - --log-tool-calls
+      # Saúde e métricas noutra porta, fora do token de quem chama e da
+      # checagem de Host: é por ela que o role espera o MCP. Os mesmos
+      # flags do ensaio (lab#31).
+      - --metrics
+      - --metrics-address=0.0.0.0:8001
+      - --healthz-address=0.0.0.0:8001
+      - --usage-stats=disabled
+    environment:
+      GRAFANA_URL: http://grafana:3000
+      GRAFANA_ORG_ID: "1"
+      # Lido só ao subir: o role reinicia o MCP quando grava um token novo.
+      GRAFANA_SERVICE_ACCOUNT_TOKEN_FILE: /run/segredos/grafana-token
+    # MCP_GRAFANA_SERVER_TOKEN: o token que o investigador manda em
+    # Authorization. Sem ele, quem chegasse à porta consultaria.
+    env_file:
+      - mcp.env
+    volumes:
+      - ./mcp-segredos/grafana-token:/run/segredos/grafana-token:ro
+    networks:
+      - grafana-api
+      - investigacao
+    depends_on:
+      - grafana
+    logging: *logging
+    restart: unless-stopped
+
+  # Proxy de saída do investigador (ADR 0048): só os domínios do ACL
+  # (saida-acl.yml), nunca endereço privado nem da tailnet. É o único da rede
+  # saida-interna com saída; a imagem é construída pelo role.
+  saida:
+    image: {{ observabilidade_saida_imagem }}
+    pull_policy: never
+    volumes:
+      - ./saida.yml:/etc/smokescreen/config.yml:ro
+      - ./saida-acl.yml:/etc/smokescreen/acl.yml:ro
+    networks:
+      - saida-interna
+      - saida
+    logging: *logging
+    restart: unless-stopped
+
+  # Investigador (ADR 0048): recebe o webhook do Grafana, junta os alertas
+  # num incidente e roda um `claude -p` só com o MCP, uma investigação por
+  # vez e só com autorização. Nenhuma rede com saída: a API da Anthropic só
+  # pelo saida, e nada de Prometheus nem Loki, que respondem sem
+  # autenticação. Sem o token do Claude no vault, o profile o deixa fora do
+  # up (docs/observabilidade.md, "Ligar o investigador").
+  investigador:
+    image: {{ observabilidade_investigador_imagem }}
+    pull_policy: never
+{% if not observabilidade_investigador_pronto %}
+    profiles: [investigador]
+{% endif %}
+    # O Python como PID 1 ignora o SIGTERM; o init repassa, e o SIGINT do
+    # tempo limite chega ao `claude -p`.
+    init: true
+    # Os segredos são relidos a cada uso: trocar um vale sem recriar.
+    environment:
+      MODO: claude
+      MODELO: "{{ observabilidade_investigador_modelo }}"
+      LIMITE_S: "{{ observabilidade_investigador_limite_s }}"
+      ORCAMENTO_USD: "{{ observabilidade_investigador_orcamento_usd }}"
+      JUNCAO_S: "{{ observabilidade_investigador_juncao_s }}"
+      # O que existe para investigar, das variáveis do role: o servico de
+      # cada alvo e cada fonte do Loki, com a descrição. Daqui saem as
+      # fontes checadas e o catálogo do prompt. O replace protege um `$` da
+      # descrição da interpolação do Compose.
+      CATALOGO: {{ {'servicos': (observabilidade_alvos + observabilidade_stack_alvos) | items2dict(key_name='servico', value_name='descricao'), 'logs': observabilidade_loki_fontes | items2dict(key_name='tenant', value_name='descricao')} | to_json | to_json | replace('$', '$$') }}
+      AMBIENTE: "{{ observabilidade_ambiente }}"
+      SAIDA: http://saida:4750
+    volumes:
+      - ./investigador-segredos:/run/segredos:ro
+      - investigador-dados:/dados
+    networks:
+      - grafana-api
+      - investigacao
+      - saida-interna
+    healthcheck:
+      test: ["CMD", "python", "/app/investigador.py", "saude"]
+      interval: 30s
+      timeout: 10s
+      start_period: 20s
+    depends_on:
+      - mcp
+      - saida
+    logging: *logging
+    restart: unless-stopped
+
+# As redes do investigador (ADR 0048). Só entrega e saida têm saída, e cada
+# uma tem um container só.
 networks:
   entrega:
-  # Sem saída: quem entra nela só fala com a entrega (e, depois, com o
-  # investigador).
+  # Investigador, MCP e entrega: quem alcança a porta da entrega posta na sala.
   investigacao:
     internal: true
+  # Grafana, MCP e investigador: o webhook e as consultas do MCP. O Grafana
+  # não entra na investigacao, então não posta na sala.
+  grafana-api:
+    internal: true
+  # Investigador e saida: o único caminho do investigador para fora.
+  saida-interna:
+    internal: true
+  saida:
 
 # Sem backup (ADR 0037): a configuração volta do Git e do vault; o
 # histórico de métricas e logs se perde com o LXC.
@@ -154,3 +287,6 @@ volumes:
   # Armazém de chaves do bot, também sem backup (ADR 0047): perdido, a
   # entrega faz um aparelho novo e o assina com a chave de recuperação.
   entrega-matrix-dados:
+  # Estado (incidentes, saldo de autorizações), relatórios e transcrições do
+  # investigador. Sem backup: perdido, o saldo volta a zero.
+  investigador-dados:
