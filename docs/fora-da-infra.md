@@ -36,16 +36,19 @@ A senha mestra protege tudo junto e é o único item sem cópia: ela é longa,
 | `terraform.tfvars` | `terraform/` | anexo `terraform.tfvars` |
 | `terraform.tfvars` da Hetzner | `terraform/hetzner/` | anexo `hetzner.tfvars` |
 | Passphrase do LUKS do Pi | na sua cabeça | campo extra |
-| Login do HCP Terraform | token em `~/.terraform.d/credentials.tfrc.json`, gerado pelo `terraform login` | campos extras: usuário, senha e códigos de recuperação do 2FA |
+| Passphrase do state do OpenTofu | `~/.config/opentofu/infra-state` | campo extra `opentofu` |
 | Chave SSH dos LXCs | privada só no agente do Bitwarden, `.pub` em `~/.ssh/id_ed25519.pub` | anexo `id_ed25519` (a privada) |
 
-O state do Terraform não está na tabela: ele mora no HCP Terraform
-(ADR 0019), fora da infra e com histórico de versões. O que precisa de
-cópia é o acesso à conta, porque sem ela o state só volta por
-`terraform import`. O token não se copia: o `terraform login` gera outro.
+O state do OpenTofu não está na tabela: ele é local e cifrado (ADR 0050),
+e os blocos de `imports.tf` o refazem por import a partir do Proxmox e da
+Hetzner, sem cópia nenhuma. A passphrase está na tabela pelo mesmo motivo
+que o resto: sem ela, o state que o Nextcloud devolve não abre, e a volta
+vira o import inteiro.
 
-A `id_ed25519` precisa de cópia porque o `terraform/local.tf` lê a `.pub` e
-grava nos containers: com uma chave nova, o plan quer mudar os quatro LXCs.
+A `id_ed25519` precisa de cópia porque é a chave de root nos LXCs. O
+`terraform/local.tf` grava a `.pub` só na criação (o plano ignora a troca,
+ADR 0050): uma chave nova não chega aos containers que já existem, e o
+Ansible perde o SSH neles.
 O cofre do Bitwarden é o Vaultwarden, que roda num LXC: ele é infra, e a
 cópia que conta é a do KeePass.
 
@@ -65,7 +68,7 @@ Os itens só do Pi (archives do Borg, backup do Nextcloud) estão em
 Passo manual: o KeePass pede a senha mestra de forma interativa.
 
 1. Crie a entrada `infra`, preencha a senha do Ansible Vault, a passphrase
-   do LUKS e o login do HCP Terraform, e anexe os arquivos da tabela (aba
+   do LUKS e a passphrase do state do OpenTofu, e anexe os arquivos da tabela (aba
    *Avançado* → *Anexos* no KeePassXC). Salve o `.kdbx`.
 2. Copie o `.kdbx` para os outros aparelhos, como você já faz.
 
@@ -79,7 +82,7 @@ ansible-vault view /tmp/vault.yml >/dev/null && echo ok && rm /tmp/vault.yml
 ## Quando refazer
 
 Toda vez que um dos itens mudar (`ansible-vault edit`, token novo no
-`tfvars`, senha nova no HCP Terraform): troque o anexo ou o campo e copie o
+`tfvars`, passphrase nova do OpenTofu): troque o anexo ou o campo e copie o
 `.kdbx` de novo para os aparelhos.
 Para saber se a cópia ficou para trás, salve o anexo e compare:
 

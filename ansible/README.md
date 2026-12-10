@@ -22,18 +22,19 @@ comandos abaixo rodam de dentro de `ansible/`.
 3. **Tailscale** na máquina de onde se roda: Pi, VPS e Proxmox são
    alcançados pela tailnet.
 
-4. **`terraform apply` feito em `../terraform`, e a pasta com `init` e
-   `terraform login`:** os LXCs não estão em arquivo de inventário nenhum,
-   vêm do state, que mora no HCP Terraform (`../terraform/CLAUDE.md`,
-   "Estado").
+4. **`tofu apply` feito em `../terraform`, com `tofu init` e a passphrase
+   do state nesta máquina:** os LXCs não estão em arquivo de inventário
+   nenhum, vêm do state do OpenTofu, local e cifrado
+   (`../terraform/AGENTS.md`, "Estado" e "Configurar uma máquina").
 
    ```bash
    ansible-inventory --graph
    ```
 
    Confira: aparecem os grupos `proxmox`, `lxc` (com `caddy`, `forgejo`,
-   `vaultwarden`, `pi-lab`), `pi_hosts` e `vps`. O grupo `lxc` vazio é o
-   state do Terraform faltando.
+   `vaultwarden`, `pi-lab`, `bread-of-life` e `observabilidade`),
+   `forgejo_runners`, `pi_hosts` e `vps`. O grupo `lxc` vazio é o state do
+   OpenTofu faltando, ou a passphrase.
 
 ## Rodar
 

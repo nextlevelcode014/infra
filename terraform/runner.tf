@@ -74,8 +74,10 @@ resource "proxmox_virtual_environment_vm" "forgejo_runner" {
 
   lifecycle {
     prevent_destroy = true
-    # Após a criação, as partidas e paradas ficam com o operador.
-    ignore_changes = [started]
+    # Após a criação, as partidas e paradas ficam com o operador. A imagem
+    # do disco só vale na criação, e o Proxmox não a devolve no import
+    # (ADR 0050).
+    ignore_changes = [started, disk[0].import_from]
   }
 }
 

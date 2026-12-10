@@ -83,8 +83,8 @@ no Proton.
    ```bash
    umask 077
    plano_dir=$(mktemp -d)
-   terraform plan -out="$plano_dir/piloto.tfplan"
-   terraform show "$plano_dir/piloto.tfplan"
+   tofu plan -out="$plano_dir/piloto.tfplan"
+   tofu show "$plano_dir/piloto.tfplan"
    ```
 
    Confira que o plano só acrescenta TCP/25 em IPv4, configura o PTR e
@@ -92,8 +92,8 @@ no Proton.
    recursos, sem substituição ou destruição. Aplique o plano aprovado.
 
    ```bash
-   terraform apply "$plano_dir/piloto.tfplan"
-   dig +short -x "$(terraform output -raw mailserver_ipv4)"
+   tofu apply "$plano_dir/piloto.tfplan"
+   dig +short -x "$(tofu output -raw mailserver_ipv4)"
    ```
 
    Confira `mx-piloto.nextlevelcode.pro.` no PTR e o mesmo IPv4 no A.
@@ -612,6 +612,6 @@ O Uptime Kuma envia os avisos por aqui. Antes de começar, troque o SMTP dele
    Confira que a stack parou e que `tailscale serve status` não mostra essas
    portas. Reaplique `playbooks/uptime-kuma.yml` para remover o monitor.
 3. De `terraform/hetzner/`, volte `mailserver_piloto_habilitado` para
-   `false`. Revise `terraform plan` e aplique com `terraform apply`.
+   `false`. Revise `tofu plan` e aplique com `tofu apply`.
    Confira que só o PTR do piloto foi removido e TCP/25 voltou a expirar
    de fora da tailnet. Retire o grant do piloto pelo console da tailnet.

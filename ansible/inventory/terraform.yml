@@ -2,7 +2,11 @@ plugin: cloud.terraform.terraform_provider
 # Resolvido a partir do cwd do ansible-playbook, não do diretório deste
 # arquivo. Rode do root do repo (`ansible-playbook site.yml`) e o caminho
 # cai em `../terraform`, o diretório irmão no repo infra.
-# O state é remoto (HCP Terraform): o plugin roda `terraform show -json`
-# lá, e isso só lê o state com a pasta inicializada e `terraform login`.
+# O state é local e cifrado (OpenTofu, ADR 0050): o plugin roda
+# `tofu show -json` lá, que decifra com a passphrase de
+# ~/.config/opentofu/infra-state. Sem ela, ou sem `tofu init` na pasta, o
+# grupo lxc fica vazio.
 project_path: ../terraform
-
+# Caminho absoluto: o tipo `path` do plugin resolveria `tofu` como arquivo
+# no cwd.
+binary_path: /usr/bin/tofu

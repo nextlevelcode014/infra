@@ -104,7 +104,9 @@ O que vem antes de o Ansible conseguir entrar, mais o DNS público:
    Reinstalar (*Rebuild* no console, depois de desligar a `rebuild_protection`)
    mantém o mesmo servidor, então o firewall da Hetzner continua na frente.
    VPS nova é outro servidor: o `terraform/hetzner/` ainda não sabe criá-la
-   (infra#16), e até ela entrar no Terraform não tem firewall da Hetzner.
+   (infra#16), e até ela entrar no Terraform não tem firewall da Hetzner. O
+   `local.vps_id` de `terraform/hetzner/imports.tf` aponta para a VPS antiga:
+   troque pelo ID da nova antes do próximo `tofu plan`, ou ele falha.
 
    O sudo sem senha:
 

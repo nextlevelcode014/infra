@@ -1,10 +1,10 @@
 # Máquina nova
 
 O desktop de onde se roda a infra não é só um clone do repo: ele guarda
-os segredos fora do git e o login do HCP Terraform (onde mora o state, ADR
-0019), e é o IP dele que a ACL da tailnet deixa administrar as máquinas.
+os segredos fora do git e o state do OpenTofu (local e cifrado, ADR 0050),
+e é o IP dele que a ACL da tailnet deixa administrar as máquinas.
 Este doc é a ida e a volta de uma formatação: o que conferir antes, e como
-deixar a máquina nova rodando `terraform plan` e `ansible-playbook` de novo.
+deixar a máquina nova rodando `tofu plan` e `ansible-playbook` de novo.
 
 A casa do notebook mora no Nextcloud do Pi (ADR 0018): `~/.ssh` em
 `/Laptop/.ssh` e `~/Work` em `/Laptop/Work`, sincronizados o tempo todo, sem
@@ -59,11 +59,18 @@ Os comandos rodam da raiz do clone, salvo quando o passo diz outro lugar.
    rm /tmp/vault.yml /tmp/*.tfvars /tmp/id_ed25519
    ```
 
-   Confira: três `igual` e um `par`, e o login do HCP Terraform da entrada
-   abre `app.terraform.io` no navegador. Anexo diferente se troca antes de
-   seguir. O state não precisa de cópia: ele mora no HCP. A `id_ed25519` é
-   a chave de root nos LXCs, e o `terraform/local.tf` lê a `.pub` para
-   gravar nos containers: com uma chave nova, o plan quer mudar os quatro.
+   ```bash
+   read -rsp 'passphrase: ' p && printf '%s' "$p" | cmp - ~/.config/opentofu/infra-state && echo igual; unset p
+   ```
+
+   Cole aqui o campo `opentofu` da entrada. Confira: quatro `igual` e um
+   `par`. Anexo ou campo diferente se troca antes de seguir. O state não
+   precisa de cópia: o `tofu apply` o refaz por import (passo 8). A
+   passphrase também não, a rigor, mas sem ela o state que o Nextcloud
+   devolve não abre e o passo 8 vira import. A `id_ed25519` é
+   a chave de root nos LXCs, e o `terraform/local.tf` só a grava na
+   criação: uma chave nova não chega aos containers que já existem, e o
+   Ansible perde o SSH neles.
 
 4. **Anexe o `~/.config/git/config`** na mesma entrada, como `gitconfig`.
    Ele não está no `~/.ssh` nem no `~/Work`, e sem ele os commits saem sem
@@ -105,14 +112,14 @@ pelo gerenciador dela.
 1. **Pacotes:**
 
    ```bash
-   sudo pacman -S --needed git ansible terraform gitea-cli tailscale keepassxc nextcloud-client zen-browser-bin
+   sudo pacman -S --needed git ansible opentofu gitea-cli tailscale keepassxc nextcloud-client zen-browser-bin
    ```
 
    O `zen-browser-bin` vem do repositório `omarchy`. O pacote `ansible` já
    traz `community.general`, `community.docker` e `ansible.posix`; o resto
    vem do `requirements.yml` no passo 7.
 
-   Confira: `terraform version` e `ansible --version` respondem.
+   Confira: `tofu version` e `ansible --version` respondem.
 
 2. **Tailscale com o IP antigo.** Passo manual: o login e a troca de IP são
    pelo navegador, no console.
@@ -246,29 +253,35 @@ pelo gerenciador dela.
 
    Os roles vendidos já estão no git; isto baixa as collections.
 
-8. **Terraform.** Passo manual: o `terraform login` gera o token pelo
-   navegador, com o login do HCP Terraform da entrada `infra`.
+8. **OpenTofu.** Passo manual: a passphrase do state sai do KeePass, que
+   pede a senha mestra de forma interativa.
 
-   1. ```bash
-      terraform login
-      ```
-
-      Confirme com `yes`, gere o token na página que abrir e cole no
-      terminal. Ele fica em `~/.terraform.d/credentials.tfrc.json`, fora
-      do `~/Work`.
-   2. Nas duas stacks (o `.terraform/` não sincroniza, então o `init` baixa
-      os providers de novo e liga a pasta ao workspace dela):
+   1. Instale e grave a passphrase (campo `opentofu` da entrada `infra`),
+      fora do `~/Work`, que o Nextcloud sincroniza:
 
       ```bash
-      (cd terraform && terraform init && terraform plan)
-      (cd terraform/hetzner && terraform init && terraform plan)
+      sudo pacman -S opentofu
+      install -d -m 700 ~/.config/opentofu
+      read -rsp 'passphrase: ' p && printf '%s' "$p" > ~/.config/opentofu/infra-state && chmod 600 ~/.config/opentofu/infra-state && unset p
       ```
 
-   Confira: os dois terminam em `No changes.` Qualquer diff aqui é arquivo
-   restaurado errado (outra `id_ed25519.pub`, `tfvars` velho), não mudança
-   a aplicar: **não rode `apply`**, confira o `/Laptop/Work` ou use o
-   caminho sem o Nextcloud. Se o `init` perguntar se migra um state local,
-   responda `no`: o state que vale é o do HCP.
+   2. Nas duas stacks (o `.terraform/` não sincroniza, então o `init` baixa
+      os providers de novo):
+
+      ```bash
+      (cd terraform && tofu init && tofu plan)
+      (cd terraform/hetzner && tofu init && tofu plan)
+      ```
+
+   Confira: com o state que o Nextcloud devolveu, os dois terminam em
+   `No changes.` Sem ele, o plano é import, a criação dos `ansible_host` e
+   campos que só existem no state, com `0 to destroy`, e aí `tofu apply`
+   refaz o state (`terraform/AGENTS.md`, "Configurar uma máquina", diz
+   quais campos). Qualquer outro diff é arquivo restaurado errado (outra `id_ed25519.pub`, `tfvars`
+   velho), não mudança a aplicar: **não rode `apply`**, confira o
+   `/Laptop/Work` ou use o caminho sem o Nextcloud. Se o `tofu` disser que
+   não decifra o state, a passphrase está errada: confira o campo antes de
+   apagar o state para refazê-lo.
 
 9. **Ansible**, de dentro de `ansible/`:
 
@@ -384,7 +397,8 @@ comum. Troque os passos 3 a 6 acima por:
    | `hetzner.tfvars` | `terraform/hetzner/terraform.tfvars` |
    | `gitconfig` | `~/.config/git/config` |
 
-   O state não é anexo: ele volta do HCP Terraform no passo 8.
+   O state não é anexo: ele volta pelo Nextcloud, cifrado, ou o passo 8 o
+   refaz por import.
 
    Confira: `ansible-vault view ansible/inventory/group_vars/all/vault.yml`
    abre com a senha do campo da entrada.

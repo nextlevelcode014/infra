@@ -8,14 +8,16 @@ Proxmox só é alcançável pela Tailscale — sem ela nada aqui funciona.
 ## Comandos
 
 ```bash
-terraform login     # uma vez por máquina; ver "Estado"
-terraform init
-terraform plan      # sempre olhar o diff antes de aplicar
-terraform apply
+tofu init
+tofu plan      # sempre olhar o diff antes de aplicar
+tofu apply
 ```
 
-Valores locais ficam em `terraform.tfvars` (fora do git; ver
-`terraform.tfvars.example`). O state é remoto, no HCP Terraform.
+A ferramenta é o **OpenTofu** (`tofu`), não o Terraform: o state é cifrado
+pelo bloco `encryption`, que o Terraform recusa (ADR 0050). Valores locais
+ficam em `terraform.tfvars` (fora do git; ver `terraform.tfvars.example`). O
+state é local e cifrado; a passphrase e a configuração da máquina estão em
+"Estado".
 
 ## Convenção — VMID 200-299
 
@@ -42,6 +44,10 @@ Rede padrão (`local.tf`): bridge `vmbr1`, só do Proxmox, gateway
 e Cloudflare por DNS comum (o Ansible depois configura TLS), datastore
 `local-lvm`, template Ubuntu 26.04. A bridge não é do Terraform: quem a cria é
 o Ansible (`playbooks/proxmox.yml`), e ela tem que existir antes do `apply`.
+Mudar o DNS de bootstrap de um container que existe **reinicia o container**:
+o provider aplica o `nameserver` com reboot (visto em 2026-12-10, ADR 0050).
+Em serviço de produção, aplique fora de hora e um container por vez
+(`-target=module.<nome>`).
 Da sua máquina não há rota até `10.50.0.0/24`: o SSH salta pelo Proxmox
 (ADR 0009, `../ansible/docs/proxmox.md`, "Rede dos LXCs").
 
@@ -64,11 +70,16 @@ verificações no [guia do runner](../ansible/docs/forgejo-runner.md).
    `ansible_ssh_private_key_file` e `lxc_vmid`. Máquina de teste entra também
    no grupo `staging` (`groups = ["lxc", "staging"]`), para o Ansible poder
    mirar só nela com `--limit staging` e ter `group_vars/staging.yml` próprio.
-3. `terraform apply`.
-4. Ir para `../ansible/` e escrever o role do serviço.
+3. `tofu apply`.
+4. Bloco novo em `imports.tf`, com o `to` do container e o ID
+   `"${var.node_name}/<vmid>"`. Só depois do apply: import de um objeto que
+   ainda não existe falha o plano. Confira que o `tofu plan` termina em
+   `No changes.`
+5. Ir para `../ansible/` e escrever o role do serviço.
 
 Passo 2 é obrigatório: é o recurso `ansible_host` gravado no state que o
 plugin `cloud.terraform` lê como inventário. Sem ele o Ansible não vê a máquina.
+Passo 4 também: é ele que deixa o state ser refeito sem backup ("Estado").
 
 ## O que NÃO dá para fazer aqui
 
@@ -95,55 +106,130 @@ ao custo de por a senha de admin no estado) ou manter o token e aplicar fora —
 ## Hetzner (`hetzner/`)
 
 A VPS e o firewall da Hetzner Cloud vivem numa **stack separada**, com state
-próprio (workspace `infra-hetzner`), em `hetzner/` (`hetzner/README.md`).
+próprio, em `hetzner/` (`hetzner/README.md`).
 Os comandos rodam de dentro da pasta. A VPS foi importada (criada à mão
 antes), tem `prevent_destroy` e as proteções da Hetzner ligadas: plano com
 `destroy` ou `must be replaced` nela é erro, não se aplica.
 
 ## Estado
 
-O state mora no **HCP Terraform** (ADR 0019): org `NextLevelCode`, um
-workspace por stack (`infra-proxmox` aqui, `infra-hetzner` em `hetzner/`),
-declarados no bloco `cloud` do `versions.tf`. Ele não é só o estado do
-Terraform: é a **fonte do inventário do Ansible** (recursos `ansible_host`),
-e o plugin `cloud.terraform` lê o state remoto com `terraform show -json`
-nesta pasta. Sem `init` e `terraform login`, o grupo `lxc` fica vazio.
+O state é **local e cifrado** pelo OpenTofu (ADR 0050): um
+`terraform.tfstate` em cada stack (`terraform/` e `terraform/hetzner/`),
+fora do git (`.gitignore`). O bloco `encryption` do `versions.tf` cifra
+state e plano com AES-GCM, numa chave derivada da passphrase em
+`~/.config/opentofu/infra-state`, a mesma nas duas stacks. Com
+`enforced = true`, o tofu recusa gravar qualquer um dos dois em texto puro.
 
-A execução é **local**: o HCP só guarda o state, o histórico de versões e o
-lock. O runner da HashiCorp não alcança o Proxmox (só pela Tailscale) e não
-tem os `terraform.tfvars`.
+Ele não é só o estado do OpenTofu: é a **fonte do inventário do Ansible**
+(recursos `ansible_host`). O plugin `cloud.terraform` roda `tofu show -json`
+nesta pasta e decifra com o mesmo arquivo. Sem a passphrase, sem `tofu init`
+ou sem state, o grupo `lxc` fica vazio.
+
+**O state não tem backup, de propósito.** O `imports.tf` de cada stack lista
+cada objeto real, e um `tofu apply` numa pasta sem state refaz tudo por
+import e só cria os `ansible_host`, que não existem fora dele. Perder o
+state, ou a passphrase, custa esse apply, não a infra. Isso exige que todo
+alvo de import exista: sem state, import de um objeto que sumiu (pi-lab
+destruído, Proxmox refeito, VPS trocada) falha o plano inteiro. Tire o
+bloco e o recurso desse objeto antes do apply, ou recrie o objeto primeiro. Os blocos de import
+ficam no código depois do primeiro apply por isso: com o objeto já no state,
+eles não fazem nada.
+
+Lock: o do próprio arquivo, que só vale nesta máquina. Com um operador só,
+basta. Se outra máquina aplicou, o state daqui fica velho, mas o `plan`
+relê tudo do Proxmox e da Hetzner, e objeto criado lá entra pelo import.
 
 **Nenhum recurso que gera segredo entra aqui** (`random_password`,
-`tls_private_key`, senha em `user_account`): o state fica com a HashiCorp
-em texto puro para eles. Segredo vai no vault do Ansible. Se isso tiver que
-mudar, revise o ADR 0019 (a alternativa é o OpenTofu com state cifrado).
+`tls_private_key`, senha em `user_account`). A cifra protegeria o valor, mas
+ele só existiria no state: o import não o traz de volta, e perder o state
+seria perder o segredo. Segredo vai no vault do Ansible.
 
-### Configurar o HCP Terraform
+### Configurar uma máquina
 
-Passo manual: a conta, o login e as configurações da org são pela
-interface web. Feito uma vez; numa máquina nova, só o passo 2.
+Passo manual: a passphrase sai do KeePass, que pede a senha mestra de
+forma interativa. Feito uma vez por máquina.
 
-1. **Execução local na org.** `app.terraform.io` → org `NextLevelCode` →
-   **Settings → General → Default Execution Mode** → *Local* → *Update
-   organization*. Os workspaces herdam da org (não mude no workspace).
-2. **Login nesta máquina:**
+1. **OpenTofu**, pelo pacote da distro (precisa de `sudo`):
 
    ```bash
-   terraform login
+   sudo pacman -S opentofu
+   tofu version
    ```
 
-   Ele abre o navegador para gerar um token de usuário e grava em
-   `~/.terraform.d/credentials.tfrc.json`, fora do `~/Work` (não
-   sincroniza).
-3. **Workspaces:** o primeiro `terraform init` de cada stack cria o seu.
-   Com um `terraform.tfstate` local na pasta, o `init` pergunta se migra:
-   `yes` sobe o state (o `-migrate-state` não vale para o HCP).
+2. **Passphrase.** Copie o campo `opentofu` da entrada `infra` do KeePass
+   e grave, sem passar pelo histórico do shell:
 
-Confira, nas duas stacks: `terraform plan` começa direto no `Refreshing
-state...` e termina em `No changes.` Se a primeira linha for `Running plan
-in HCP Terraform`, a execução ficou remota: volte ao passo 1.
+   ```bash
+   install -d -m 700 ~/.config/opentofu
+   read -rsp 'passphrase: ' p && printf '%s' "$p" > ~/.config/opentofu/infra-state && chmod 600 ~/.config/opentofu/infra-state && unset p
+   ```
 
-Se a conta do HCP se perder, o state volta por `terraform import` de cada
-recurso. O login da conta tem cópia fora da infra (`../docs/fora-da-infra.md`).
+   Fica fora do `~/Work` de propósito: o Nextcloud sincroniza o `~/Work`
+   (ADR 0018), e a cópia do state que vai junto só vale cifrada se a
+   passphrase não for com ela. Sem passphrase no KeePass (a primeira vez
+   de todas), gere uma e guarde no campo `opentofu` antes de seguir:
+   `umask 077; openssl rand -base64 48 | tr -d '\n' > ~/.config/opentofu/infra-state`.
 
-`.terraform.lock.hcl` **é** versionado: é ele que fixa as versões dos providers.
+3. **As duas stacks**, da raiz do repo:
+
+   ```bash
+   (cd terraform && tofu init && tofu plan)
+   (cd terraform/hetzner && tofu init && tofu plan)
+   ```
+
+   Sem state na pasta, o plano importa tudo (`7 to import` no Proxmox,
+   `4 to import` na Hetzner com o piloto de correio ligado), cria os 7
+   `ansible_host` e termina em `0 to destroy`. Os `to change` que vêm junto
+   são campos que o import não lê e que só existem no state: `timeout_*`,
+   `vm_id`, `reboot_after_update` e o `timeout` do `agent` no Proxmox,
+   `cpu` e `memory` com os mesmos valores do código, e `keep_disk`,
+   `shutdown_before_deletion` e `ignore_remote_firewall_ids` na Hetzner.
+   Com só isso, `tofu apply` nas duas, e o plano seguinte dá `No changes.`
+   Qualquer outro campo, `must be replaced` ou `destroy` é o código longe
+   da infra real (ou arquivo restaurado errado: outra `id_ed25519.pub`,
+   `tfvars` velho): **não aplique**, investigue.
+
+Confira que o state ficou cifrado: `grep -c ansible_host terraform.tfstate`
+dá `0`, porque fora do `meta` da chave o arquivo é só `encrypted_data`. E o
+inventário, de `../ansible/`: `ansible-inventory --graph` lista `lxc` e
+`forgejo_runners`.
+
+### Deixar o HCP Terraform
+
+Até o ADR 0050 o state morava no HCP Terraform (ADR 0019). A HashiCorp
+suspendeu o serviço em 2026-12-09 (boletim HCSEC-2026-64), então a conta só
+se apaga quando ele voltar. Passo manual: o console exige login com 2FA, e
+apagar conta não tem API. Em ordem:
+
+1. No clone principal, depois do merge, tire o ponteiro para o backend
+   `cloud` antes do primeiro `tofu init`, e siga "Configurar uma máquina",
+   passo 3:
+
+   ```bash
+   rm -rf terraform/.terraform terraform/hetzner/.terraform
+   ```
+
+   O `.terraform/` só guarda esse ponteiro e os providers; o state nunca
+   esteve ali.
+2. `app.terraform.io` → org `NextLevelCode` → workspace `infra-proxmox` →
+   **Settings → Destruction and Deletion** → *Delete from HCP Terraform*.
+   **Não** use *Queue destroy plan*: é o botão que pede para destruir a
+   infra. Repita para `infra-hetzner`.
+3. **Settings → General** da org → *Delete this organization*.
+4. **Account settings → Tokens**: revogue o token do `terraform login`. Na
+   máquina, apague a cópia local:
+
+   ```bash
+   rm ~/.terraform.d/credentials.tfrc.json
+   ```
+
+5. Apague a conta (**Account settings**), e tire o login do HCP da entrada
+   `infra` do KeePass.
+
+Confira: a org não aparece mais em `app.terraform.io`, e
+`ls ~/.terraform.d/credentials.tfrc.json` responde que o arquivo não existe.
+
+`.terraform.lock.hcl` **é** versionado: é ele que fixa as versões dos
+providers. As entradas são do registry do OpenTofu
+(`registry.opentofu.org`); depois de `tofu init -upgrade`, rode
+`tofu providers lock -platform=linux_amd64` para gravar os hashes.

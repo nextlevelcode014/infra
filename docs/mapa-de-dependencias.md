@@ -12,7 +12,6 @@ flowchart TD
         TS["Tailscale<br/>coordenação + login"]
         CF["Cloudflare<br/>DNS de nextlevelcode.pro"]
         BB["BorgBase<br/>todos os backups"]
-        HCP["HCP Terraform<br/>state"]
         HZ["Hetzner<br/>console da VPS"]
         KP["KeePass .kdbx<br/>em 2+ aparelhos"]
         MX["matrix.org<br/>sala de avisos"]
@@ -63,7 +62,7 @@ precisa dele. Quem tem muitas setas saindo é ponto único de falha.
 | **VPS** | `forge` público, status page, Uptime Kuma (**ninguém avisa** que algo caiu), Mailserver, sites `*.lab` da VPS | Tudo de casa, pela tailnet | [`vps.md`](../ansible/docs/vps.md), "VPS nova" |
 | **Tailscale** (serviço ou sua conta) | Todo acesso privado: `*.lab`, Vaultwarden, SSH, Git, IMAP/SMTP dos clientes de correio (ADR 0028), Ansible | O que é público: `forge`, status page, Funnel do FMD; os consoles externos | — |
 | **Cloudflare** | Resolução de todos os nomes, inclusive o MX; renovação de certificado (DNS-01) | Os serviços em si, por IP Tailscale ou `<host>.<tailnet>.ts.net` | — |
-| **Desktop de operação** | Rodar Ansible e Terraform (`vault.yml`, `tfvars`, login do HCP) | Toda a infra, que não depende dele para rodar | [`maquina-nova.md`](maquina-nova.md) |
+| **Desktop de operação** | Rodar Ansible e OpenTofu (`vault.yml`, `tfvars`, passphrase e state do OpenTofu) | Toda a infra, que não depende dele para rodar | [`maquina-nova.md`](maquina-nova.md) |
 | **BorgBase** | Backups novos e qualquer restore | Os serviços no ar | [`backup.md`](../ansible/docs/backup.md) |
 
 ## Sem tailnet: o que um aparelho alcança
@@ -75,7 +74,7 @@ Aparelho fora da tailnet (emprestado, celular novo, Tailscale fora):
 | `https://status.nextlevelcode.pro` (status page) | Qualquer `*.lab.nextlevelcode.pro` |
 | `https://forge.nextlevelcode.pro` (leitura, atrás do Anubis) | `git push`/`pull` por SSH (`forgejo-lxc:2222`) |
 | `https://fmd.<tailnet>.ts.net` (Funnel do FMD) | Vaultwarden (só pelo Caddy interno) |
-| Consoles: Tailscale, Cloudflare, Hetzner, BorgBase, HCP Terraform | SSH em qualquer máquina |
+| Consoles: Tailscale, Cloudflare, Hetzner, BorgBase | SSH em qualquer máquina |
 | E-mail chegando no MX (o servidor recebe) | Ler e enviar pelo Mailserver (IMAP/SMTP só pela tailnet) |
 | A caixa que recebe os avisos do Uptime Kuma e a sala de avisos no Matrix | Nextcloud, Immich, Jellyfin |
 | Cofre do Bitwarden **em cache** num app já logado (só leitura) | Sincronizar o cofre |
@@ -106,8 +105,8 @@ um tem uma saída que não passa pela infra:
 O que o mapa mostra sem saída hoje:
 
 - **Logins das contas externas sem cópia fora da infra.** A tabela de
-  [`fora-da-infra.md`](fora-da-infra.md) tem o login do HCP Terraform, mas
-  não o do Tailscale, da Cloudflare, da Hetzner e do BorgBase. Se eles
+  [`fora-da-infra.md`](fora-da-infra.md) não tem o login do Tailscale, da
+  Cloudflare, da Hetzner e do BorgBase. Se eles
   moram só no Vaultwarden, o cache do Bitwarden no celular é a única saída.
 - **Queda de luz tranca o Pi.** Ele volta pedindo o `secure-unlock`, e até
   lá a LAN e a tailnet ficam sem DNS

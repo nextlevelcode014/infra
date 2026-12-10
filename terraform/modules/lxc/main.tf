@@ -62,8 +62,18 @@ resource "proxmox_virtual_environment_container" "this" {
   # keyctl e device_passthrough são do Ansible (roles/lxc_flags). Sem isto,
   # todo plan tenta desfazer o que o role aplicou — e o apply ou leva 403 do
   # token, ou, se passasse, desligaria o Docker dentro do container.
+  #
+  # A chave SSH e o template só valem na criação, e o Proxmox não os devolve:
+  # depois de um import (ADR 0050) o state fica sem eles, e sem isto o plano
+  # recriaria todo container. Trocar a chave ou o template, portanto, não
+  # mexe no que já existe; vale para o próximo container criado.
   lifecycle {
-    ignore_changes = [features[0].keyctl, device_passthrough]
+    ignore_changes = [
+      features[0].keyctl,
+      device_passthrough,
+      initialization[0].user_account,
+      operating_system[0].template_file_id,
+    ]
   }
 }
 

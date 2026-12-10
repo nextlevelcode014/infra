@@ -21,7 +21,7 @@ atualizar_maquina_ganchos: forgejo_runner
 # -e forgejo_runner_lab_ativar=false (só a conexão do lab).
 forgejo_runner_ativar: true
 forgejo_runner_uuid: 33d1d6cb-13fc-407f-9a32-2d3224ef494a
-forgejo_runner_imagem: forge.nextlevelcode.pro/nextlevelcode/infra-ci@sha256:c55613be591c98bb9f144229857fe6a74581c35d105a9bd5e32152fb9948709f
+forgejo_runner_imagem: forge.nextlevelcode.pro/nextlevelcode/infra-ci@sha256:9dc01e03a7956190a5fd99e4b73a37c9cdd372347d22d021553f3c91a112a23d
 
 forgejo_runner_lab_ativar: true
 forgejo_runner_lab_uuid: 1c4cf3ff-5dcd-4436-a984-9964e4180a88

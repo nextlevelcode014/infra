@@ -33,9 +33,9 @@ Com autorização de aplicação e a revisão mergeada:
    ao gateway da uplink observado na aplicação. Se o Proxmox trocar de
    rede, reaplique antes de ligar a VM. Se faltar gateway no boot, a bridge
    pode ficar indisponível até a uplink obter rota e a rede ser reaplicada.
-3. Da pasta `terraform/`, rode `terraform plan` e confira que a alteração
+3. Da pasta `terraform/`, rode `tofu plan` e confira que a alteração
    cria apenas a VM e seu host no inventário. Com o plano aprovado, rode
-   `terraform apply`. Confirme com `ssh root@<proxmox_host> 'qm status 300'`
+   `tofu apply`. Confirme com `ssh root@<proxmox_host> 'qm status 300'`
    que ela está parada. Depois de conferir a tabela no Proxmox, o operador
    liga a VM com `ssh root@<proxmox_host> 'qm start 300'`. A partida fica
    com o operador devido à dependência da rede e às verificações prévias.
@@ -133,7 +133,7 @@ troca em janela autorizada, porque ela afeta a resolução dos jobs.
    Confira com `ssh -J root@<proxmox_host> ubuntu@10.70.0.2 resolvectl dns eth0`
    que a lista é a nova.
 4. De `terraform/`, alinhe o state ao YAML:
-   `terraform apply -target=proxmox_virtual_environment_vm.forgejo_runner`.
+   `tofu apply -target=proxmox_virtual_environment_vm.forgejo_runner`.
    O plan deve mostrar só o DNS do `initialization`. Ele muda o drive do
    cloud-init, que a VM ignora: um aviso de reboot pendente pode aparecer, e
    não há o que reiniciar.
@@ -263,8 +263,28 @@ que faz o cliente voltar ao GET com autenticação Basic.
    docker image inspect "$IMAGEM_CI" --format '{{json .RepoDigests}}'
    ```
 
-   Guarde a referência `imagem@sha256:...` exibida e confirme que o pull
-   anônimo funciona. A publicação depende do registry e da conta escolhidos
+   Quando o build sai como **índice OCI** (o BuildKit põe a atestação de
+   proveniência junto, por padrão), o `RepoDigests` mostra o digest do
+   índice, e o runner não consegue puxar por ele: o pull consulta
+   `/referrers`, que o Anubis responde com a página de desafio (`failed to
+   decode referrers index`, #97). Pegue o digest do manifesto de dentro do
+   índice, o da linha `Platform: linux/amd64`, não o da `unknown/unknown`,
+   que é a atestação:
+
+   ```bash
+   docker buildx imagetools inspect "$IMAGEM_CI"
+   ```
+
+   Guarde a referência `imagem@sha256:...` desse manifesto e confira o pull
+   **no próprio runner**, antes de reaplicar: na estação de build, a imagem
+   em cache e o login no registry escondem o que o Anubis bloqueia.
+
+   ```bash
+   ssh -J root@<proxmox_host> ubuntu@10.70.0.2 sudo docker pull 'forge.nextlevelcode.pro/nextlevelcode/infra-ci@sha256:<digest>'
+   ```
+
+   O pull tem que terminar com `Status:` e o digest, sem
+   `failed to decode`. A publicação depende do registry e da conta escolhidos
    pelo responsável. A VM não recebe credencial do registry.
 2. Com autorização de registro, abra **Settings → Actions → Runners →
    Create new runner** no repositório `nextlevelcode/infra`. Copie UUID e
@@ -334,7 +354,20 @@ sudo docker volume ls`. Remova só os resíduos identificados com
 `sudo docker volume rm <volume>`. Para atualizar o runner, revise a
 versão e o SHA256 no role e o digest em `forgejo_runner_imagem`
 (`group_vars/forgejo_runners`) num PR, reaplique depois do merge e rode
-novamente o piloto. Os pacotes do SO, o Docker incluído, são do
+novamente o piloto.
+
+Exceção: quando o próprio PR precisa da imagem nova para passar no check
+obrigatório (uma ferramenta nova que o `verificar.py` passa a chamar), a
+imagem pode ir ao runner **antes do merge**, aplicada a partir da branch
+do PR. Isso só vale se a imagem nova for um superconjunto da anterior,
+porque o `lab` e os outros PRs usam a mesma label `infra-ci`. Antes,
+confira o pull no próprio runner pelo digest do manifesto ("Publicar a
+imagem e registrar", passo 1). No PR, registre que o runner ficou à
+frente do `main`. Até o merge, não reaplique a partir do `main`, que
+voltaria à imagem velha. Depois do merge, reaplique a partir do `main` e
+confira que a aplicação sai sem mudança. Se a imagem nova tira alguma
+ferramenta, separe em dois PRs: primeiro a imagem com as duas, depois a
+remoção. Foi o caso do `tofu`, no PR #191. Os pacotes do SO, o Docker incluído, são do
 `proxmox-atualizar.yml` (`docs/proxmox.md`, "Atualizar"): ele espera o job,
 para o runner, confere o isolamento e religa. Para rotacionar, pare o serviço, revogue o registro
 no mesmo painel e repita o registro e a ativação.
@@ -368,8 +401,8 @@ vez, nesta ordem:
 2. Na pasta `terraform/`, aplique só a VM:
 
    ```bash
-   terraform plan -target=proxmox_virtual_environment_vm.forgejo_runner
-   terraform apply -target=proxmox_virtual_environment_vm.forgejo_runner
+   tofu plan -target=proxmox_virtual_environment_vm.forgejo_runner
+   tofu apply -target=proxmox_virtual_environment_vm.forgejo_runner
    ```
 
    O plan deve mostrar `update in-place`, com o bloco `agent` e

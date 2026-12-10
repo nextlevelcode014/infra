@@ -34,10 +34,11 @@ inventário — é assim mesmo. Para automatizar, existe a linha
 | `terraform.yml` | plugin `cloud.terraform`, lendo o state do terraform | `lxc`, `forgejo_runners` |
 
 Os containers **não** estão em arquivo nenhum: aparecem como recursos
-`ansible_host` dentro do state do Terraform, que mora no HCP Terraform
-(ADR 0019). O plugin roda `terraform show -json` em `../terraform`: sem
-`terraform apply`, ou sem `terraform init` e `terraform login` nesta
-máquina, o grupo `lxc` fica vazio e os playbooks não acham ninguém.
+`ansible_host` dentro do state do OpenTofu, local e cifrado em
+`../terraform` (ADR 0050). O plugin roda `tofu show -json` lá: sem
+`tofu apply`, sem `tofu init` ou sem a passphrase do state nesta máquina
+(`../terraform/AGENTS.md`, "Configurar uma máquina"), o grupo `lxc` fica
+vazio e os playbooks não acham ninguém.
 
 Exceção de inventário: `playbooks/forgejo-repositorios.yml` roda localmente
 com `-i localhost,`, sem consultar o state ou os hosts. Carrega o vault
@@ -62,7 +63,7 @@ usadas depois.
 |---|---|---|
 | `playbooks/lxc.yml` | `proxmox`, depois `lxc` | flags do container, depois a config base de todos |
 | `playbooks/lxc-dns.yml` | `lxc` | DNS público por TLS e MagicDNS privado, incluindo pi-lab; pode reiniciar Docker |
-| `playbooks/proxmox.yml` | `proxmox` | host do Proxmox (o notebook): modo de carga da bateria, a `vmbr1` dos LXCs, com NAT, a `vmbr2` do lab, isolada, e o timer que repõe a ACL do `lab@pve` (`docs/proxmox.md`); antes do `terraform apply` |
+| `playbooks/proxmox.yml` | `proxmox` | host do Proxmox (o notebook): modo de carga da bateria, a `vmbr1` dos LXCs, com NAT, a `vmbr2` do lab, isolada, e o timer que repõe a ACL do `lab@pve` (`docs/proxmox.md`); antes do `tofu apply` |
 | `playbooks/caddy.yml` | `caddy` | binário custom com plugin DNS-01 + Caddyfile + drop-in |
 | `playbooks/forgejo.yml` | `forgejo` | stack do Forgejo + backup Borg |
 | `playbooks/forgejo-runner-rede.yml` | `proxmox` | bridge e filtro exclusivos da VM do CI |

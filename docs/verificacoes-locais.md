@@ -16,7 +16,7 @@ classificação, e qualquer comando que falhar interrompe a verificação.
 
 | Alteração | Check | Efeito e dependências |
 |---|---|---|
-| Terraform Proxmox ou módulo LXC | `terraform fmt -check -diff` no root e no módulo, `terraform init -backend=false -input=false -lockfile=readonly` e `terraform validate` no root | Providers fixados pelo lock. Inicialização pode baixar providers para a cópia temporária |
+| Terraform Proxmox ou módulo LXC | `tofu fmt -check -diff` no root e no módulo, `tofu init -backend=false -input=false -lockfile=readonly` e `tofu validate` no root (OpenTofu, ADR 0050) | Providers fixados pelo lock. Inicialização pode baixar providers para a cópia temporária |
 | Rede do runner (`ansible/vars/rede-runner.yml`) | Checks do root Proxmox e do Ansible | Terraform e Ansible leem os mesmos parâmetros |
 | Terraform Hetzner | Os mesmos comandos no root `terraform/hetzner` | Mesmo isolamento, com o lock do root Hetzner |
 | Ansible, incluindo roles, inventário e dependências | `ansible-playbook -i localhost, --syntax-check` no `site.yml` e nos playbooks. Regressões de DNS, Forgejo e AdGuard | Inventário fictício; só no syntax-check, padrões de hosts sem correspondência são ignorados. API HTTP simulada em loopback e arquivos descartáveis. O teste DNS usa `systemctl --root` numa árvore temporária |
@@ -82,8 +82,8 @@ registre o motivo e o tempo até o primeiro resultado útil.
 
 ## Dependências
 
-Referência para reprodução em Linux: Git, Python **3.14.8**, Terraform
-**1.15.9**, Ansible **14.5.0** (core **2.21.5**, com PyYAML **6.0.3**),
+Referência para reprodução em Linux: Git, Python **3.14.8**, OpenTofu
+**1.13.10**, Ansible **14.5.0** (core **2.21.5**, com PyYAML **6.0.3**),
 `artis3n.tailscale` **1.2.1** e systemd (`systemctl`). O pacote Ansible
 inclui as coleções citadas pelos playbooks. A coleção adicional é procurada
 em `~/.ansible/collections`, com alternativa explícita em
@@ -98,7 +98,9 @@ python3 verificar.py completo origin/main HEAD --espelho-providers /caminho/espe
 ```
 
 O espelho deve ter a estrutura de um
-[filesystem mirror do Terraform](https://developer.hashicorp.com/terraform/cli/config/config-file#filesystem_mirror).
+[filesystem mirror do OpenTofu](https://opentofu.org/docs/cli/config/config-file/#provider-installation),
+com os providers sob `registry.opentofu.org/`, o registry do lock: uma
+árvore em `registry.terraform.io/` não serve.
 Se faltar uma versão do lock, a inicialização falha. O root Proxmox
 recebe uma chave pública fictícia no diretório temporário. O ambiente
 descarta configurações e variáveis da sessão, incluindo credenciais,

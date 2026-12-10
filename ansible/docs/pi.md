@@ -287,7 +287,7 @@ pi-lab. Para outra porta, troque os dois `3000`; `Ctrl+C` fecha o túnel.
    (recria o pi-lab):
 
    ```bash
-   cd ../terraform && terraform plan && terraform apply
+   cd ../terraform && tofu plan && tofu apply
    ```
 
    Confira: `ansible-inventory --graph pi_staging` deve listar `pi-lab`.

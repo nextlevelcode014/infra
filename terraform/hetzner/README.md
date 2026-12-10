@@ -2,8 +2,8 @@
 
 A VPS (`ubuntu-4gb-fsn1-1`, CX23 em Falkenstein) e o firewall da Hetzner
 Cloud na frente dela. Stack separada da do Proxmox, com **state próprio**
-(workspace `infra-hetzner` no HCP Terraform, ADR 0019): um erro aqui não
-toca os containers, e vice-versa. O que roda dentro da VPS é do
+(local e cifrado pelo OpenTofu, ADR 0050): um erro aqui não toca os
+containers, e vice-versa. O que roda dentro da VPS é do
 `ansible/` (`ansible/docs/vps.md`).
 
 ## Firewall
@@ -34,18 +34,24 @@ Não dá para gerar pela CLI: o console da Hetzner exige login.
 1. Console → projeto → **Security → API tokens** → *Generate API token*,
    leitura e escrita. Guarde no Vaultwarden.
 2. `cp terraform.tfvars.example terraform.tfvars` e cole o token.
-3. `terraform login`, se esta máquina ainda não tem
-   (`../CLAUDE.md`, "Configurar o HCP Terraform").
+3. OpenTofu e a passphrase do state, se esta máquina ainda não tem
+   (`../AGENTS.md`, "Configurar uma máquina").
 4. ```bash
-   terraform init
-   terraform plan      # nunca aplicar com "destroy" ou "must be replaced"
-   terraform apply
+   tofu init
+   tofu plan      # nunca aplicar com "destroy" ou "must be replaced"
+   tofu apply
    ```
+
+Sem state na pasta, o plano importa (`imports.tf`) a VPS, o firewall, o
+attachment e, com o piloto ligado, o PTR, e muda na VPS só três campos que
+existem apenas no state (`keep_disk`, `shutdown_before_deletion`,
+`ignore_remote_firewall_ids`). Objeto novo criado à mão e
+trazido para cá ganha o seu bloco lá.
 
 Confira o firewall, de fora da tailnet (outra rede, ou o celular no 4G):
 
 ```bash
-IP=$(terraform state show -no-color hcloud_server.vps | awk -F'"' '/ ipv4_address /{print $2}')
+IP=$(tofu state show -no-color hcloud_server.vps | awk -F'"' '/ ipv4_address /{print $2}')
 nc -zv -w 5 "$IP" 22      # timeout
 nc -zv -w 5 "$IP" 443     # succeeded
 ```

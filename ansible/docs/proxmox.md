@@ -69,7 +69,7 @@ mudar num é mudar no outro.
 Da sua máquina não há rota até `10.50.0.0/24`. O Ansible salta pelo Proxmox
 (`ansible_ssh_common_args` em `inventory/group_vars/lxc/vars.yml`), e o seu SSH
 faz o mesmo pelo `~/.ssh/config`. Num Proxmox novo, a ordem é: este playbook,
-depois o `terraform apply`, depois o `lxc.yml`.
+depois o `tofu apply`, depois o `lxc.yml`.
 
 1. **Reautenticar no Tailscale SSH do Proxmox.** O root dele usa `check` na
    ACL, que pede login no navegador. Sem isso, o Ansible e o salto ficam

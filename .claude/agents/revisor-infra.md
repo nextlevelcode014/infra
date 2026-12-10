@@ -60,7 +60,7 @@ Fora do checklist, aponte também um bug concreto que você veja.
 
 ## O que não apontar
 
-- estilo, nome e formatação que o lint ou o `terraform fmt` já cobrem;
+- estilo, nome e formatação que o lint ou o `tofu fmt` já cobrem;
 - preferência sem cenário de falha;
 - hipótese que você não conseguiu sustentar lendo o repo.
 

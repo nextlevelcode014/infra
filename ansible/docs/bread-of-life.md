@@ -45,9 +45,9 @@ Consulte a [documentação do servidor](https://github.com/matt-shearing/bread-o
 
    ```bash
    plano_bread_of_life=$(mktemp)
-   terraform plan -out="$plano_bread_of_life"
+   tofu plan -out="$plano_bread_of_life"
    # Revise o plano antes de rodar as duas linhas seguintes.
-   terraform apply "$plano_bread_of_life"
+   tofu apply "$plano_bread_of_life"
    rm "$plano_bread_of_life"
    ```
 

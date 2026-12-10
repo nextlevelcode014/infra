@@ -53,7 +53,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0016](0016-immich-num-repositorio-borg-proprio.md) | O Immich faz backup num repositório Borg próprio | Aceita |
 | [0017](0017-timer-no-proxmox-repoe-a-acl-do-lab.md) | Um timer no Proxmox repõe a ACL do lab depois de cada destroy | Aceita |
 | [0018](0018-notebook-volta-pelo-nextcloud-sem-chave-privada-em-disco.md) | O notebook volta pelo Nextcloud, sem chave privada em disco | Aceita |
-| [0019](0019-state-do-terraform-no-hcp-terraform.md) | O state do Terraform mora no HCP Terraform, com execução local | Aceita |
+| [0019](0019-state-do-terraform-no-hcp-terraform.md) | O state do Terraform mora no HCP Terraform, com execução local | Substituída por 0050 |
 | [0020](0020-pastas-pessoais-moram-no-nextcloud-com-link-na-casa.md) | As pastas pessoais moram no Nextcloud, com link no lugar de sempre | Aceita |
 | [0021](0021-lab-numa-bridge-propria-que-so-sai-para-a-internet.md) | O lab mora numa bridge própria, que só sai para a internet | Aceita |
 | [0022](0022-dns-do-adguard-declarado-com-provedores-independentes.md) | DNS do AdGuard declarado, com provedores independentes | Aceita |
@@ -83,6 +83,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0046](0046-kuma-avisa-tambem-pelo-matrix-sem-cifra.md) | O Uptime Kuma avisa também pelo Matrix, numa sala sem cifra no matrix.org | Aceita |
 | [0047](0047-relatorio-do-investigador-pelo-matrix-com-cifra.md) | O relatório do investigador vai pelo Matrix, numa sala cifrada, por um container de entrega em Go | Aceita |
 | [0048](0048-investigador-sem-saida-direta.md) | O investigador roda sem saída direta: só o MCP por dentro e a API da Anthropic por um proxy com lista | Aceita |
+| [0050](0050-state-local-cifrado-no-opentofu-refeito-por-import.md) | O state é local e cifrado pelo OpenTofu, e se refaz por import | Aceita |
 
 ## Modelo
 

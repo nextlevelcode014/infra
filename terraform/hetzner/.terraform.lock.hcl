@@ -1,11 +1,23 @@
-# This file is maintained automatically by "terraform init".
+# This file is maintained automatically by "tofu init".
 # Manual edits may be lost in future updates.
 
-provider "registry.terraform.io/hetznercloud/hcloud" {
+provider "registry.opentofu.org/hetznercloud/hcloud" {
   version     = "1.70.0"
   constraints = "~> 1.52"
   hashes = [
     "h1:+nY9Xo3ZB2vlA7uu0ZTvrMqecI6FrYNwVu3k9/t1bqg=",
+    "h1:29eIqhG8FBfJguxHUpIOoEvgZyEd2cHIvKi0fV7cnSk=",
+    "h1:DM3isqmJje9o1YQSZuX9j9DvC78nwmjmcBFjJs1R120=",
+    "h1:Kq6e2yW9Vk9qqW0po/xx6oiQV/puXzSCfEssYt0KwEY=",
+    "h1:Sypb6YVdXAvNlQNCJaxingPkz2A8g4S5EB6siQU/Lcs=",
+    "h1:Vs2znT3zQ0+CIAr9v/KRiest5ibjGsBCoTNEikJ/ygg=",
+    "h1:WyDAuMtbG1HvPacsfu0XEcXoYL2TNRqaH5I+kxQ+eqk=",
+    "h1:fDXwl7ysDf9gpEs9KtthbbVIuXgXEaC6p1jXKNdRIt0=",
+    "h1:jkYnglXYJM4SZk07O0VUatB5nvdrqMgbKqcaIVRUnxU=",
+    "h1:nhyNLzlSqmszYeEBKOswVEUa9DXhn44CA1uMaLdaB7w=",
+    "h1:sbH3TWrN76YxSGz9gJHrdZlhGkn+w1OD53np1gJ4cBs=",
+    "h1:waIQQBAxO8x0tcLrDsTlM/fjGRtTpff3EO/JcHDp210=",
+    "h1:yTHBMy3YwZvZhkpZdJbyUKpUr2yOiGd3TQYVXuWQfGw=",
     "zh:0f5e78e1ca0d8bb2a220c84dcd51f6b2ea82365a6ed757875f18d6f28b137bbe",
     "zh:1113a271be7b0a7242815dc201f8d04eaeb78e3049ba3828d3005cbfe7314c71",
     "zh:172fc561f73e569ef3ffed6f40f2b35fa7ab6ddbfffc753ddd7a301ed9aadfb4",

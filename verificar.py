@@ -76,15 +76,15 @@ def terraform(copia, roots, formatar, ambiente, espelho):
     else:
         config.touch()
     ambiente = {**ambiente, "TF_CLI_CONFIG_FILE": str(config), "TF_IN_AUTOMATION": "1"}
-    executar(["terraform", "version"], copia, ambiente)
+    executar(["tofu", "version"], copia, ambiente)
     for pasta in sorted(formatar):
-        executar(["terraform", "fmt", "-check", "-diff", "-no-color"], copia / pasta, ambiente)
+        executar(["tofu", "fmt", "-check", "-diff", "-no-color"], copia / pasta, ambiente)
     for pasta in sorted(roots):
         executar(
-            ["terraform", "init", "-backend=false", "-input=false", "-lockfile=readonly", "-no-color"],
+            ["tofu", "init", "-backend=false", "-input=false", "-lockfile=readonly", "-no-color"],
             copia / pasta, ambiente,
         )
-        executar(["terraform", "validate", "-no-color"], copia / pasta, ambiente)
+        executar(["tofu", "validate", "-no-color"], copia / pasta, ambiente)
 
 
 def ambiente_ansible(ambiente, temporario, pasta, colecoes):

@@ -1,6 +1,6 @@
 # 0019. O state do Terraform mora no HCP Terraform, com execução local
 
-- **Status:** Aceita
+- **Status:** Substituída por 0050
 - **Data:** 2026-10-25
 
 ## Contexto

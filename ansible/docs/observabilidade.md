@@ -64,7 +64,7 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
 1. **Criar o LXC**, de dentro de `terraform/`:
 
    ```bash
-   terraform apply -target=module.observabilidade -target=ansible_host.observabilidade
+   tofu apply -target=module.observabilidade -target=ansible_host.observabilidade
    ```
 
    Confira: `ssh root@proxmox 'pct status 205'` mostra `status: running`.
@@ -679,9 +679,9 @@ Ensaiado em 04/12/2026: ~15 min do destroy ao alerta de teste no celular
 No passo 1, `-replace` força a recriação de um LXC que ainda existe:
 
 ```bash
-terraform plan -replace=module.observabilidade.proxmox_virtual_environment_container.this \
+tofu plan -replace=module.observabilidade.proxmox_virtual_environment_container.this \
   -target=module.observabilidade -target=ansible_host.observabilidade -out=recriar.tfplan
-terraform apply recriar.tfplan
+tofu apply recriar.tfplan
 ```
 
 Confira no plan: `1 to add, 0 to change, 1 to destroy`, só o container.

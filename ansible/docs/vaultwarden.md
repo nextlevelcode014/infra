@@ -41,7 +41,7 @@ some na próxima aplicação**. Mudança de config é no defaults e reaplicar.
 1. **LXC pelo Terraform**, em `../terraform/`:
 
    ```bash
-   cd ../terraform && terraform plan && terraform apply
+   cd ../terraform && tofu plan && tofu apply
    ```
 
    Confira: `ansible-inventory --graph lxc` lista `vaultwarden`.

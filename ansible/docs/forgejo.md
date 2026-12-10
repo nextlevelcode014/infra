@@ -37,7 +37,7 @@ Para o executor de Actions, veja o [guia do runner](forgejo-runner.md).
 1. **LXC pelo Terraform**, em `../terraform/`:
 
    ```bash
-   cd ../terraform && terraform plan && terraform apply
+   cd ../terraform && tofu plan && tofu apply
    ```
 
    Confira: `ansible-inventory --graph lxc` lista `forgejo`.

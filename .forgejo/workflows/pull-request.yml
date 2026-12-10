@@ -25,7 +25,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           BASE_REPOSITORY: ${{ github.event.pull_request.base.repo.clone_url }}
           HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.clone_url }}
-          RUNNER_IMAGE_DIGEST: sha256:3c5b4fdee2e6f20062859c05b69415fbe81287f40ebfd311de88b69a947a776d
+          RUNNER_IMAGE_DIGEST: sha256:9dc01e03a7956190a5fd99e4b73a37c9cdd372347d22d021553f3c91a112a23d
         run: |
           set +e
           log=$(mktemp "${RUNNER_TEMP:-/tmp}/verificar-pr.XXXXXX")
@@ -42,7 +42,7 @@ jobs:
             printf 'SHA base conferido: %s\n' "$BASE_SHA"
             cd "$repo"
             python3 --version
-            terraform version
+            tofu version
             ansible-playbook --version
             python3 verificar.py pr "$BASE_SHA" "$HEAD_SHA" \
               --colecoes /usr/share/ansible/collections
