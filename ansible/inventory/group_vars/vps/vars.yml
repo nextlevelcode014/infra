@@ -131,3 +131,8 @@ anubis_instances:
 # Alloy: o que do journal da VPS vai ao Loki da observabilidade.
 alloy_unidades:
   - {unidade: caddy.service, servico: caddy-vps}
+# O Uptime Kuma loga no journal (driver journald, ADR 0049), para a regra
+# "Aviso do Kuma falhou" ver o "Cannot send notification". O AutoKuma fica
+# de fora: despeja segredos no log quando um arquivo falha ao parsear.
+alloy_containers:
+  - {container: uptime-kuma, servico: uptime-kuma}

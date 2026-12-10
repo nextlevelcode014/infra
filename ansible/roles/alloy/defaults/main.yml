@@ -8,6 +8,11 @@ alloy_image: "grafana/alloy:v1.22.0"
 alloy_ambiente: producao
 alloy_unidades: []
 #   - {unidade: caddy.service, servico: caddy-vps}
+# Container com o driver journald do Docker (ADR 0049): as linhas chegam
+# como unidade docker.service e se escolhem pelo nome do container. Só os
+# listados vão ao Loki, mesmo que outro container passe a usar o journald.
+alloy_containers: []
+#   - {container: uptime-kuma, servico: uptime-kuma}
 # O kernel não tem unidade: entra pelo transporte do journal, com este
 # servico. Vazio, fica de fora.
 alloy_kernel_servico: ""

@@ -1,6 +1,6 @@
 # 0043. Cada fonte de logs tem a sua regra *Fonte sem logs*
 
-- **Status:** Aceita
+- **Status:** Aceita, complementada pela 0049
 - **Data:** 2026-12-05
 
 ## Contexto

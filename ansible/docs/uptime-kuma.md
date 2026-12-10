@@ -12,6 +12,7 @@ Proxmox ou a internet de casa caírem, o monitor continua de pé e avisa.
 | Monitores e avisos | **AutoKuma**, a partir de `inventory/group_vars/vps/monitors.yml` |
 | E-mail | conta `monitor@nextlevelcode.pro` no [Mailserver](mailserver.md) da própria VPS, pela rede Docker `mailserver_envio` |
 | Matrix | conta de bot e sala privada sem cifra no `matrix.org`, o segundo caminho (ver "Aviso pelo Matrix") |
+| Log | `sudo docker logs uptime-kuma` na VPS, e no Loki da observabilidade como `{servico="uptime-kuma"}` (driver `journald`, ADR 0049); o do AutoKuma fica só no `docker logs` |
 | Imagens | `uptime_kuma_image` (major, `:2`) e `uptime_kuma_autokuma_image` (versão exata) |
 | Docker | instalado pelo `geerlingguy.docker`, **sem** o usuário `hetzner` no grupo `docker` (use `sudo docker`) |
 
@@ -373,7 +374,8 @@ do filho.
 
 Mailserver fora, e-mail fora: o Uptime Kuma tenta, falha e registra
 `Cannot send notification to E-mail` no log. O aviso chega só pelo Matrix
-(ver "Aviso pelo Matrix").
+(ver "Aviso pelo Matrix"), e o Grafana avisa a falha pelo ntfy (ver "Aviso
+que falhou").
 
 O Kuma registra sucesso quando o Mailserver **aceita** o e-mail. Se a
 entrega ao destinatário falhar depois, o aviso de falha (bounce) fica na
@@ -399,8 +401,8 @@ de qualquer jeito, com ou sem cifra.
 
 | Falha | O que acontece |
 |---|---|
-| `matrix.org` fora | o Kuma registra `Cannot send notification to Matrix` no log; o e-mail segue |
-| token revogado ou bot fora da sala | o mesmo no log, e a próxima aplicação do `uptime-kuma.yml` falha na tarefa que confere a sala |
+| `matrix.org` fora | o Kuma registra `Cannot send notification to Matrix` no log, e o Grafana avisa pelo ntfy; o e-mail segue |
+| token revogado ou bot fora da sala | o mesmo no log e no ntfy, e a próxima aplicação do `uptime-kuma.yml` falha na tarefa que confere a sala |
 | alguém liga a cifra da sala | a próxima aplicação falha; a cifra não desliga, então crie outra sala (passo 2 de "Ligar o aviso pelo Matrix") e troque o ID no vault |
 
 A conferência da sala é a última tarefa do role: com ela falhando, o Kuma,
@@ -425,6 +427,64 @@ unset TOKEN
 
 Devolve `{}`. Também dá para encerrar pela conta do bot em
 <https://account.matrix.org>, nas sessões, a de nome `uptime-kuma`.
+
+### Aviso que falhou
+
+Um aviso que o Kuma não consegue mandar vira linha no log dele, e o log vai ao
+Loki da observabilidade. A regra *Aviso do Kuma falhou* do Grafana avisa pelo
+ntfy do LXC, um caminho que não depende do e-mail nem do Matrix (#186,
+[ADR 0049](../../docs/decisoes/0049-log-de-container-pelo-driver-journald.md)).
+O aviso diz qual canal falhou (`E-mail`, `Matrix`). O motivo está na linha
+seguinte do log:
+
+```bash
+ssh hetzner@hetzner 'sudo docker logs --since 1h uptime-kuma 2>&1 | grep -A3 "Cannot send"'
+```
+
+- O **Testar** da interface não dispara a regra: o erro dele aparece na tela
+  e vai ao log sem o `Cannot send notification`.
+- A regra se resolve 5 min depois da última falha, consertado ou não. O
+  *resolvido* no ntfy quer dizer "nenhuma falha nova", não "voltou".
+- Não vai ao investigador: a linha já diz o canal e o motivo.
+- A *Fonte sem logs (vps: uptime-kuma)* avisa se o log do Kuma parar de chegar ao
+  Loki por 26 h. O sinal de vida é o começo do Kuma que o backup das 03:00
+  provoca: mudar o horário ou a frequência do backup pede conferir a regra.
+
+#### Ensaiar
+
+Manual, pela interface: o ensaio é um aviso quebrado de propósito, que não
+deve existir no `monitors.yml`. O AutoKuma não mexe no que foi criado à mão.
+O e-mail e o Matrix reais não são tocados, e o aviso de teste aponta para
+um host que não existe, então nenhum login falho chega ao Mailserver.
+
+1. Em `https://uptime.lab.nextlevelcode.pro`, *Configurações →
+   Notificações → Configurar Notificação*: *Tipo de Notificação* SMTP,
+   *Apelido* `teste-falha`, host `smtp.invalid` (o `.invalid` nunca
+   resolve, RFC 6761), porta `587`, de e para qualquer endereço.
+   **Desmarque** *Padrão habilitado* e *Aplicar em todos os monitores
+   existentes*. Salve sem testar.
+2. *Adicionar novo monitor*: *Tipo de Monitor* HTTP(s), *Apelido*
+   `teste-aviso-falha`, URL `http://127.0.0.1:9` (porta fechada dentro do
+   container), tentativas `0`, sem grupo. Nas notificações, **desmarque**
+   `E-mail` e `Matrix`, que vêm marcadas por serem padrão, e marque só
+   `teste-falha`. Salve. Só a primeira queda avisa: errou a marcação, apague
+   o monitor e crie outro. Editar não refaz o aviso, porque a queda seguinte
+   não muda o estado.
+3. O monitor cai na primeira checagem, e o Kuma tenta o aviso. Confira o
+   log:
+
+   ```bash
+   ssh hetzner@hetzner 'sudo docker logs --since 5m uptime-kuma 2>&1 | grep -A1 "Cannot send notification to teste-falha"'
+   ```
+
+   Sai `Cannot send notification to teste-falha` e, na linha seguinte, o
+   erro (`getaddrinfo ENOTFOUND smtp.invalid`).
+4. Em até ~2 min (avaliação de 1 min mais a junção de 30 s), o ntfy mostra
+   *Aviso do Kuma falhou* com `teste-falha` no texto. No Explore do Grafana,
+   fonte *Loki (vps)*, `{servico="uptime-kuma"} |= "teste-falha"` mostra as
+   linhas.
+5. Apague o monitor `teste-aviso-falha` e depois a notificação
+   `teste-falha`. ~5 min depois, o ntfy mostra o *resolvido*.
 
 ### Atualizações dos hosts: reboot pendente e apt
 

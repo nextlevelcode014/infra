@@ -1,6 +1,6 @@
 # 0048. O investigador roda sem saída direta: só o MCP por dentro e a API da Anthropic por um proxy com lista
 
-- **Status:** Aceita
+- **Status:** Aceita, complementada pela 0049
 - **Data:** 2026-12-08
 
 ## Contexto

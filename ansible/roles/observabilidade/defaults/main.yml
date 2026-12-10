@@ -100,12 +100,12 @@ observabilidade_saida_dominios:
 # Fontes de logs (ADR 0041). Cada uma escreve só no seu tenant, escolhido
 # pelo IP Tailscale de origem na loki-entrada, e ganha no Grafana a fonte de
 # dados loki-<tenant>. IP fora da lista leva 403. Fonte nova entra aqui, no
-# alloy_unidades do host dela e num grant para a tcp:3100 no policy.hujson.
+# alloy_unidades (ou alloy_containers) do host dela e num grant para a tcp:3100 no policy.hujson.
 # descricao, obrigatória, é o que o prompt do investigador diz da fonte.
 observabilidade_loki_fontes:
   - tenant: vps
     ip: "{{ vps_tailscale_ip }}"
-    descricao: o journal do Caddy da VPS
+    descricao: o journal do Caddy e o log do Uptime Kuma da VPS
   - tenant: pi
     ip: "{{ pi_tailscale_ip }}"
     descricao: kernel e systemd do Pi

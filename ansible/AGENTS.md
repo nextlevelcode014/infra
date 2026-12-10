@@ -88,7 +88,7 @@ usadas depois.
 | `playbooks/anubis.yml` | `vps` | Anubis (prova de trabalho anti-bot) na frente dos domínios públicos da VPS; aplicar antes do `caddy-vps.yml` |
 | `playbooks/mailserver.yml`, `playbooks/mailserver-dns.yml` | `vps` | piloto de correio e etapas de DNS, com execução explícita ([guia](docs/mailserver.md)) |
 | `playbooks/uptime-kuma.yml` | `vps` | Uptime Kuma na VPS (fora de casa), em `uptime.lab` pelo Caddy da VPS |
-| `playbooks/alloy-vps.yml` | `vps` | Alloy da VPS: journal do Caddy ao Loki da observabilidade, pela tailnet; aplicar depois do `observabilidade.yml` |
+| `playbooks/alloy-vps.yml` | `vps` | Alloy da VPS: journal do Caddy e log do Uptime Kuma (driver `journald`, ADR 0049) ao Loki da observabilidade, pela tailnet; aplicar depois do `observabilidade.yml` |
 | `playbooks/alloy-pi.yml` | `rpi` | Alloy do Pi: kernel e systemd do journal ao Loki, no tenant `pi` (nunca no pi-lab); aplicar depois do `observabilidade.yml` |
 | `playbooks/node-exporter.yml` | `proxmox`, `rpi`, `vps` | `node_exporter` do apt, só no IP Tailscale, para o Prometheus da observabilidade (ADR 0042) |
 | `playbooks/immich.yml` | `pi_hosts` | Immich do Pi + backup Borg |
@@ -178,9 +178,9 @@ linha.
 | `reboot_watch` | timer de hora em hora que avisa um monitor push quando o reboot está pendente há 3+ dias (no Debian, kernel novo em `/boot`), o `apt-daily-upgrade` falhou ou um repositório do apt não responde; dependência do `vps_host`, do `pi_host` e do `proxmox_host`; pula LXC, menos com `reboot_watch_em_lxc` (o `lxc.yml` liga, só com o apt); instala o `curl` do aviso, que o template Debian dos LXCs não traz |
 | `mailserver` | Docker Mailserver na VPS, certificado DNS-01, acesso pela tailnet e backup Borg |
 | `observabilidade` | Prometheus, Loki, Grafana e ntfy em compose, com o Loki atrás de um Caddy que de fora só aceita o envio, cada fonte no seu tenant pelo IP de origem (ADR 0040 e 0041); painéis, fontes e regras de alerta provisionados por arquivo, alvos em `observabilidade_alvos`; o hash dos usuários do ntfy sai do próprio ntfy; a `entrega-matrix` (Go, mautrix-go com `goolm`) é construída no LXC, com tag pelo resumo do código, e fica fora do `up` até a chave de recuperação estar no vault (ADR 0047); o `investigador` e a `saida` (Smokescreen) também são construídos no LXC, o investigador fica fora do `up` sem o token do Claude no vault, e o role cria a conta de serviço Viewer do MCP pela API (ADR 0048) |
-| `alloy` | Alloy lendo o journal do host só com o grupo `systemd-journal`; unidades em `alloy_unidades`, o kernel em `alloy_kernel_servico`; descarta a linha mais velha do que o Loki aceita |
+| `alloy` | Alloy lendo o journal do host só com o grupo `systemd-journal`; unidades em `alloy_unidades`, containers com o driver `journald` em `alloy_containers` (pelo nome, ADR 0049), o kernel em `alloy_kernel_servico`; tira as cores ANSI; descarta a linha mais velha do que o Loki aceita |
 | `node_exporter` | pacote do apt sem *Recommends*, escutando só no IP Tailscale, com `Restart=always` para o boot antes do `tailscaled` (ADR 0042) |
-| `uptime_kuma` | Uptime Kuma + AutoKuma + Docker na VPS, sem o usuário no grupo `docker`; monitores em `group_vars/vps/monitors.yml` |
+| `uptime_kuma` | Uptime Kuma + AutoKuma + Docker na VPS, sem o usuário no grupo `docker`; monitores em `group_vars/vps/monitors.yml`; o log do Kuma (não o do AutoKuma) vai ao journal, para o Loki |
 | `immich` | Immich do Pi, acesso só pelo Caddy; backup num repositório próprio (ADR 0016) |
 | `borg_restore` | miolo de todos os restores: escolhe o archive (prefixo + máquina de origem), extrai (no Pi, dentro do LUKS) e valida |
 | `*_restore` | restore Borg do serviço, exige `-e <svc>_restore_confirmation`; `-e restore_on_pi=true` restaura no Pi de recuperação |

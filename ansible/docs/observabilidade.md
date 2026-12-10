@@ -2,14 +2,14 @@
 
 `playbooks/observabilidade.yml` sobe Prometheus, Loki, Grafana, o ntfy dos
 avisos e o investigador de incidentes no LXC `observabilidade` (VMID 205). `playbooks/alloy-vps.yml` põe na VPS o Alloy,
-que envia o journal do Caddy ao Loki, e `playbooks/alloy-pi.yml` põe no Pi o
+que envia o journal do Caddy e o log do Uptime Kuma ao Loki, e `playbooks/alloy-pi.yml` põe no Pi o
 que envia o kernel e o systemd. O primeiro alvo é o Caddy da VPS, no
 caminho do Forgejo ([plano](../../docs/planos/observabilidade.md), etapa 5).
 
 | O quê | Onde |
 |---|---|
 | Interface | `https://grafana.lab.nextlevelcode.pro` (Caddy → `observabilidade-lxc:3000`), usuário `admin` |
-| Logs | Loki atrás da `loki-entrada` em `<ts_ip do LXC>:3100`, só na tailnet e só para o envio; o Alloy da VPS (tenant `vps`) e o do Pi (tenant `pi`) enviam para lá |
+| Logs | Loki atrás da `loki-entrada` em `<ts_ip do LXC>:3100`, só na tailnet e só para o envio; o Alloy da VPS (tenant `vps`: `caddy-vps` e `uptime-kuma`) e o do Pi (tenant `pi`) enviam para lá |
 | Métricas | Prometheus no `127.0.0.1:9090` do LXC; coleta os alvos de `observabilidade_alvos`: os dois Caddys (`:2020`), o Anubis do forge (pelo Caddy da VPS), o Forgejo (`forgejo-lxc:3000`, com token) e o `node_exporter` do Proxmox, do Pi e da VPS (`:9100`) |
 | Dados | volumes `observabilidade_*` do Docker, em `/opt/observabilidade` |
 | Painéis | *Infra → Caddy da VPS*, *Caminho do forge*, *Hosts* e *Caddy do Proxmox*, versionados em `roles/observabilidade/files/grafana/paineis/` |
@@ -34,7 +34,10 @@ As decisões estão nos ADRs
 [0047](../../docs/decisoes/0047-relatorio-do-investigador-pelo-matrix-com-cifra.md)
 (o relatório pelo Matrix, numa sala cifrada) e
 [0048](../../docs/decisoes/0048-investigador-sem-saida-direta.md)
-(o investigador, as redes dele e a saída pelo proxy).
+(o investigador, as redes dele e a saída pelo proxy) e
+[0049](../../docs/decisoes/0049-log-de-container-pelo-driver-journald.md)
+(log de container pelo driver `journald` e regra que não vai ao
+investigador).
 
 ## Antes de aplicar
 
@@ -407,7 +410,9 @@ Cada alerta vai também, por uma rota irmã da do aviso, ao `investigador`
 incidente, checa as fontes pelo MCP sem gastar nada e, se houver
 autorização, roda um `claude -p` só com as ferramentas do MCP. O relatório
 vai à sala cifrada, pela `entrega-matrix`. O aviso do ntfy não passa por
-ele: chega com o investigador parado.
+ele: chega com o investigador parado. Regra com o rótulo `investigar: nao`
+só avisa (ADR 0049): hoje, as duas do Uptime Kuma, cuja causa o aviso já
+diz.
 
 A lógica dele (assinatura, junção, duplicados, autorização e cada
 resultado) tem teste local, sem modelo, que o `verificar.py` roda; depois
@@ -893,6 +898,35 @@ Tailscale de origem (ADR 0041). Uma fonte nova (um host com Alloy) pede:
 Confira: no Explore, a fonte de dados *Loki (<host>)* mostra as linhas do
 host, e a *Loki (vps)* não mostra nenhuma delas.
 
+### Acrescentar um container de um host que já envia
+
+Container não entra pelo socket do Docker (ADR 0049). No compose dele:
+
+```yaml
+    logging:
+      driver: journald
+      options:
+        tag: <container>
+```
+
+e, no `alloy_containers` do host, `{container: <container>, servico:
+<servico>}`. O `container` é o nome do container (o `container_name` do
+compose), não o do serviço. Antes, confira no `docker logs` que o
+container não escreve segredo: o journal é do host, e o filtro do Alloy só
+protege o Loki. Depois, nesta ordem:
+
+1. o Alloy do host. Com o container ainda no `json-file`, a regra nova não
+   casa nada;
+2. o playbook do serviço, que recria o container no `journald`. Na ordem
+   inversa, o Alloy antigo descarta as linhas do começo do container e
+   guarda o cursor depois delas, e o novo não as lê mais;
+3. no Explore, fonte *Loki (<host>)*, `{servico="<servico>"}` com as linhas
+   do começo;
+4. a regra *Fonte sem logs* do container, por último, para não disparar
+   antes da primeira linha: uid `infra-logs-<host>-<servico>` e título
+   `Fonte sem logs (<host>: <servico>)`. A janela sai de uma medição:
+   container quieto, como o Uptime Kuma, não escreve em 15 min.
+
 ## Limitações
 
 - O Alloy do Pi roda no Docker, que só sobe com o `secure-unlock`. Depois de
@@ -903,6 +937,10 @@ host, e a *Loki (vps)* não mostra nenhuma delas.
 - O Alloy não é coletado pelo Prometheus. Se ele parar, os logs só param de
   chegar, sem `up` a `0`. Quem avisa é a regra *Fonte sem logs* do host,
   depois de 15 min sem linha nenhuma.
+- O Uptime Kuma quase não loga quando está tudo bem: a *Fonte sem logs
+  (vps: uptime-kuma)* olha 26 h, pelo começo do Kuma que o backup das 03:00
+  provoca. Um driver quebrado só aparece no dia seguinte. A *Aviso do Kuma
+  falhou* se resolve 5 min depois da última falha, consertado ou não.
 - O `node_exporter` do Proxmox mede o host inteiro: os LXCs entram somados.
   O consumo de cada container não é coletado, nem o uso do thin pool do
   Proxmox, onde ficam os discos dos LXCs.

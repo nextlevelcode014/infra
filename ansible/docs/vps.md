@@ -32,7 +32,9 @@ Dentro dela, todo playbook da VPS aplica antes o role `vps_host` (e o
   vê nada: é fallback para o dia em que o UFW cair.
 - **Log do Docker com rotação** (10 MB × 3 por container,
   `docker_daemon_options` em `group_vars/vps`), aplicado pelo role que instala
-  o Docker. Só vale para container recriado depois da mudança.
+  o Docker. Só vale para container recriado depois da mudança. Exceção: o
+  `uptime-kuma` loga no journal do host (driver `journald`, ADR 0049), com a
+  retenção do journal; o `docker logs` dele vem do cache do Docker.
 - timezone, pelo role `common`.
 
 ## Atualizar

@@ -143,7 +143,9 @@ groups:
       # (1/min). 15 min sem nenhuma é o Alloy, o Caddy ou o caminho até o Loki.
       # Uma regra por fonte (ADR 0043): fonte nova ganha uma cópia desta, com
       # uid infra-logs-<tenant>, a fonte de dados loki-<tenant> (ADR 0041) e
-      # um servico que escreva bem mais de uma vez em 15 min.
+      # um servico que escreva bem mais de uma vez em 15 min. Container de um
+      # host que já envia: uid infra-logs-<tenant>-<servico> e título
+      # "Fonte sem logs (<tenant>: <servico>)" (ADR 0049).
       - uid: infra-logs
         title: Fonte sem logs (vps)
         condition: C
@@ -174,6 +176,86 @@ groups:
         annotations:
           summary: >-
             {{ if $values.A }}Nenhuma linha de {{ $labels.servico }} no Loki em 15 min{{ else }}sem valor para avaliar os logs{{ end }}
+
+      # A do Uptime Kuma (ADR 0049), no tenant vps: a regra de cima cobre o
+      # Alloy e o caminho até o Loki, esta cobre o driver journald do
+      # container. O Kuma saudável quase não loga; o sinal de vida é o
+      # backup das 03:00, que para e sobe o container todo dia e escreve o
+      # começo do Kuma. Daí 26 h, como o monitor push do backup: 15 min
+      # dispararia toda noite. Não vai ao investigador (investigar: nao): o
+      # MCP dele não olha mais de 6 h, e a causa é o backup ou o driver.
+      - uid: infra-logs-vps-uptime-kuma
+        title: "Fonte sem logs (vps: uptime-kuma)"
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 93600, to: 0 }
+            datasourceUid: loki-vps
+            model:
+              refId: A
+              expr: absent_over_time({servico="uptime-kuma"}[26h])
+              queryType: instant
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              datasource: { type: __expr__, uid: __expr__ }
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels:
+          severidade: aviso
+          investigar: nao
+        annotations:
+          summary: >-
+            {{ if $values.A }}Nenhuma linha de {{ $labels.servico }} no Loki em 26 h{{ else }}sem valor para avaliar os logs{{ end }}
+
+      # O Kuma não conseguiu mandar um aviso (#186): o SMTP recusou, o
+      # matrix.org caiu. É o caminho que não depende do e-mail nem do Matrix.
+      # O Kuma loga "Cannot send notification to <aviso>" (e "cert" ou
+      # "domain" no meio, para o certificado e o domínio); a linha seguinte,
+      # o erro, fica no Explore. O "Testar" da interface não passa por aqui:
+      # o erro dele aparece na tela. Uma instância por aviso que falhou.
+      # É um evento, não um estado: a regra se resolve 5 min depois da
+      # última falha, consertado ou não. Não vai ao investigador
+      # (investigar: nao): a linha já diz o canal e o motivo.
+      - uid: infra-kuma-aviso
+        title: Aviso do Kuma falhou
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: loki-vps
+            model:
+              refId: A
+              expr: >-
+                sum by (servico, aviso) (count_over_time({servico="uptime-kuma"}
+                |~ `Cannot send [a-z ]*notification to `
+                | regexp `Cannot send [a-z ]*notification to (?P<aviso>[^:]+)` [5m]))
+              queryType: instant
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              datasource: { type: __expr__, uid: __expr__ }
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        # Sem falha, a consulta não devolve série: vazio é o normal.
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels:
+          severidade: critico
+          investigar: nao
+        annotations:
+          summary: >-
+            {{ if $values.A }}O Uptime Kuma não conseguiu enviar {{ humanize $values.A.Value }} aviso(s) por {{ $labels.aviso }} em 5 min{{ else }}sem valor para avaliar os avisos do Kuma{{ end }}
 
       # A do Pi (ADR 0043). O sinal de vida é o systemd, e o kernel passa
       # horas calado. As linhas regulares do systemd vêm quase todas do

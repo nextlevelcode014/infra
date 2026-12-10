@@ -58,6 +58,10 @@ contactPoints:
 # alerta novo num grupo vivo chegou ao investigador 2,5 min depois do aviso
 # original. Com 2 min, chega antes e entra no incidente certo.
 # Todo alerta tem alertname: o matcher =~ .+ pega todos.
+#
+# Regra com o rótulo investigar: nao fica só no aviso: o alerta já diz a
+# causa, e cada investigação gasta uma autorização (ADR 0049). Alerta sem o
+# rótulo tem investigar vazio, diferente de nao, e vai ao investigador.
 policies:
   - orgId: 1
     receiver: ntfy
@@ -73,6 +77,7 @@ policies:
       - receiver: investigador
         object_matchers:
           - ['alertname', '=~', '.+']
+          - ['investigar', '!=', 'nao']
         group_by: ['grafana_folder']
         group_wait: 60s
         group_interval: 2m

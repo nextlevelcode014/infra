@@ -18,6 +18,14 @@ services:
       envio:
     ports:
       - "127.0.0.1:{{ uptime_kuma_port }}:3001"
+    # Log no journal do host, para o Alloy levar ao Loki o "Cannot send
+    # notification" de um aviso que falhou (ADR 0049). O docker logs continua
+    # funcionando pelo cache do Docker (dual logging). Só este container: o
+    # AutoKuma despeja segredos no log quando um arquivo falha ao parsear.
+    logging:
+      driver: journald
+      options:
+        tag: uptime-kuma
 
   # Cria e atualiza os monitores a partir dos arquivos que o Ansible gera.
   # Sem o socket do Docker: só a fonte de arquivos fica ligada.

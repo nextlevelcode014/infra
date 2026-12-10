@@ -1,6 +1,7 @@
 // Gerido pelo Ansible. Do journal do host ao Loki da observabilidade.
-// Só entram as unidades de alloy_unidades, cada uma com o seu servico, e o
-// kernel, se alloy_kernel_servico estiver definido.
+// Só entram as unidades de alloy_unidades e os containers de
+// alloy_containers, cada um com o seu servico, e o kernel, se
+// alloy_kernel_servico estiver definido.
 //
 // Rótulos: servico e ambiente, e mais nada (ADR 0037). Status, caminho e
 // duração estão no JSON da linha e se filtram com `| json` na consulta.
@@ -14,6 +15,19 @@ loki.relabel "journal" {
     regex         = `{{ u.unidade | regex_escape }}`
     target_label  = "servico"
     replacement   = "{{ u.servico }}"
+  }
+{% endfor %}
+{% for c in alloy_containers %}
+
+  // Driver journald do Docker (ADR 0049): a unidade é a docker.service,
+  // então a escolha é pelo nome do container. O CONTAINER_NAME qualquer
+  // processo do host escreve; o _SYSTEMD_UNIT é o journald que põe. Os dois
+  // juntos: só o dockerd escreve um nome de container que vale.
+  rule {
+    source_labels = ["__journal__systemd_unit", "__journal_container_name"]
+    regex         = `docker\.service;{{ c.container | regex_escape }}`
+    target_label  = "servico"
+    replacement   = "{{ c.servico }}"
   }
 {% endfor %}
 {% if alloy_kernel_servico %}
@@ -53,8 +67,16 @@ loki.process "conteudo" {
     drop_counter_reason = "mais_velha_que_o_loki_aceita"
   }
 
+  // Cores ANSI (o Uptime Kuma colore o log). Saem antes das remoções
+  // abaixo, para um código de cor no meio não esconder um segredo delas, e
+  // para a consulta no Loki casar o texto puro.
   stage.replace {
-    expression = `(?i)authorization:\s*bearer\s+([^\s"&]+)`
+    expression = `(\x1b\[[0-9;]*m)`
+    replace    = ""
+  }
+
+  stage.replace {
+    expression = `(?i)authorization['"]?\s*:\s*['"]?bearer\s+([^\s"'&,}]+)`
     replace    = "<removido>"
   }
 

@@ -1,8 +1,10 @@
 ---
 - name: Exigir ao menos uma fonte do journal
   ansible.builtin.assert:
-    that: alloy_unidades | length > 0 or alloy_kernel_servico | length > 0
-    fail_msg: Defina alloy_unidades ou alloy_kernel_servico para o host.
+    that: >-
+      alloy_unidades | length > 0 or alloy_containers | length > 0
+      or alloy_kernel_servico | length > 0
+    fail_msg: Defina alloy_unidades, alloy_containers ou alloy_kernel_servico para o host.
 
 - name: Preparar o diretório da stack
   ansible.builtin.include_role:

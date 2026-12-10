@@ -1,6 +1,6 @@
 ---
-# Alloy da VPS: envia o journal do Caddy ao Loki da observabilidade, pela
-# tailnet (docs/observabilidade.md). Aplicar depois do observabilidade.yml.
+# Alloy da VPS: envia o journal do Caddy e o log do Uptime Kuma ao Loki da
+# observabilidade, pela tailnet (docs/observabilidade.md). Aplicar depois do observabilidade.yml.
 - name: Configurar o Alloy da VPS
   hosts: vps
   gather_facts: true

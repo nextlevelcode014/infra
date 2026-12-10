@@ -2,8 +2,8 @@
 
 **Status em 08/12/2026:** etapas 1 a 3 ensaiadas no `lab`, com o critério
 de saída cumprido. Etapa 4 (Kubernetes) descartada. Etapa 5 em andamento:
-o LXC de observabilidade coleta logs do Caddy da VPS e do kernel e do
-systemd do Pi, e métricas dos dois
+o LXC de observabilidade coleta logs do Caddy e do Uptime Kuma da VPS e do
+kernel e do systemd do Pi, e métricas dos dois
 Caddys, do Anubis do forge, do Forgejo e dos hosts (Proxmox, Pi e VPS)
 ([ADR 0042](../decisoes/0042-metricas-dos-hosts-e-servicos-so-pela-tailnet.md)).
 As regras de alerta avisam pelo ntfy do próprio LXC
@@ -18,7 +18,10 @@ inclusive com o Caddy do Proxmox medindo cada site (#170). Os painéis
 *Hosts*, *Caminho do forge* e *Caddy do Proxmox* estão no Grafana, e o
 *Caminho do forge* apontou o trecho de uma degradação sem consulta à mão
 (#170). O Kuma avisa por e-mail, uma vez por grupo de host (ADR 0045), e
-pelo Matrix, como segundo caminho (ADR 0046). Segue, por último, o
+pelo Matrix, como segundo caminho (ADR 0046), e um aviso que o Kuma não
+consegue mandar chega pelo ntfy (#186,
+[ADR 0049](../decisoes/0049-log-de-container-pelo-driver-journald.md)).
+Segue, por último, o
 investigador: o relatório dele vai pelo Matrix, numa sala cifrada, pelo
 container `entrega-matrix`, já no LXC
 ([ADR 0047](../decisoes/0047-relatorio-do-investigador-pelo-matrix-com-cifra.md)).
@@ -532,6 +535,28 @@ código do `df4b80c`). O container `forgejo` parou às 12:55:41 UTC e voltou às
 
 Com isso, o aviso externo do cenário de indisponibilidade do critério de
 saída está cumprido.
+
+**Falha do aviso do Kuma no ntfy em 10/12/2026** (#186, ADR 0049). A
+recusa de 04 a 06/12 só apareceu no ensaio porque estava só no log do
+Kuma. O container `uptime-kuma` passou ao driver `journald`, o Alloy da VPS
+o escolhe pelo nome (`servico="uptime-kuma"`, tenant `vps`) e a regra
+*Aviso do Kuma falhou* avisa pelo ntfy, sem passar pelo investigador. O
+Kuma saudável escreve quase nada: em ~36 h, as linhas regulares foram as
+do começo diário que o backup provoca, daí a *Fonte sem logs
+(vps: uptime-kuma)* com 26 h. O log de 04 a 06/12 se perdeu com a recriação do
+container em 07/12, então a regra foi conferida por ensaio, não pelas
+recusas reais.
+
+Aplicado do código `20a7a5a`, na ordem Alloy, Kuma e observabilidade. No
+Loki, as 24 primeiras linhas do Kuma batiam com o journal: nenhuma se
+perdeu. O ensaio de `ansible/docs/uptime-kuma.md` passou de ponta a ponta.
+Às 13:59:36 UTC o Kuma registrou `Cannot send notification to teste-falha`
+(`ENOTFOUND smtp.invalid`). A linha chegou ao Loki, a regra foi a
+`alerting` e o ntfy avisou no celular. Apagados o monitor e o aviso, a
+regra voltou ao normal às 14:05 UTC, e o Grafana mandou o *resolvido*. A
+primeira tentativa não testou nada: o monitor novo veio com `E-mail` e
+`Matrix` marcados, por serem padrão, e a queda saiu por eles sem erro. O
+passo 2 do ensaio agora manda desmarcar os dois.
 
 Para cada ensaio, registrar os SHAs do cenário e do código correspondente,
 comandos literais, versões, resultado, alcance e limites. Usar cópias
