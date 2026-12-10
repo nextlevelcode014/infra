@@ -19,8 +19,9 @@ classificação, e qualquer comando que falhar interrompe a verificação.
 | Terraform Proxmox ou módulo LXC | `tofu fmt -check -diff` no root e no módulo, `tofu init -backend=false -input=false -lockfile=readonly` e `tofu validate` no root (OpenTofu, ADR 0050) | Providers fixados pelo lock. Inicialização pode baixar providers para a cópia temporária |
 | Rede do runner (`ansible/vars/rede-runner.yml`) | Checks do root Proxmox e do Ansible | Terraform e Ansible leem os mesmos parâmetros |
 | Terraform Hetzner | Os mesmos comandos no root `terraform/hetzner` | Mesmo isolamento, com o lock do root Hetzner |
+| Go da entrega-matrix (`ansible/roles/observabilidade/files/entrega-matrix/`) e `defaults/main.yml` do role, que tem a tag da imagem | Só com `--go`: `gofmt -l`, `go vet -tags goolm`, `go mod verify` e a trava contra a `crypto/libolm`, no Podman com a imagem do role | Integração com requisitos especiais: baixa a imagem e os módulos ([Go da entrega-matrix](#go-da-entrega-matrix)). Sem `--go`, a saída diz `NÃO EXECUTADO` |
 | Ansible, incluindo roles, inventário e dependências | `ansible-playbook -i localhost, --syntax-check` no `site.yml` e nos playbooks. Regressões de DNS, Forgejo e AdGuard | Inventário fictício; só no syntax-check, padrões de hosts sem correspondência são ignorados. API HTTP simulada em loopback e arquivos descartáveis. O teste DNS usa `systemctl --root` numa árvore temporária |
-| `verificar.py` | Todos os checks locais | Mesmo efeito dos checks individuais |
+| `verificar.py` | Todos os checks locais (o Go só com `--go`) | Mesmo efeito dos checks individuais |
 | `.forgejo/workflows/` | Todos os checks locais | Mudança na orquestração da CI deve validar os componentes que ela pode selecionar |
 | Markdown, política Tailscale ou `.gitignore` | Conferência de valores privados no diff | Revisão da política Tailscale é manual |
 | Config do Claude Code (`.claude/`) | Conferência de valores privados no diff | Revisão do hook é manual; os casos ensaiados ficam no PR |
@@ -88,8 +89,9 @@ Referência para reprodução em Linux: Git, Python **3.14.8**, OpenTofu
 inclui as coleções citadas pelos playbooks. A coleção adicional é procurada
 em `~/.ansible/collections`, com alternativa explícita em
 `--colecoes /caminho/collections`. O diretório deve conter
-`ansible_collections/artis3n/tailscale`. Confira as versões antes do ensaio
-e registre diferenças no PR.
+`ansible_collections/artis3n/tailscale`. Só com `--go`, Podman sem
+root **6.2.1**. Confira as versões antes do ensaio e registre diferenças
+no PR.
 
 Para usar apenas providers disponíveis num espelho local:
 
@@ -112,3 +114,28 @@ permitido.
 Integração DNS por namespaces, consultas a provedores reais e operações em
 máquinas têm procedimentos no [guia DNS](../ansible/docs/lxc-dns.md#testes-locais).
 Registre a execução pelo [contrato de evidências](fluxo-de-mudanca.md).
+
+## Go da entrega-matrix
+
+A CI não tem socket de container (ADR 0027), então o check do Go é opt-in
+([ADR 0051](decisoes/0051-go-da-entrega-matrix-conferido-fora-da-ci.md)).
+Quando a seleção mostrar `Go (entrega-matrix): NÃO EXECUTADO`, repita na
+sua máquina:
+
+```bash
+python3 verificar.py pr origin/main HEAD --go
+```
+
+Precisa de Podman sem root e de saída HTTPS para o Docker Hub e o
+`proxy.golang.org`. A primeira fase baixa a imagem do role
+(`observabilidade_entrega_matrix_imagem_go`), se faltar, e os módulos do
+`go.sum` para o diretório temporário. A segunda roda os checks com
+`--network=none` e `GOPROXY=off`. É a exceção ao ambiente descartável dos
+outros checks: o Podman recebe o `HOME` e os `XDG_*` da sua sessão, e com
+eles lê a config de containers do usuário (`~/.config/containers/`) e as
+credenciais de registry do `auth.json`. Uma rede, volume ou `env` padrão
+definido lá muda o check sem aparecer na saída. Confira na saída `all modules verified`
+e o fim `Verificações selecionadas concluídas.`; registre no PR a versão do
+Podman e o `go version` impressos. A imagem fica no armazenamento do Podman
+(`podman image rm` a remove). O build com cgo e o link estático só são
+conferidos no `docker_image_build`, na aplicação.

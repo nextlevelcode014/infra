@@ -60,7 +60,7 @@ jobs:
             echo
             echo 'A seleção usa o diff entre a base e o SHA proposto; não há filtro de caminhos no evento, então mudanças documentais também recebem este check.'
             echo
-            grep -E '^Perfil |^Terraform:|^Ansible:|^\[.*\]|^Verificações selecionadas concluídas\.' "$log" || true
+            grep -E '^Perfil |^Terraform:|^Ansible:|^Go \(entrega-matrix\):|^\[.*\]|^Verificações selecionadas concluídas\.' "$log" || true
             echo
             if [ "$resultado" -eq 0 ]; then
               echo 'Resultado: aprovado.'
@@ -68,7 +68,7 @@ jobs:
               echo "Resultado: falhou (código $resultado)."
             fi
             echo
-            echo 'Limites: este job executa o perfil `pr` de `verificar.py`. A definição de checks obrigatórios para merge pertence à Etapa 7.'
+            echo 'Limites: este job executa o perfil `pr` de `verificar.py`, sem `--go`: o Go da entrega-matrix, quando selecionado, roda fora da CI (ADR 0051). A definição de checks obrigatórios para merge pertence à Etapa 7.'
           } >> "$GITHUB_STEP_SUMMARY"
           rm -f "$log"
           exit "$resultado"

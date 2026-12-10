@@ -15,7 +15,8 @@ COPY main.go ./
 
 # A cifra é o goolm, em Go. Na v0.33.0 o padrão ainda é a libolm, que sai
 # com -tags goolm; se ela voltar às dependências (tag esquecida, versão nova
-# que mude a regra), o build para aqui.
+# que mude a regra), o build para aqui. O verificar.py --go repete esta
+# trava antes do PR (ADR 0051): mude as duas juntas.
 RUN if go list -deps -tags goolm . | grep -qx 'maunium.net/go/mautrix/crypto/libolm'; then \
         echo 'crypto/libolm nas dependências: confira a tag goolm' >&2; exit 1; \
     fi

@@ -20,6 +20,12 @@ IPS_GENERICOS = {"100.64.0.0", "100.100.100.100", "100.127.255.255"}
 FIXTURES_DNS = {"b/ansible/roles/lxc_dns/tests/integracao.py"}
 ROOTS = {Path("terraform"), Path("terraform/hetzner")}
 MODULO_LXC = Path("terraform/modules/lxc")
+# Código Go que vai para a máquina dentro de um role (ADR 0051). A imagem do
+# build vem do role, com a tag que o LXC usa no docker_image_build.
+ENTREGA_MATRIX = Path("ansible/roles/observabilidade/files/entrega-matrix")
+DEFAULTS_OBSERVABILIDADE = Path("ansible/roles/observabilidade/defaults/main.yml")
+VARIAVEL_IMAGEM_GO = "observabilidade_entrega_matrix_imagem_go"
+LIBOLM = "maunium.net/go/mautrix/crypto/libolm"
 CHAVE_PUBLICA_FICTICIA = (
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIE2KoaFI8P7vBpDODBgikCziATYb8eyH1rXXicOIQWnY verificacao-local"
 )
@@ -111,12 +117,84 @@ def sintaxe(pasta, playbooks, ambiente):
         executar([*comando, playbook], pasta, ambiente)
 
 
+def imagem_go(copia):
+    defaults = (copia / DEFAULTS_OBSERVABILIDADE).read_text()
+    achado = re.search(rf'^{VARIAVEL_IMAGEM_GO}:\s*"?([^"\s]+)"?\s*$', defaults, re.MULTILINE)
+    if not achado:
+        raise ValueError(f"{VARIAVEL_IMAGEM_GO} não encontrada em {DEFAULTS_OBSERVABILIDADE}")
+    imagem = achado.group(1)
+    # O Docker do LXC completa o nome curto com o Docker Hub; o Podman
+    # perguntaria ou recusaria, então o nome vai completo.
+    if "/" not in imagem:
+        imagem = "docker.io/library/" + imagem
+    elif "." not in imagem.split("/", 1)[0]:
+        imagem = "docker.io/" + imagem
+    return imagem
+
+
+def go(copia, temporario):
+    """Confere a entrega-matrix num container do Go, em duas fases (ADR 0051)."""
+    imagem = imagem_go(copia)
+    fonte = (copia / ENTREGA_MATRIX).resolve()
+    modulos = temporario / "go-modulos"
+    modulos.mkdir()
+    # O Podman sem root guarda as imagens no HOME do usuário e precisa do
+    # diretório de runtime da sessão; o HOME temporário dos outros checks
+    # baixaria a imagem a cada execução.
+    ambiente = {
+        chave: os.environ[chave]
+        for chave in ("PATH", "HOME", "XDG_RUNTIME_DIR", "XDG_CONFIG_HOME", "XDG_DATA_HOME")
+        if chave in os.environ
+    }
+    base = [
+        "podman", "run", "--rm",
+        "--volume", f"{fonte}:/src:ro", "--workdir", "/src",
+        # Toolchain da imagem, nunca baixar outra pelo go.mod.
+        "--env", "GOTOOLCHAIN=local", "--env", "GOCACHE=/tmp/go-build",
+    ]
+    executar(["podman", "--version"], fonte, ambiente)
+
+    # Fase 1, com rede: a imagem (se faltar) e os módulos do go.sum.
+    # -modcacherw deixa o cache apagável junto com o diretório temporário.
+    executar([
+        *base, "--pull=missing",
+        "--volume", f"{modulos}:/go/pkg/mod",
+        "--env", "GOFLAGS=-mod=readonly -modcacherw",
+        imagem, "go", "mod", "download",
+    ], fonte, ambiente)
+
+    # Fase 2, sem rede e com os módulos só para leitura: o que roda aqui
+    # não consegue baixar nem trocar dependência.
+    offline = [
+        *base, "--pull=never", "--network=none",
+        "--volume", f"{modulos}:/go/pkg/mod:ro",
+        "--env", "GOFLAGS=-mod=readonly", "--env", "GOPROXY=off",
+        imagem, "sh", "-euc",
+    ]
+    executar([*offline, "go version"], fonte, ambiente)
+    executar([*offline, 'f=$(gofmt -l .); [ -z "$f" ] || { echo "gofmt: $f" >&2; exit 1; }'],
+             fonte, ambiente)
+    # A imagem não tem gcc (o Dockerfile instala antes do build). Sem cgo, o
+    # go-sqlite3 compila o stub; o main.go é checado inteiro do mesmo jeito.
+    executar([*offline, "CGO_ENABLED=0 go vet -tags goolm ."], fonte, ambiente)
+    executar([*offline, "go mod verify"], fonte, ambiente)
+    # A mesma trava do Dockerfile, com cgo ligado como no build: go list não
+    # compila, então não precisa do gcc.
+    executar([*offline, (
+        "d=$(CGO_ENABLED=1 go list -deps -tags goolm .); "
+        f"if printf '%s\\n' \"$d\" | grep -qx '{LIBOLM}'; then "
+        "echo 'crypto/libolm nas dependências: confira a tag goolm' >&2; exit 1; fi"
+    )], fonte, ambiente)
+
+
 def verificar(copia, caminhos, args, temporario, ambiente):
     roots = set()
     conferir_ansible = False
+    conferir_go = False
     if args.perfil == "completo" or Path("verificar.py") in caminhos:
         roots.update(ROOTS)
         conferir_ansible = True
+        conferir_go = True
 
     for caminho in caminhos:
         # Markdown dentro de files/ ou templates/ de um role vai para a
@@ -141,6 +219,13 @@ def verificar(copia, caminhos, args, temporario, ambiente):
             print(f"Revisão manual da política Tailscale: {caminho}")
         elif caminho.is_relative_to(".claude"):
             print(f"Revisão manual da config do Claude Code: {caminho}")
+        elif caminho.is_relative_to(ENTREGA_MATRIX):
+            # O Ansible não lê esses arquivos: só o docker_image_build no LXC.
+            conferir_go = True
+        elif caminho == DEFAULTS_OBSERVABILIDADE:
+            # Tem a tag da imagem do Go, além das variáveis do role.
+            conferir_ansible = True
+            conferir_go = True
         elif caminho.is_relative_to("ansible"):
             conferir_ansible = True
         else:
@@ -148,6 +233,14 @@ def verificar(copia, caminhos, args, temporario, ambiente):
 
     print("Terraform:", ", ".join(map(str, sorted(roots))) or "sem roots selecionados", flush=True)
     print("Ansible:", "sintaxe e regressões locais" if conferir_ansible else "sem alteração", flush=True)
+    if not conferir_go:
+        print("Go (entrega-matrix): sem alteração", flush=True)
+    elif args.go:
+        print("Go (entrega-matrix): gofmt, vet, mod verify e trava da libolm, no Podman", flush=True)
+    else:
+        # A CI não tem socket de container (ADR 0027): o check é opt-in.
+        print("Go (entrega-matrix): NÃO EXECUTADO, selecionado mas sem --go; "
+              "registre no PR ou repita com --go", flush=True)
     if conferir_ansible:
         pasta = copia / "ansible"
         env = ambiente_ansible(ambiente, temporario, pasta, args.colecoes.resolve())
@@ -175,6 +268,8 @@ def verificar(copia, caminhos, args, temporario, ambiente):
         (ssh / "id_ed25519.pub").write_text(chave)
         formatos.add(MODULO_LXC)
     terraform(copia, roots, formatos, ambiente, args.espelho_providers and args.espelho_providers.resolve())
+    if conferir_go and args.go:
+        go(copia, temporario)
 
 
 def main():
@@ -186,6 +281,10 @@ def main():
         help="Revisão proposta, igual ao HEAD do checkout; opcional só em privacidade",
     )
     parser.add_argument("--espelho-providers", type=Path, help="Espelho local exclusivo do Terraform")
+    parser.add_argument(
+        "--go", action="store_true",
+        help="Confere o Go da entrega-matrix no Podman; baixa a imagem e os módulos (ADR 0051)",
+    )
     parser.add_argument(
         "--colecoes", type=Path, default=Path.home() / ".ansible/collections",
         help="Diretório pai de ansible_collections para coleções adicionais",
