@@ -32,11 +32,11 @@ vault_proxmox_token_secret: "CHANGE-ME"
 vault_tailscale_authkey: "tskey-auth-CHANGE-ME"
 
 # Segredo estável de assinatura dos tokens. Gere com openssl rand -hex 32.
-vault_bread_of_life_token_secret: "CHANGE-ME"
+# Mora no all.sops.yaml (ADR 0052): vault_bread_of_life_token_secret.
 
 # IPs Tailscale exatos dos clientes. Inclua IPv4 e IPv6 se usados no acesso.
 # Lista vazia mantém a rota do Bread of Life fechada no Caddy.
-vault_bread_of_life_client_ips: []
+# Mora no all.sops.yaml (ADR 0052): vault_bread_of_life_client_ips.
 
 # Senha do Postgres do Forgejo. Vai parar em texto no
 # {{ forgejo_dir }}/docker-compose.yml do container, então use uma senha
@@ -114,20 +114,21 @@ vault_vaultwarden_smtp_password: "CHANGE-ME"
 # Stack Arr (Pi). As API keys são geradas por cada app (Settings → General
 # → API Key) e a senha é a da WebUI do qBittorrent: nada disso configura os
 # apps, só deixa o decluttarr falar com eles.
-vault_arr_radarr_api_key: "CHANGE-ME"
-vault_arr_sonarr_api_key: "CHANGE-ME"
+# Mora no all.sops.yaml (ADR 0052): vault_arr_radarr_api_key.
+# Mora no all.sops.yaml (ADR 0052): vault_arr_sonarr_api_key.
+# Não é segredo: fica aqui, fora do SOPS, cuja máscara apagaria a palavra.
 vault_arr_qbit_username: "admin"
-vault_arr_qbit_password: "CHANGE-ME"
+# Mora no all.sops.yaml (ADR 0052): vault_arr_qbit_password.
 
 # WireGuard da ProtonVPN para o gluetun do Pi. Gere em account.protonvpn.com →
 # Downloads → WireGuard configuration: PrivateKey e Address do [Interface].
-vault_gluetun_wireguard_private_key: "CHANGE-ME"
-vault_gluetun_wireguard_addresses: "10.2.0.2/32"
+# Mora no all.sops.yaml (ADR 0052): vault_gluetun_wireguard_private_key.
+# Mora no all.sops.yaml (ADR 0052): vault_gluetun_wireguard_addresses.
 
 # Outra config WireGuard, só para o pi-lab (staging). Precisa ser uma config
 # separada: a mesma chave em duas máquinas derruba o túnel do Pi.
-vault_gluetun_staging_wireguard_private_key: "CHANGE-ME"
-vault_gluetun_staging_wireguard_addresses: "10.2.0.2/32"
+# Mora no all.sops.yaml (ADR 0052): vault_gluetun_staging_wireguard_private_key.
+# Mora no all.sops.yaml (ADR 0052): vault_gluetun_staging_wireguard_addresses.
 
 # server.secret_key do SearXNG (assina os cookies de preferência; trocar
 # desloga os navegadores). Gere com `openssl rand -hex 32`.
@@ -135,22 +136,22 @@ vault_gluetun_staging_wireguard_addresses: "10.2.0.2/32"
 
 # Immich. Senha do Postgres SÓ com letras e números: o .env é env_file e o
 # Compose interpola '$' nele (o Postgres receberia outra senha, em silêncio).
-vault_immich_db_password: "CHANGE-ME"
+# Mora no all.sops.yaml (ADR 0052): vault_immich_db_password.
 
 # FMD. Auth key do sidecar (só usada se o estado do nó se perder) e o token de
 # cadastro: o serviço é público pelo Funnel, e vazio = qualquer um cria conta.
 # Gere com: openssl rand -base64 32
-vault_fmd_ts_authkey: "tskey-auth-CHANGE-ME"
-vault_fmd_registration_token: "CHANGE-ME"
+# Mora no all.sops.yaml (ADR 0052): vault_fmd_ts_authkey.
+# Mora no all.sops.yaml (ADR 0052): vault_fmd_registration_token.
 
 # Exit node (Tailscale + ProtonVPN). A config WireGuard é OUTRA, separada da
 # do gluetun: a mesma chave em dois lugares derruba um dos túneis.
-vault_exit_node_ts_authkey: "tskey-auth-CHANGE-ME"
-vault_exit_node_wireguard_private_key: "CHANGE-ME"
+# Mora no all.sops.yaml (ADR 0052): vault_exit_node_ts_authkey.
+# Mora no all.sops.yaml (ADR 0052): vault_exit_node_wireguard_private_key.
 
 # Segredo do coturn (TURN do Nextcloud Talk), o mesmo que vai na config do
 # Talk. Gere com `openssl rand -hex 32`.
-vault_nextcloud_turn_secret: "CHANGE-ME"
+# Mora no all.sops.yaml (ADR 0052): vault_nextcloud_turn_secret.
 
 # Uptime Kuma: o admin criado no primeiro acesso (o AutoKuma entra com ele) e
 # o aviso por e-mail, que sai pelo Mailserver com a conta monitor@. A senha

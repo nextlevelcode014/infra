@@ -27,10 +27,12 @@ Os symlinks vêm do role `secure_links` (`meta/main.yml`): o compose usa
 
 ## Antes de aplicar
 
-- **Vault** (modelo em `vault.yml.example`), usado só pelo decluttarr:
+- **SOPS** (`inventory/group_vars/all.sops.yaml`, [`docs/segredos.md`](../../docs/segredos.md)),
+  usado só pelo decluttarr:
   `vault_arr_radarr_api_key` e `vault_arr_sonarr_api_key` (Settings →
-  General → API Key de cada app), e `vault_arr_qbit_username` /
-  `vault_arr_qbit_password` (os da WebUI do qBittorrent).
+  General → API Key de cada app) e `vault_arr_qbit_password` (a senha da
+  WebUI do qBittorrent). O usuário (`vault_arr_qbit_username`) fica no vault:
+  não é segredo, e a máscara do SOPS apagaria a palavra de toda a saída.
 - **gluetun** com a config WireGuard (`docs/gluetun.md`). O role do gluetun
   entra como dependência.
 - **ACL** (`tailscale/policy.hujson`), já na política: `tag:caddy` →
@@ -72,7 +74,8 @@ Os symlinks vêm do role `secure_links` (`meta/main.yml`): o compose usa
    keys), Sonarr/Radarr → qBittorrent (`gluetun:8090`), Jellyseerr →
    Jellyfin e *arr. É manual porque cada app guarda a sua config no próprio
    banco. Depois, as API keys do Radarr e do Sonarr e a senha do qBittorrent
-   vão para o vault, e reaplique o passo 3 para o decluttarr.
+   vão para o SOPS (`sops inventory/group_vars/all.sops.yaml`), o usuário do
+   qBittorrent para o vault, e reaplique o passo 3 para o decluttarr.
 
    Confira: `docker logs decluttarr --tail 20` sem erro de autenticação.
 
@@ -99,7 +102,7 @@ Restore: `docs/arr-stack-restore.md`.
 
 - **Credencial trocada num app** (API key, senha do qBittorrent): os apps
   guardam cópia da credencial uns dos outros, e nada ressincroniza. Troque
-  em todo app que a usa, no vault e reaplique (#23 quer tirar isso da mão).
+  em todo app que a usa, no SOPS e reaplique (#23 quer tirar isso da mão).
 - **qBittorrent sem rede depois de recriar o gluetun:** o role do gluetun o
   recria sozinho (`docs/gluetun.md`, "Operação").
 - **Atualizar:** `pi-atualizar.yml` (`docs/pi.md`, "Atualizar"), com o

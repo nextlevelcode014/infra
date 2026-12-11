@@ -25,8 +25,9 @@ tráfego P2P, deixando os dependentes sem rede. O `arr-stack.yml` e o
 
 ## Antes de aplicar
 
-- **Config WireGuard da ProtonVPN**, no vault
-  (`vault_gluetun_wireguard_private_key` e
+- **Config WireGuard da ProtonVPN**, no SOPS
+  (`inventory/group_vars/all.sops.yaml`, [`docs/segredos.md`](../../docs/segredos.md);
+  `vault_gluetun_wireguard_private_key` e
   `vault_gluetun_wireguard_addresses`): em account.protonvpn.com → Downloads
   → WireGuard configuration, o `PrivateKey` e o `Address` do `[Interface]`.
   É manual porque a Proton não tem API para gerar a config.
@@ -68,7 +69,7 @@ Os dependentes sobem com o playbook de cada um: `docs/arr-stack.md` e
 
 ## Backup
 
-Nenhum: o gluetun não guarda dado. A config inteira vem do repo e do vault.
+Nenhum: o gluetun não guarda dado. A config inteira vem do repo e do SOPS.
 
 ## Operação
 
@@ -87,7 +88,8 @@ Nenhum: o gluetun não guarda dado. A config inteira vem do repo e do vault.
   IP da Proton.
 
 - **Trocar a config WireGuard** (chave revogada, outra conta): gere uma nova
-  como em "Antes de aplicar", troque no vault e reaplique. O gluetun é
+  como em "Antes de aplicar", troque no SOPS
+  (`sops inventory/group_vars/all.sops.yaml`) e reaplique. O gluetun é
   recriado, e os dependentes junto.
 
 - **Dependente novo** (outro serviço saindo pela VPN): o nome do container

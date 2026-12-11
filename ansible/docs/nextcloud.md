@@ -7,7 +7,7 @@ fora do próprio AIO:
   (`nextcloud-aio-nextcloud`, `-database`, `-apache`, `-talk`,
   `-collabora`…) são criados e geridos pelo AIO, não pelo Ansible;
 - o **coturn** do Talk (`/opt/coturn-turn`, `network_mode: host`), com o
-  segredo vindo do vault;
+  segredo vindo do SOPS;
 - o **`tailscale serve` do host**, que publica só a interface do AIO, na
   tailnet.
 
@@ -23,8 +23,9 @@ domínio, e no pi-lab o ensaio não diria muito.
 
 ## Antes de aplicar
 
-- **Vault:** `vault_nextcloud_turn_secret` (`openssl rand -hex 32`), o
-  segredo compartilhado entre o coturn e o Talk.
+- **SOPS:** `vault_nextcloud_turn_secret` (`openssl rand -hex 32`), o
+  segredo compartilhado entre o coturn e o Talk, no
+  `inventory/group_vars/all.sops.yaml` ([`docs/segredos.md`](../../docs/segredos.md)).
 - **ACL** (`tailscale/policy.hujson`), já na política:
 
   | De | Para | Portas | Para quê |
@@ -82,7 +83,7 @@ domínio, e no pi-lab o ensaio não diria muito.
    `nextcloud.lab.nextlevelcode.pro:3478`, que aponta para o Caddy e não
    funciona (o Caddy só encaminha HTTPS). Em *Administração → Talk*, deixe só
    o coturn: STUN `<ts_ip>:3479` e TURN `<ts_ip>:3479` (UDP e TCP),
-   com o segredo do `vault_nextcloud_turn_secret`.
+   com o segredo do `vault_nextcloud_turn_secret` (`sops -d --extract '["vault_nextcloud_turn_secret"]' inventory/group_vars/all.sops.yaml`).
 
    Confira: o ❗ ao lado do TURN e o aviso do HPB somem, e uma chamada de
    teste conecta.

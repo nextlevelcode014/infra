@@ -19,11 +19,12 @@ mantém o volume, e o nó, entre aplicações.
 
 ## Antes de aplicar
 
-- **Config WireGuard própria**, no vault (`vault_exit_node_wireguard_private_key`),
+- **Config WireGuard própria**, no SOPS (`vault_exit_node_wireguard_private_key`
+  em `inventory/group_vars/all.sops.yaml`, [`docs/segredos.md`](../../docs/segredos.md)),
   gerada na Proton como a do gluetun (`docs/gluetun.md`, "Antes de
   aplicar"), mas **outra**: a mesma chave em dois lugares derruba um dos
   túneis. Por isso o playbook mira só o `rpi`, nunca o pi-lab.
-- **Auth key** do Tailscale (`vault_exit_node_ts_authkey`), com
+- **Auth key** do Tailscale (`vault_exit_node_ts_authkey`, também no SOPS), com
   `tag:containers`. Só é usada quando o nó não tem estado (volume novo).
 - **ACL** (`tailscale/policy.hujson`), já na política: membros →
   `autogroup:internet`, que é o que deixa usar um exit node.
@@ -63,7 +64,7 @@ mantém o volume, e o nó, entre aplicações.
 
 ## Backup
 
-Nenhum: a config vem do repo e do vault. A identidade do nó mora num volume
+Nenhum: a config vem do repo e do SOPS. A identidade do nó mora num volume
 Docker; perdido o volume, o nó volta novo com a auth key, e o passo 2 da
 instalação se repete.
 

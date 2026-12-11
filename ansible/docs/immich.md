@@ -18,7 +18,8 @@ no IP Tailscale.
 
 ## Antes de aplicar
 
-- **Vault:** `vault_immich_db_password`, **só letras e números**. O `.env` é
+- **SOPS:** `vault_immich_db_password` (`inventory/group_vars/all.sops.yaml`,
+  [`docs/segredos.md`](../../docs/segredos.md)), **só letras e números**. O `.env` é
   `env_file`, e o Compose interpola `$` nele: o Postgres receberia outra
   senha, sem erro.
 - **ACL** (`tailscale/policy.hujson`), já na política: `tag:caddy` →

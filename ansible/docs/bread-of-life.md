@@ -22,9 +22,9 @@ Consulte a [documentação do servidor](https://github.com/matt-shearing/bread-o
    `*.lab.nextlevelcode.pro` aponta para o Caddy do Proxmox. A publicação da
    política depende do console autenticado. O Caddy usa o wildcard e o
    certificado DNS-01 já configurados.
-2. **Vault.** O LXC usa a chave compartilhada `vault_tailscale_authkey`
+2. **Segredos.** O LXC usa a chave compartilhada `vault_tailscale_authkey`
    para entrar na tailnet. Em `ansible/`, gere o segredo de assinatura
-   e inclua-o no vault cifrado. Preencha
+   e inclua-o no SOPS ([`docs/segredos.md`](../../docs/segredos.md)). Preencha
    `vault_bread_of_life_client_ips` com os IPs Tailscale exatos dos dois
    aparelhos. Use `tailscale ip -4` e `tailscale ip -6` no notebook ou
    consulte os nós em **Machines**. Inclua IPv4 e IPv6 conforme o acesso
@@ -32,11 +32,12 @@ Consulte a [documentação do servidor](https://github.com/matt-shearing/bread-o
 
    ```bash
    openssl rand -hex 32
-   ansible-vault edit inventory/group_vars/all/vault.yml
+   sops inventory/group_vars/all.sops.yaml
    ```
 
    Confira no editor `vault_bread_of_life_token_secret` e a lista de IPs.
-   Preserve uma cópia cifrada do vault fora do homelab. Mantenha o mesmo
+   O arquivo vai cifrado no git e não pede cópia à parte
+   ([`docs/fora-da-infra.md`](../../docs/fora-da-infra.md)). Mantenha o mesmo
    segredo em reinstalações e restores. Trocá-lo invalida os tokens emitidos.
 
 ## Instalação
@@ -109,18 +110,19 @@ Consulte a [documentação do servidor](https://github.com/matt-shearing/bread-o
 
 Para inspecionar o serviço, use no LXC
 `docker compose -f /opt/bread-of-life/compose.yml ps`.
-Para suspender o acesso, esvazie `vault_bread_of_life_client_ips` no vault e
+Para suspender o acesso, esvazie `vault_bread_of_life_client_ips` no SOPS
+(`sops inventory/group_vars/all.sops.yaml`) e
 reaplique `ansible-playbook playbooks/caddy.yml --ask-vault-pass --limit caddy`.
 Confira HTTP 403 na URL. Para parar também o backend, execute no LXC
 `docker compose -f /opt/bread-of-life/compose.yml stop sync`.
 Para retomar, reaplique o playbook do serviço e restaure a lista de IPs no
-vault antes de reaplicar o Caddy.
+SOPS antes de reaplicar o Caddy.
 
 Para atualizar, confira a compatibilidade dos clientes e as migrações do
 SQLite. Atualize o commit e o SHA-256 em
 `roles/bread_of_life/defaults/main.yml`, teste e reaplique o playbook.
 Antes de atualizar uma instância com dados, preserve um snapshot consistente
-do SQLite e o vault para recuperação.
+do SQLite para recuperação; os segredos já estão no SOPS, no git.
 
 ## Backup
 

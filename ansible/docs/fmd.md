@@ -34,8 +34,7 @@ app de 2FA quase sempre sumiu junto. O que protege:
 
 ## Antes de aplicar
 
-- **Vault** (`inventory/group_vars/all/vault.yml`, modelo em
-  `vault.yml.example`):
+- **SOPS** (`inventory/group_vars/all.sops.yaml`, [`docs/segredos.md`](../../docs/segredos.md)):
   - `vault_fmd_registration_token` (`openssl rand -base64 32`): o app pede
     para criar conta;
   - `vault_fmd_ts_authkey`: auth key do Tailscale para o sidecar. Só é usada
@@ -91,7 +90,8 @@ app de 2FA quase sempre sumiu junto. O que protege:
 
 5. **Conta, só em instância nova.** No app FMD do celular: servidor
    `https://fmd.lab.nextlevelcode.pro` (o celular na tailnet), token de
-   cadastro do vault e a senha longa da seção acima. É manual porque a conta
+   cadastro (`sops -d --extract '["vault_fmd_registration_token"]' inventory/group_vars/all.sops.yaml`) e a
+   senha longa da seção acima. É manual porque a conta
    nasce no app.
 
    Confira: o login em `https://fmd.lab.nextlevelcode.pro` mostra o aparelho

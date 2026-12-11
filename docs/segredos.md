@@ -155,7 +155,10 @@ Antes de mover a variável dele, o playbook precisa carregar o
    ./mover-para-sops.py vault_<nome> [vault_<outro> ...]
    ```
 
-   Confira: `grep -c '^vault_<nome>: ENC\[' inventory/group_vars/all.sops.yaml` imprime `1`.
+   Confira: cada variável sai como `copiada` e depois `conferida`. O script
+   decifra o arquivo SOPS na memória e compara com o vault, sem mostrar
+   valor; um `DIFERENTE` para tudo, e nada sai do vault. Para comparar de
+   novo sem copiar: `./mover-para-sops.py --conferir vault_<nome> ...`.
 
 2. Rode o playbook do serviço em `--check --diff`. Como o SOPS ganha do
    vault, ele já usa o valor copiado:

@@ -294,12 +294,12 @@ pi-lab. Para outra porta, troque os dois `3000`; `Ctrl+C` fecha o túnel.
 
 2. Gerar uma config WireGuard **nova** na ProtonVPN (account.protonvpn.com →
    Downloads → WireGuard configuration) e pôr `PrivateKey` e `Address` em
-   `vault_gluetun_staging_*`. Não dá para reaproveitar a do Pi: a mesma chave
+   `vault_gluetun_staging_*`, no SOPS. Não dá para reaproveitar a do Pi: a mesma chave
    em duas máquinas derruba o túnel do Pi. É manual porque a ProtonVPN não tem
    API para isso.
 
    ```bash
-   ansible-vault edit inventory/group_vars/all/vault.yml
+   sops inventory/group_vars/all.sops.yaml
    ```
 
 3. Aplicar as flags do LXC (para e sobe o container) e depois a stack:

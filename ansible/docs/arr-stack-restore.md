@@ -46,9 +46,10 @@ ssh ubuntu@nextlevelcode.<tailnet>.ts.net docker compose -f /opt/arr/compose.yml
 
 Todos `Up`. Em `https://sonarr.lab.nextlevelcode.pro` e
 `https://radarr.lab.nextlevelcode.pro`, a biblioteca e *System → Status* sem
-erro de banco. Se as API keys do archive são outras que as do vault (o vault
-mudou depois do backup), acerte o vault e reaplique `arr-stack.yml`, para o
-decluttarr.
+erro de banco. Se as API keys do archive são outras que as do SOPS (o SOPS
+mudou depois do backup), acerte o SOPS
+(`sops inventory/group_vars/all.sops.yaml`) e reaplique `arr-stack.yml`, para
+o decluttarr.
 
 ## Ensaio no pi-lab
 
