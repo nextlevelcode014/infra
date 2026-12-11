@@ -44,8 +44,11 @@ na tailnet. Tudo é acessado pelo Tailscale; a ACL da tailnet está em
 [`ansible/tailscale/`](ansible/tailscale/README.md).
 ## Segredos e valores locais
 
-Nada sensível entra no git. Os segredos do Ansible ficam no `vault.yml`
-cifrado, os do Terraform no `terraform.tfvars`, e os dois têm um
+Nada sensível entra no git **em texto puro**. Os segredos do Ansible estão
+migrando do `vault.yml` (cifrado, fora do git) para o `all.sops.yaml`
+(cifrado com SOPS e age, no git, só os nomes legíveis; ADR 0052 e
+[`docs/segredos.md`](docs/segredos.md)). Os do Terraform ficam no
+`terraform.tfvars`. O `vault.yml` e o `terraform.tfvars` têm um
 `.example` versionado com o que vai em cada chave. O nome da tailnet e os
 IPs Tailscale também ficam fora: nos docs eles aparecem como
 `<tailnet>.ts.net` e `<ts_ip>`.

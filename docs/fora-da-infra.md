@@ -38,6 +38,7 @@ A senha mestra protege tudo junto e é o único item sem cópia: ela é longa,
 | Passphrase do LUKS do Pi | na sua cabeça | campo extra |
 | Passphrase do state do OpenTofu | `~/.config/opentofu/infra-state` | campo extra `opentofu` |
 | Chave SSH dos LXCs | privada só no agente do Bitwarden, `.pub` em `~/.ssh/id_ed25519.pub` | anexo `id_ed25519` (a privada) |
+| Chave age de backup do SOPS | em máquina nenhuma | anexo |
 
 O state do OpenTofu não está na tabela: ele é local e cifrado (ADR 0050),
 e os blocos de `imports.tf` o refazem por import a partir do Proxmox e da
@@ -57,8 +58,13 @@ e o `~/.ssh` com o Nextcloud do Pi (ADR 0018). Pela mesma regra, essa cópia
 não conta: ela serve para a máquina nova voltar rápido, não para reconstruir
 a infra.
 
+A chave age de backup abre o `all.sops.yaml`, para onde os segredos do
+`vault.yml` estão migrando (ADR 0052). As chaves age das máquinas de
+operação não precisam de cópia: perder uma máquina é tirar a pública dela do
+`.sops.yaml` ([`segredos.md`](segredos.md)).
+
 Não precisam de cópia: o clone do repo (está no Forgejo, e qualquer clone
-serve) e os `*.example` (estão no git). Formatar o desktop tem passo a passo
+serve), os `*.example` e o `all.sops.yaml` (estão no git). Formatar o desktop tem passo a passo
 próprio: [`maquina-nova.md`](maquina-nova.md).
 Os itens só do Pi (archives do Borg, backup do Nextcloud) estão em
 `ansible/docs/pi-reconstrucao.md`.

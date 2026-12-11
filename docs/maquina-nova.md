@@ -112,7 +112,7 @@ pelo gerenciador dela.
 1. **Pacotes:**
 
    ```bash
-   sudo pacman -S --needed git ansible opentofu gitea-cli tailscale keepassxc nextcloud-client zen-browser-bin
+   sudo pacman -S --needed git ansible opentofu sops age gitea-cli tailscale keepassxc nextcloud-client zen-browser-bin
    ```
 
    O `zen-browser-bin` vem do repositório `omarchy`. O pacote `ansible` já
@@ -283,7 +283,10 @@ pelo gerenciador dela.
    não decifra o state, a passphrase está errada: confira o campo antes de
    apagar o state para refazê-lo.
 
-9. **Ansible**, de dentro de `ansible/`:
+9. **Ansible**, de dentro de `ansible/`. Antes, a chave age que abre o
+   `all.sops.yaml`: o caminho rápido é a chave de backup
+   ([`segredos.md`](segredos.md), "Preparar uma máquina"). Sem
+   ela, todo comando para com `Failed to get the data key`.
 
    ```bash
    ansible-inventory --graph --ask-vault-pass

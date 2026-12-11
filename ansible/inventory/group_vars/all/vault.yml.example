@@ -7,6 +7,10 @@
 # vault.yml fica fora do git (.gitignore). Os nomes das variáveis abaixo são
 # usados pelos roles ou expostos em inventory/group_vars/all/vars.yml — se
 # renomear aqui, atualize também quem referencia a variável.
+#
+# Este arquivo está encolhendo: cada segredo migrado sai daqui e passa para o
+# all.sops.yaml, cifrado e versionado, com o mesmo nome de variável
+# (ADR 0052, docs/segredos.md). Quem já mudou fica anotado no lugar antigo.
 
 # Tailnet e IPs Tailscale. Não são segredo: ficam aqui só para não aparecerem
 # no repo público. vars.yml os expõe como tailnet, proxmox_host,
@@ -127,7 +131,7 @@ vault_gluetun_staging_wireguard_addresses: "10.2.0.2/32"
 
 # server.secret_key do SearXNG (assina os cookies de preferência; trocar
 # desloga os navegadores). Gere com `openssl rand -hex 32`.
-vault_searxng_secret_key: "CHANGE-ME"
+# Mora no all.sops.yaml (ADR 0052): vault_searxng_secret_key.
 
 # Immich. Senha do Postgres SÓ com letras e números: o .env é env_file e o
 # Compose interpola '$' nele (o Postgres receberia outra senha, em silêncio).

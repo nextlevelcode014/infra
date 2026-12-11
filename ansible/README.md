@@ -19,6 +19,10 @@ comandos abaixo rodam de dentro de `ansible/`.
    Todo comando pede a senha do vault, mesmo para hosts que não usam
    segredo: o Ansible carrega todo o `group_vars/all/`.
 
+   Os segredos estão migrando para o `all.sops.yaml`, cifrado com
+   SOPS e versionado, que se abre com a chave age da máquina
+   ([`docs/segredos.md`](../docs/segredos.md), ADR 0052).
+
 3. **Tailscale** na máquina de onde se roda: Pi, VPS e Proxmox são
    alcançados pela tailnet.
 

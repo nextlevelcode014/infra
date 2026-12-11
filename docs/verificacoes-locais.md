@@ -25,11 +25,14 @@ classificação, e qualquer comando que falhar interrompe a verificação.
 | `.forgejo/workflows/` | Todos os checks locais | Mudança na orquestração da CI deve validar os componentes que ela pode selecionar |
 | Markdown, política Tailscale ou `.gitignore` | Conferência de valores privados no diff | Revisão da política Tailscale é manual |
 | Config do Claude Code (`.claude/`) | Conferência de valores privados no diff | Revisão do hook é manual; os casos ensaiados ficam no PR |
+| Chaves do SOPS (`.sops.yaml` da raiz) | Conferência de valores privados no diff | Revisão manual da lista de chaves age (ADR 0052) |
+| Arquivo cifrado (`*.sops.yaml`) | Trava do SOPS, nos dois perfis: todo valor e comentário como `ENC[...]`, bloco `sops:` presente e nada de topo depois dele | Lê o arquivo do head, ou da árvore de trabalho no `privacidade` sem head. Dentro de `ansible/`, seleciona também os checks do Ansible |
 
 A conferência de privacidade roda nos dois perfis. Ela busca nomes de
 tailnet e IPv4 Tailscale nas linhas acrescentadas, com exceções para os
 endereços genéricos e para o domínio fictício do teste DNS. Mostra apenas os
-caminhos suspeitos. Revise também os demais dados sensíveis antes de publicar.
+caminhos suspeitos. Junto com ela roda a trava do SOPS em cada
+`*.sops.yaml` alterado (a linha "Arquivo cifrado" da tabela). Revise também os demais dados sensíveis antes de publicar.
 
 Para rodar só essa conferência, sem a cópia do checkout:
 

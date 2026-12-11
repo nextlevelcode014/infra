@@ -86,6 +86,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0049](0049-log-de-container-pelo-driver-journald.md) | Log de container vai ao Loki pelo driver journald, escolhido pelo nome | Aceita |
 | [0050](0050-state-local-cifrado-no-opentofu-refeito-por-import.md) | O state é local e cifrado pelo OpenTofu, e se refaz por import | Aceita |
 | [0051](0051-go-da-entrega-matrix-conferido-fora-da-ci.md) | O Go da entrega-matrix é conferido no Podman, fora da CI, com `--go` | Aceita |
+| [0052](0052-segredos-de-maquina-no-sops-com-age.md) | Segredos de máquina no SOPS com age, versionados e cifrados | Aceita |
 
 ## Modelo
 

@@ -61,6 +61,12 @@ def conferir_privacidade(base, head=None):
                 suspeitos.add(arquivo)
     if suspeitos:
         raise ValueError("Possível valor privado em " + ", ".join(sorted(suspeitos)))
+    # Roda aqui, e não só no perfil pr, para o hook barrar antes do push.
+    nomes = git("diff", "--name-only", "--no-renames", "--diff-filter=d", "-z", *revisoes, "--")
+    for nome in (os.fsdecode(n) for n in nomes.split(b"\0") if n):
+        if nome.endswith(".sops.yaml") and Path(nome).name != ".sops.yaml":
+            texto = (REPO / nome).read_text() if head is None else git("show", f"{head}:{nome}").decode()
+            conferir_sops(nome, texto)
 
 
 def executar(comando, pasta, ambiente):
@@ -187,6 +193,47 @@ def go(copia, temporario):
     )], fonte, ambiente)
 
 
+def conferir_sops(nome, texto):
+    """Recusa um *.sops.yaml com valor em texto puro (ADR 0052).
+
+    O sops grava cada valor como ENC[...] e o bloco sops: no fim. Um arquivo
+    salvo depois de um sops -d, ou com linha escrita à mão, publicaria os
+    segredos no repo público.
+    """
+    linhas = texto.splitlines()
+    if "sops:" not in linhas:
+        raise ValueError(f"{nome}: sem o bloco sops:, o arquivo não foi cifrado pelo sops")
+    depois_do_bloco = False
+    for numero, linha in enumerate(linhas, 1):
+        if linha == "sops:":
+            depois_do_bloco = True
+            continue
+        conteudo = linha.strip()
+        if not conteudo or conteudo == "---":
+            continue
+        if conteudo.startswith("#"):
+            # O sops cifra os comentários também (#ENC[...]); um em claro
+            # antes do bloco foi escrito à mão e pode carregar um valor.
+            if not depois_do_bloco and not conteudo.startswith("#ENC["):
+                raise ValueError(f"{nome}:{numero}: comentário em texto puro fora do bloco sops:")
+            continue
+        if depois_do_bloco:
+            # Dentro do bloco tudo é indentado; uma chave de topo depois
+            # dele foi acrescentada à mão e não está cifrada.
+            if not linha[0].isspace():
+                raise ValueError(f"{nome}:{numero}: chave depois do bloco sops:, fora da cifra")
+            continue
+        if conteudo.startswith("- "):
+            conteudo = conteudo[2:]
+        _, separador, valor = conteudo.partition(": ")
+        if not separador:
+            if conteudo.endswith(":"):
+                continue  # abre um mapa ou uma lista
+            valor = conteudo
+        if not valor.startswith("ENC["):
+            raise ValueError(f"{nome}:{numero}: valor em texto puro fora do bloco sops:")
+
+
 def verificar(copia, caminhos, args, temporario, ambiente):
     roots = set()
     conferir_ansible = False
@@ -204,6 +251,9 @@ def verificar(copia, caminhos, args, temporario, ambiente):
             conferir_ansible = True
             continue
         if caminho.suffix == ".md" or caminho.name == ".gitignore" or caminho == Path("verificar.py"):
+            continue
+        if caminho == Path(".sops.yaml"):
+            print(f"Revisão manual das chaves age do SOPS: {caminho}")
             continue
         if caminho.is_relative_to(".forgejo/workflows"):
             roots.update(ROOTS)

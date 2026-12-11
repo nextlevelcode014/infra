@@ -10,9 +10,15 @@ do diretório**: o `ansible.cfg` e o inventário usam caminhos relativos
 (`../terraform` é o state que vira o grupo `lxc`), e o Terraform tem dois
 root modules (`terraform/` e `terraform/hetzner/`).
 
-**O repo é público.** Segredo vai no `ansible/inventory/group_vars/all/vault.yml`
-ou no `terraform.tfvars`, os dois fora do git. Nome da tailnet e IP Tailscale
-também: no código entram por variável, e nos docs por placeholder
+**O repo é público.** Segredo do Ansible vai no
+`ansible/inventory/group_vars/all.sops.yaml`, cifrado com SOPS
+([`docs/segredos.md`](docs/segredos.md), ADR 0052); o `vault.yml` só encolhe
+até ser migrado. Os do Terraform vão no `terraform.tfvars`, fora do git.
+Valor de segredo nunca entra em texto puro, nem no chat: quem grava é o
+`sops` ou o `mover-para-sops.py`. A chave age abre o SOPS sem pedir senha,
+então o agente não roda `sops`, `sops -d` nem `--extract`, que mostram o
+valor. Nome da tailnet e IP Tailscale
+também não aparecem em texto puro: no código entram por variável, e nos docs por placeholder
 (`<tailnet>.ts.net`, `<ts_ip>`, `<proxmox_host>`). IP da LAN pode aparecer.
 Os únicos aceitos são os placeholders e os endereços genéricos do Tailscale
 (`100.64.0.0/10`, `100.127.255.255`, `100.100.100.100`). No Claude Code, o

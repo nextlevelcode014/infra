@@ -11,13 +11,17 @@ WebUI na porta `8082` do IP Tailscale.
 | Stack | `/opt/searxng`: `searxng-core` (na rede do gluetun) e `searxng-valkey` (cache, na `vpn_net`) |
 
 O `settings.yml` sai de `roles/searxng/templates/settings.yml.j2`: engines
-ligadas e desligadas, timeouts e o `secret_key`, que vem do vault. Mudar uma
-engine é editar o template e reaplicar.
+ligadas e desligadas, timeouts e o `secret_key`, que vem do SOPS
+(`inventory/group_vars/all.sops.yaml`, ADR 0052). Mudar uma engine é
+editar o template e reaplicar.
 
 ## Antes de aplicar
 
-- **Vault:** `vault_searxng_secret_key` (`openssl rand -hex 32`). Ele assina
-  os cookies das preferências: trocar desloga todos os navegadores.
+- **SOPS:** `vault_searxng_secret_key` (`openssl rand -hex 32`), no
+  `inventory/group_vars/all.sops.yaml`. Trocar é com `sops` no arquivo
+  ([`docs/segredos.md`](../../docs/segredos.md), "Ver ou mudar um segredo"),
+  não com `ansible-vault edit`. Ele assina os cookies das preferências:
+  trocar desloga todos os navegadores.
 - **gluetun** com a config WireGuard (`docs/gluetun.md`, "Antes de aplicar").
   O `searxng.yml` aplica o role do gluetun como dependência.
 - **ACL** (`tailscale/policy.hujson`), já na política: `tag:caddy` →
@@ -53,7 +57,8 @@ engine é editar o template e reaplicar.
 
 ## Backup
 
-Nenhum: a config inteira vem do repo e do vault, e o Valkey é só cache. As
+Nenhum: a config inteira vem do repo (o segredo, cifrado no SOPS), e o
+Valkey é só cache. As
 preferências de cada pessoa ficam no cookie do navegador.
 
 ## Operação

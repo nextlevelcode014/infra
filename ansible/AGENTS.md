@@ -22,6 +22,18 @@ segredo nenhum: o Ansible carrega **todos** os arquivos de
 inventário — é assim mesmo. Para automatizar, existe a linha
 `vault_password_file` comentada em `ansible.cfg`.
 
+Os segredos estão migrando do `vault.yml` para o
+`inventory/group_vars/all.sops.yaml`, cifrado com SOPS e age e
+versionado, com os mesmos nomes `vault_*` (ADR 0052,
+[`docs/segredos.md`](../docs/segredos.md)). O vars plugin
+`community.sops.sops` decifra o arquivo em todo comando com a chave age da
+máquina, sem pedir nada, e ganha do `vault.yml` quando a variável está nos
+dois. Segredo novo vai direto para o SOPS, não para o vault: quem grava o
+valor é o usuário, com `sops` no arquivo. Para mover um que já existe, há o
+`./mover-para-sops.py`, que copia sem mostrar o valor. Os valores saem
+mascarados (`$REDACTED$`) na saída do Ansible, mas não na do `sops`: o
+agente não roda `sops`, `sops -d` nem `--extract`.
+
 ## Inventário
 
 `ansible.cfg` aponta para o diretório `inventory/`, que junta quatro fontes:
@@ -301,14 +313,16 @@ só repo, senha, chave e known_host (ainda com o nome histórico `vault_forgejo_
 o repositório do Immich já usa `vault_borg_immich_*`).
 
 Em `inventory/group_vars/all/vault.yml` (cifrado, fora do git): token do
-Proxmox, auth key do Tailscale e senha do Postgres do Forgejo. O template do
+Proxmox, auth key do Tailscale e senha do Postgres do Forgejo, enquanto não
+migram para o `inventory/group_vars/all.sops.yaml` (ADR 0052). O template do
 que vai lá é `vault.yml.example`.
 
 O repo é público. O nome da tailnet e os IPs Tailscale não são segredo, mas
 também ficam no vault (`vault_tailnet`, `vault_*_tailscale_ip`) e entram no
 resto como `tailnet`, `proxmox_host`, `pi_tailscale_ip` e
 `forgejo_tailscale_ip`. Nos docs eles aparecem como `<tailnet>.ts.net` e
-`<proxmox_host>`. Valor novo desse tipo vai para o vault, não para o repo.
+`<proxmox_host>`. Valor novo desse tipo vai para o SOPS (cifrado), nunca em
+texto puro no repo.
 
 Todo runbook manual vai em arquivo `.md` no repo, em ordem de execução, com o
 comando literal e como conferir que funcionou. O padrão dos docs (um por
