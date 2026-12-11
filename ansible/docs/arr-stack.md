@@ -31,8 +31,8 @@ Os symlinks vêm do role `secure_links` (`meta/main.yml`): o compose usa
   usado só pelo decluttarr:
   `vault_arr_radarr_api_key` e `vault_arr_sonarr_api_key` (Settings →
   General → API Key de cada app) e `vault_arr_qbit_password` (a senha da
-  WebUI do qBittorrent). O usuário (`vault_arr_qbit_username`) fica no vault:
-  não é segredo, e a máscara do SOPS apagaria a palavra de toda a saída.
+  WebUI do qBittorrent). O usuário é o `arr_qbit_username`, nos defaults do
+  role: não é segredo, e a máscara do SOPS apagaria a palavra de toda a saída.
 - **gluetun** com a config WireGuard (`docs/gluetun.md`). O role do gluetun
   entra como dependência.
 - **ACL** (`tailscale/policy.hujson`), já na política: `tag:caddy` →
@@ -74,8 +74,9 @@ Os symlinks vêm do role `secure_links` (`meta/main.yml`): o compose usa
    keys), Sonarr/Radarr → qBittorrent (`gluetun:8090`), Jellyseerr →
    Jellyfin e *arr. É manual porque cada app guarda a sua config no próprio
    banco. Depois, as API keys do Radarr e do Sonarr e a senha do qBittorrent
-   vão para o SOPS (`sops inventory/group_vars/all.sops.yaml`), o usuário do
-   qBittorrent para o vault, e reaplique o passo 3 para o decluttarr.
+   vão para o SOPS (`sops inventory/group_vars/all.sops.yaml`), e reaplique o
+   passo 3 para o decluttarr. Se o usuário da WebUI não for `admin`, troque o
+   `arr_qbit_username` nos defaults do role.
 
    Confira: `docker logs decluttarr --tail 20` sem erro de autenticação.
 

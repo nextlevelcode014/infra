@@ -112,12 +112,11 @@ vault_vaultwarden_smtp_username: "vaultwarden@nextlevelcode.pro"
 vault_vaultwarden_smtp_password: "CHANGE-ME"
 
 # Stack Arr (Pi). As API keys são geradas por cada app (Settings → General
-# → API Key) e a senha é a da WebUI do qBittorrent: nada disso configura os
+# → API Key) e a senha é a da WebUI do qBittorrent (o usuário é o
+# arr_qbit_username, nos defaults do role): nada disso configura os
 # apps, só deixa o decluttarr falar com eles.
 # Mora no all.sops.yaml (ADR 0052): vault_arr_radarr_api_key.
 # Mora no all.sops.yaml (ADR 0052): vault_arr_sonarr_api_key.
-# Não é segredo: fica aqui, fora do SOPS, cuja máscara apagaria a palavra.
-vault_arr_qbit_username: "admin"
 # Mora no all.sops.yaml (ADR 0052): vault_arr_qbit_password.
 
 # WireGuard da ProtonVPN para o gluetun do Pi. Gere em account.protonvpn.com →
