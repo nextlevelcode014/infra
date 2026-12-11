@@ -100,16 +100,11 @@ vault_caddy_pi_cloudflare_token: "CHANGE-ME"
 # Vai parar em texto no {{ vaultwarden_dir }}/docker-compose.yml do
 # container. Guarde também fora do Vaultwarden (em local independente
 # do serviço) para recuperação no Pi.
-vault_vaultwarden_admin_token: "CHANGE-ME"
+# Mora no all.sops.yaml (ADR 0052): vault_vaultwarden_admin_token.
 
 # Senha em texto da conta vaultwarden@nextlevelcode.pro no Mailserver.
 # O hash desta mesma senha vai em vault_mailserver_principal.contas.vaultwarden.
-vault_vaultwarden_mailserver_smtp_password: "CHANGE-ME"
-
-# Credenciais anteriores (Proton Mail), para reversão durante a migração.
-# O usuário é o endereço completo da conta Proton usada para enviar.
-vault_vaultwarden_smtp_username: "vaultwarden@nextlevelcode.pro"
-vault_vaultwarden_smtp_password: "CHANGE-ME"
+# Mora no all.sops.yaml (ADR 0052): vault_vaultwarden_mailserver_smtp_password.
 
 # Stack Arr (Pi). As API keys são geradas por cada app (Settings → General
 # → API Key) e a senha é a da WebUI do qBittorrent (o usuário é o
@@ -152,18 +147,18 @@ vault_vaultwarden_smtp_password: "CHANGE-ME"
 # Talk. Gere com `openssl rand -hex 32`.
 # Mora no all.sops.yaml (ADR 0052): vault_nextcloud_turn_secret.
 
-# Uptime Kuma: o admin criado no primeiro acesso (o AutoKuma entra com ele) e
+# Uptime Kuma: a senha do admin criado no primeiro acesso (o usuário é o
+# uptime_kuma_admin_username, nos defaults do role; o AutoKuma entra com ele) e
 # o aviso por e-mail, que sai pelo Mailserver com a conta monitor@. A senha
-# vai em texto aqui; o hash dela, em vault_mailserver_principal.contas.monitor.
-vault_uptime_kuma_username: "admin"
-vault_uptime_kuma_password: "CHANGE-ME"
-vault_uptime_kuma_mailserver_smtp_password: "CHANGE-ME"
-vault_uptime_kuma_smtp_to: "voce@exemplo.com"
+# vai em texto no SOPS; o hash dela, aqui, em vault_mailserver_principal.contas.monitor.
+# Mora no all.sops.yaml (ADR 0052): vault_uptime_kuma_password.
+# Mora no all.sops.yaml (ADR 0052): vault_uptime_kuma_mailserver_smtp_password.
+# Mora no all.sops.yaml (ADR 0052): vault_uptime_kuma_smtp_to.
 # O aviso pelo Matrix (ADR 0046): o token do bot, do login com senha, e o
 # Internal room ID da sala de avisos, entre aspas (o ! inicial é tag no YAML).
 # Passo a passo em docs/uptime-kuma.md, "Ligar o aviso pelo Matrix".
-vault_uptime_kuma_matrix_token: "CHANGE-ME"
-vault_uptime_kuma_matrix_sala: "!CHANGE-ME"
+# Mora no all.sops.yaml (ADR 0052): vault_uptime_kuma_matrix_token.
+# Mora no all.sops.yaml (ADR 0052): vault_uptime_kuma_matrix_sala.
 
 # Tokens dos registros do Forgejo Runner (infra e lab). Os UUIDs e a
 # ativação ficam em group_vars/forgejo_runners (ADR 0034).
@@ -200,32 +195,32 @@ vault_mailserver_principal:
 
 # Senha do admin do Grafana da observabilidade (grafana.lab). Gere com:
 #   openssl rand -base64 32
-vault_observabilidade_grafana_senha: "CHANGE-ME"
+# Mora no all.sops.yaml (ADR 0052): vault_observabilidade_grafana_senha.
 
 # ntfy dos avisos da observabilidade (ntfy.lab, ADR 0038).
 # Senha do usuário leitor, a que o app do celular usa. Gere com:
 #   openssl rand -hex 16
-vault_observabilidade_ntfy_leitor_senha: "CHANGE-ME"
+# Mora no all.sops.yaml (ADR 0052): vault_observabilidade_ntfy_leitor_senha.
 # Token com que o Grafana publica no tópico avisos: tk_ e 29 caracteres
 # minúsculos ou dígitos. Gere com:
 #   printf 'tk_%s\n' "$(openssl rand -hex 15 | cut -c1-29)"
-vault_observabilidade_ntfy_grafana_token: "tk_CHANGE-ME"
+# Mora no all.sops.yaml (ADR 0052): vault_observabilidade_ntfy_grafana_token.
 
 # Entrega do relatório do investigador pelo Matrix, numa sala cifrada
 # (ADR 0047). Outra conta de bot e outra sala, não as do Kuma. Passo a passo
 # em docs/observabilidade.md, "Ligar a entrega pelo Matrix". O usuário e a
 # sala vão entre aspas (o ! e o @ iniciais têm sentido no YAML).
-vault_observabilidade_matrix_usuario: "@CHANGE-ME:matrix.org"
-vault_observabilidade_matrix_sala: "!CHANGE-ME"
-vault_observabilidade_matrix_senha: "CHANGE-ME"
+# Mora no all.sops.yaml (ADR 0052): vault_observabilidade_matrix_usuario.
+# Mora no all.sops.yaml (ADR 0052): vault_observabilidade_matrix_sala.
+# Mora no all.sops.yaml (ADR 0052): vault_observabilidade_matrix_senha.
 # Cifra o armazém de chaves em disco. Gere com:
 #   openssl rand -hex 32
-vault_observabilidade_matrix_chave_picle: "CHANGE-ME"
+# Mora no all.sops.yaml (ADR 0052): vault_observabilidade_matrix_chave_picle.
 # A chave de recuperação que o entrega-matrix-preparar.sh imprime. Vazia, o
 # role instala tudo e deixa a entrega parada, à espera dela.
-vault_observabilidade_matrix_chave_recuperacao: ""
+# Mora no all.sops.yaml (ADR 0052): vault_observabilidade_matrix_chave_recuperacao.
 
 # Token do `claude setup-token` do investigador da produção (ADR 0048),
 # separado do do lab; vale um ano. Vazio, o investigador fica fora do up.
 # Passo a passo em docs/observabilidade.md, "Ligar o investigador".
-vault_observabilidade_claude_token: ""
+# Mora no all.sops.yaml (ADR 0052): vault_observabilidade_claude_token.

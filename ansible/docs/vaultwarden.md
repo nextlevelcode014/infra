@@ -19,16 +19,17 @@ some na próxima aplicação**. Mudança de config é no defaults e reaplicar.
 
 ## Antes de aplicar
 
-- **Vault** (`inventory/group_vars/all/vault.yml`, modelo em
-  `vault.yml.example`):
+- **SOPS** (`inventory/group_vars/all.sops.yaml`,
+  [`docs/segredos.md`](../../docs/segredos.md)):
   - `vault_vaultwarden_admin_token`: o **hash** argon2 do token do painel,
     gerado com `docker run --rm -it vaultwarden/server /vaultwarden hash`. O
     token em texto, o que se digita no `/admin`, fica fora do Vaultwarden
     (Bitwarden de outro aparelho e papel): sem ele não se entra no painel
     com o cofre fora do ar;
   - `vault_vaultwarden_mailserver_smtp_password`: a senha SMTP da conta
-    `vaultwarden@nextlevelcode.pro` no Mailserver;
-  - as quatro `vault_forgejo_borg_*`, que são do Borg de todos os serviços.
+    `vaultwarden@nextlevelcode.pro` no Mailserver.
+- **Vault** (`inventory/group_vars/all/vault.yml`): as quatro
+  `vault_forgejo_borg_*`, que são do Borg de todos os serviços.
 - **ACL** (`tailscale/policy.hujson`): `tag:caddy` → `tag:proxmox-lxc:8080`
   para a interface web e `tag:vaultwarden` / `tag:pi` → `tag:vps:587`
   para o SMTP autenticado.
@@ -103,17 +104,18 @@ Execute os comandos de `ansible/`.
 
 1. Gere uma senha exclusiva para `vaultwarden@nextlevelcode.pro`. Guarde-a
    num gerenciador acessível mesmo com o Vaultwarden fora do ar. Estes
-   comandos pedem a senha interativamente e abrem o vault cifrado.
+   comandos pedem a senha interativamente e abrem o vault e o SOPS.
 
    ```bash
    openssl passwd -6
    ansible-vault edit inventory/group_vars/all/vault.yml
+   sops inventory/group_vars/all.sops.yaml
    ```
 
-   Confira no editor que `vault_mailserver_principal.contas.vaultwarden`
-   contém o hash com prefixo `$6$` e que
+   Confira no vault que `vault_mailserver_principal.contas.vaultwarden`
+   contém o hash com prefixo `$6$`, e no SOPS que
    `vault_vaultwarden_mailserver_smtp_password` contém a senha que gerou esse
-   hash. Mantenha o usuário e o token do Proton no vault durante a janela.
+   hash.
 2. Cadastre a conta na VPS pelo playbook do Mailserver e confirme que o
    Dovecot reconhece o endereço.
 
@@ -158,23 +160,8 @@ Execute os comandos de `ansible/`.
    ssh ubuntu@nextlevelcode 'sudo docker ps -q --filter name=vaultwarden'
    ```
 
-Se a entrega falhar e o Proton ainda estiver apto a enviar para a caixa de
-2FA, reaplique o playbook do LXC com o token anterior e repita o teste em
-janela privativa.
-
-```bash
-ansible-playbook playbooks/vaultwarden.yml --limit vaultwarden --ask-vault-pass -e vaultwarden_smtp_mailserver_ativo=false
-```
-
-Se o Pi já tiver recebido a configuração nova, reverta também em standby
-e confira o resultado com o comando do passo 6.
-
-```bash
-ansible-playbook playbooks/pi-recuperacao.yml --limit rpi --ask-vault-pass -e vaultwarden_smtp_mailserver_ativo=false
-```
-
-O parâmetro vale para uma execução. Se a reversão precisar durar, registre
-o valor em branch antes da próxima aplicação.
+Não há volta ao Proton: o envio pelo Proton foi aposentado, e o role só
+conhece o Mailserver.
 
 ## Backup
 
@@ -183,9 +170,9 @@ stack **para** durante o `borg create`, para o SQLite ser copiado parado, e
 sobe no fim, também quando o backup falha: o cofre fica fora do ar por menos
 de um minuto. Leva o `vw-data/` inteiro, menos `*.tmp`, `*.log` e `cache/`.
 
-O token admin e o SMTP não estão no archive: vêm do vault do Ansible. Por
-isso o vault e a senha dele também precisam existir fora do homelab
-(`docs/pi-reconstrucao.md`, "O que precisa existir fora do Pi").
+O token admin e o SMTP não estão no archive: vêm do SOPS, no git. Por isso
+uma chave age que o abra precisa existir fora do homelab
+([`docs/fora-da-infra.md`](../../docs/fora-da-infra.md)).
 
 Monitor *Backup Vaultwarden*. Em standby (o Pi fora da contingência) não há
 backup: um archive `vaultwarden-*` do Pi viraria o mais recente para o

@@ -44,17 +44,19 @@ no Caddy do Proxmox. O Caddy da VPS só aceita conexões da tailnet nesse site.
    Monitor novo de ping ou porta para outro host precisa da regra
    correspondente; os HTTP pelos `*.lab` já passam pela regra do `tag:caddy`.
 
-3. **Vault** (`ansible-vault edit inventory/group_vars/all/vault.yml`):
+3. **Segredos**, uns no SOPS (`sops inventory/group_vars/all.sops.yaml`,
+   [`docs/segredos.md`](../../docs/segredos.md)) e outros ainda no vault
+   (`ansible-vault edit inventory/group_vars/all/vault.yml`):
 
-   | Chave | O quê |
-   |---|---|
-   | `vault_caddy_vps_cloudflare_token` | token da Cloudflare do Caddy da VPS (separado do do Proxmox); numa VPS que já tinha Caddy: `ssh hetzner@hetzner sudo grep CLOUDFLARE_API_TOKEN /etc/caddy/cf-token.env` |
-   | `vault_uptime_kuma_username` / `_password` | o admin que você cria no passo 3 da instalação |
-   | `vault_uptime_kuma_mailserver_smtp_password` | a senha da conta `monitor@nextlevelcode.pro` no Mailserver, em texto |
-   | `vault_mailserver_principal.contas.monitor` | o hash dessa mesma senha (`openssl passwd -6`) |
-   | `vault_uptime_kuma_smtp_to` | quem recebe |
-   | `vault_uptime_kuma_matrix_token` | o token do bot no Matrix (passo 5) |
-   | `vault_uptime_kuma_matrix_sala` | o *Internal room ID* da sala de avisos (passo 5) |
+   | Chave | Onde | O quê |
+   |---|---|---|
+   | `vault_caddy_vps_cloudflare_token` | vault | token da Cloudflare do Caddy da VPS (separado do do Proxmox); numa VPS que já tinha Caddy: `ssh hetzner@hetzner sudo grep CLOUDFLARE_API_TOKEN /etc/caddy/cf-token.env` |
+   | `vault_uptime_kuma_password` | SOPS | a senha do admin que você cria no passo 3 da instalação; o usuário é o `uptime_kuma_admin_username`, nos defaults do role |
+   | `vault_uptime_kuma_mailserver_smtp_password` | SOPS | a senha da conta `monitor@nextlevelcode.pro` no Mailserver, em texto |
+   | `vault_mailserver_principal.contas.monitor` | vault | o hash dessa mesma senha (`openssl passwd -6`) |
+   | `vault_uptime_kuma_smtp_to` | SOPS | quem recebe |
+   | `vault_uptime_kuma_matrix_token` | SOPS | o token do bot no Matrix (passo 5) |
+   | `vault_uptime_kuma_matrix_sala` | SOPS | o *Internal room ID* da sala de avisos (passo 5) |
 
 4. **Mailserver** na VPS, com a conta `monitor` ([guia](mailserver.md)), para
    o e-mail sair. O Uptime Kuma sobe sem ele: os dois roles criam a rede
@@ -62,7 +64,7 @@ no Caddy do Proxmox. O Caddy da VPS só aceita conexões da tailnet nesse site.
    chega só pelo Matrix.
 
 5. **Conta do bot, sala e token no Matrix:** os passos 1 a 4 de "Ligar o
-   aviso pelo Matrix". Numa VPS reconstruída com o vault de antes, a conta,
+   aviso pelo Matrix". Numa VPS reconstruída com os segredos de antes, a conta,
    a sala e o token continuam valendo: pule.
 
 ## Instalação
@@ -103,7 +105,8 @@ no Caddy do Proxmox. O Caddy da VPS só aceita conexões da tailnet nesse site.
    O `id -nG` não deve listar `docker`.
 
 3. **Primeiro acesso** em `https://uptime.lab.nextlevelcode.pro`: escolha
-   **SQLite** e crie o usuário admin com o usuário e a senha do vault. É
+   **SQLite** e crie o admin com o usuário `uptime_kuma_admin_username` e a
+   senha do SOPS (`vault_uptime_kuma_password`). É
    manual porque o Uptime Kuma não aceita esse usuário por variável de
    ambiente; o AutoKuma entra com ele.
 
@@ -143,10 +146,11 @@ Para uma instalação que ainda envia pelo Proton, uma vez só. Rode de
    ```bash
    openssl passwd -6
    ansible-vault edit inventory/group_vars/all/vault.yml
+   sops inventory/group_vars/all.sops.yaml
    ```
 
-   No editor: o hash em `vault_mailserver_principal.contas.monitor` (com
-   prefixo `$6$`) e a senha em `vault_uptime_kuma_mailserver_smtp_password`.
+   No vault, o hash em `vault_mailserver_principal.contas.monitor` (com
+   prefixo `$6$`); no SOPS, a senha em `vault_uptime_kuma_mailserver_smtp_password`.
    As variáveis do Proton ficam até o passo 4.
 
 2. **Mailserver:** cria a conta e a rede `mailserver_envio`. O container é
@@ -236,7 +240,7 @@ mora no gerenciador. Rode de `ansible/`.
    ```
 
    A resposta traz `user_id`, `access_token` e `device_id`. Só o
-   `access_token` vai ao vault.
+   `access_token` vai ao SOPS.
 
    Confira:
 
@@ -248,10 +252,10 @@ mora no gerenciador. Rode de `ansible/`.
 
    Devolve o `user_id` do bot e o mesmo `device_id`.
 
-4. **Vault:**
+4. **SOPS:**
 
    ```bash
-   ansible-vault edit inventory/group_vars/all/vault.yml
+   sops inventory/group_vars/all.sops.yaml
    ```
 
    No editor, o token em `vault_uptime_kuma_matrix_token` e o *Internal room
@@ -403,7 +407,7 @@ de qualquer jeito, com ou sem cifra.
 |---|---|
 | `matrix.org` fora | o Kuma registra `Cannot send notification to Matrix` no log, e o Grafana avisa pelo ntfy; o e-mail segue |
 | token revogado ou bot fora da sala | o mesmo no log e no ntfy, e a próxima aplicação do `uptime-kuma.yml` falha na tarefa que confere a sala |
-| alguém liga a cifra da sala | a próxima aplicação falha; a cifra não desliga, então crie outra sala (passo 2 de "Ligar o aviso pelo Matrix") e troque o ID no vault |
+| alguém liga a cifra da sala | a próxima aplicação falha; a cifra não desliga, então crie outra sala (passo 2 de "Ligar o aviso pelo Matrix") e troque o ID no SOPS |
 
 A conferência da sala é a última tarefa do role: com ela falhando, o Kuma,
 os monitores, o e-mail e o backup já foram aplicados, e só a aplicação sai

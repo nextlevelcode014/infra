@@ -230,8 +230,8 @@ def conferir_sops(nome, texto):
             if conteudo.endswith(":"):
                 continue  # abre um mapa ou uma lista
             valor = conteudo
-        # Lista ou mapa vazio não tem o que cifrar: o sops grava [] e {}.
-        if not valor.startswith("ENC[") and valor not in {"[]", "{}"}:
+        # Vazio não tem o que cifrar: o sops grava "", [] e {} como estão.
+        if not valor.startswith("ENC[") and valor not in {'""', "''", "[]", "{}"}:
             raise ValueError(f"{nome}:{numero}: valor em texto puro fora do bloco sops:")
 
 

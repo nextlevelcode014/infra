@@ -41,13 +41,16 @@ investigador).
 
 ## Antes de aplicar
 
-- **No vault** (`vault.yml.example`): `vault_observabilidade_grafana_senha`,
-  `vault_observabilidade_tailscale_ip`, `vault_observabilidade_ntfy_leitor_senha`,
-  `vault_observabilidade_ntfy_grafana_token`, `vault_vps_tailscale_ip` e
-  `vault_pi_tailscale_ip`, pelos quais a entrada do Loki reconhece a VPS e
-  o Pi, e `vault_forgejo_metricas_token`,
-  que o Prometheus manda ao `/metrics` do Forgejo (`openssl rand -hex 32`).
-  E os `vault_observabilidade_matrix_*` da entrega pelo Matrix: usuário,
+- **No vault** (`vault.yml.example`): `vault_observabilidade_tailscale_ip`,
+  `vault_vps_tailscale_ip` e `vault_pi_tailscale_ip`, pelos quais a entrada
+  do Loki reconhece a VPS e o Pi, e `vault_forgejo_metricas_token`, que o
+  Prometheus manda ao `/metrics` do Forgejo (`openssl rand -hex 32`).
+- **No SOPS** (`inventory/group_vars/all.sops.yaml`,
+  [`docs/segredos.md`](../../docs/segredos.md)):
+  `vault_observabilidade_grafana_senha`,
+  `vault_observabilidade_ntfy_leitor_senha`,
+  `vault_observabilidade_ntfy_grafana_token` e os
+  `vault_observabilidade_matrix_*` da entrega pelo Matrix: usuário,
   sala, senha e chave do armazém, com a de recuperação vazia no começo (ver
   "Ligar a entrega pelo Matrix"). Sem eles a aplicação falha por variável
   indefinida. O `vault_observabilidade_claude_token` é opcional: sem ele o
@@ -101,9 +104,10 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
 
    Confira: as duas tags aparecem na linha do nó.
 
-5. **Vault:** o IP Tailscale do LXC, o da VPS (é por ele que a entrada do
-   Loki a reconhece, ADR 0041), a senha do Grafana, a senha do `leitor` do
-   ntfy e o token com que o Grafana publica nele.
+5. **Vault e SOPS:** no vault, o IP Tailscale do LXC e o da VPS (é por ele
+   que a entrada do Loki a reconhece, ADR 0041); no SOPS, a senha do
+   Grafana, a senha do `leitor` do ntfy e o token com que o Grafana publica
+   nele.
 
    ```bash
    ssh root@proxmox 'pct exec 205 -- tailscale ip -4'
@@ -113,6 +117,7 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
    openssl rand -hex 16                                   # senha do leitor
    printf 'tk_%s\n' "$(openssl rand -hex 15 | cut -c1-29)"  # token do Grafana no ntfy
    ansible-vault edit inventory/group_vars/all/vault.yml
+   sops inventory/group_vars/all.sops.yaml
    ```
 
    Guarde também a senha do `leitor` no gerenciador de senhas: é ela que
@@ -240,7 +245,7 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
 12. **Assinar os avisos no celular**, à mão: no app do ntfy (Android),
     *Settings → Manage users → Add user* com o servidor
     `https://ntfy.lab.nextlevelcode.pro`, o usuário `leitor` e a senha do
-    vault. Depois, *+ → Subscribe to topic* → `avisos`, *Use another server*
+    SOPS (`sops -d --extract '["vault_observabilidade_ntfy_leitor_senha"]' inventory/group_vars/all.sops.yaml`). Depois, *+ → Subscribe to topic* → `avisos`, *Use another server*
     com o mesmo endereço e *Instant delivery* ligado. Manual porque o login
     fica no app, fora do alcance do Ansible.
 
@@ -281,14 +286,14 @@ relatório.
 
 Uma vez, na ordem. Os passos 1, 2, 5 e 7 são manuais: a conta do
 `matrix.org` pede navegador e aceite de termos, e a chave de recuperação sai
-uma vez só, para o vault, que só você edita.
+uma vez só, para o SOPS, que só você edita.
 
 1. **Conta do bot** em `https://app.element.io`, com *Create account* no
    `matrix.org`, **outra** que não a do Kuma (`@<bot>:matrix.org`). Guarde a
    senha no gerenciador de senhas e aceite os termos (sem eles, o login da
    entrega devolve `M_CONSENT_NOT_GIVEN`). Ainda logado como o bot, em
    *Settings → Encryption*, ligue a **recuperação** e guarde a chave que o
-   Element mostra: é ela que vai ao vault no passo 5. O Element cria as
+   Element mostra: é ela que vai ao SOPS no passo 5. O Element cria as
    chaves de cross-signing do bot no cadastro, então a chave sai dele, não
    do preparar (visto em 07/12/2026). Depois, *Sign out*: a entrega cria a
    sessão dela.
@@ -301,12 +306,12 @@ uma vez só, para o vault, que só você edita.
    Confira: em *Room settings → Security & Privacy*, *Encrypted* aparece
    ligado e *Who can read history?* não é *Anyone*.
 
-3. **Vault:** o usuário e a senha do bot, a sala e a chave do armazém; a de
+3. **SOPS:** o usuário e a senha do bot, a sala e a chave do armazém; a de
    recuperação fica vazia até o passo 5.
 
    ```bash
    openssl rand -hex 32        # vault_observabilidade_matrix_chave_picle
-   ansible-vault edit inventory/group_vars/all/vault.yml
+   sops inventory/group_vars/all.sops.yaml
    ```
 
    `vault_observabilidade_matrix_usuario` (`"@<bot>:matrix.org"`) e
@@ -325,7 +330,7 @@ uma vez só, para o vault, que só você edita.
    Confira: `ssh root@proxmox 'pct exec 205 -- docker image ls entrega-matrix'`
    lista uma imagem, de uns 18 MB.
 
-5. **Chave de recuperação** no vault: a do Element, do passo 1, em
+5. **Chave de recuperação** no SOPS: a do Element, do passo 1, em
    `vault_observabilidade_matrix_chave_recuperacao`, entre aspas (grupos de
    quatro letras e números). Se ela não foi guardada, entre no Element como
    o bot, confirme a sessão com *redefinir a identidade* (o `matrix.org`
@@ -377,10 +382,10 @@ ssh root@proxmox 'pct exec 205 -- docker compose -f /opt/observabilidade/compose
 
 | Sintoma | O que fazer |
 |---|---|
-| `M_FORBIDDEN` ou `M_USER_DEACTIVATED` no login | senha errada no vault ou conta suspensa: confira entrando no Element com o bot |
+| `M_FORBIDDEN` ou `M_USER_DEACTIVATED` no login | senha errada no SOPS ou conta suspensa: confira entrando no Element com o bot |
 | `M_CONSENT_NOT_GIVEN` no login | entre no Element com o bot e aceite os termos novos |
 | `o bot não tem chaves de cross-signing` | a conta não tem chaves: rode o preparar do passo 5 |
-| `assinar o aparelho com a chave de recuperação` | a chave do vault não é a do bot: confira a cópia do gerenciador de senhas |
+| `assinar o aparelho com a chave de recuperação` | a chave do SOPS não é a do bot: confira a cópia do gerenciador de senhas |
 | `sem acesso à sala (convite pendente?)` | convide o bot de novo; a entrega aceita o convite na sincronização seguinte |
 | `sala pública` ou `histórico da sala legível por qualquer um` | volte a sala para *Private* e o histórico para *Members only* |
 | mensagem chega como *Unable to decrypt* num aparelho | o aparelho não está verificado na sua conta: verifique-o por outro aparelho seu |
@@ -400,7 +405,7 @@ ssh root@proxmox 'pct exec 205 -- sh -c "cd /opt/observabilidade && docker compo
 
 **Chave de recuperação perdida:** a entrega não assina aparelho novo. Entre
 no Element com o bot, confirme a sessão com *redefinir a identidade* e
-ligue a recuperação de novo; a chave nova vai ao vault (passo 5). A
+ligue a recuperação de novo; a chave nova vai ao SOPS (passo 5). A
 identidade do bot muda, e o Element avisa na sala até você aceitar a nova.
 
 ## Investigador
@@ -428,7 +433,7 @@ python3 roles/observabilidade/tests/test_investigador.py -v
 | MCP | container `mcp` (`mcp-grafana`), conta de serviço `mcp-leitura` (Viewer) no Grafana, criada e conferida pelo role |
 | Saída | container `saida` (Smokescreen): o único caminho do investigador para fora, só para `observabilidade_saida_dominios` |
 | Redes | `grafana-api` (Grafana, MCP, investigador), `investigacao` (investigador, MCP, entrega) e `saida-interna` (investigador, saída), todas internas |
-| Segredos | o HMAC e o token do MCP nascem em `/opt/observabilidade/segredos`; o do Grafana para o MCP, em `mcp-segredos/`; o do Claude vem do vault |
+| Segredos | o HMAC e o token do MCP nascem em `/opt/observabilidade/segredos`; o do Grafana para o MCP, em `mcp-segredos/`; o do Claude vem do SOPS |
 
 Os comandos dentro do investigador repetem um prefixo longo; nesta seção ele
 vai como `inv`:
@@ -441,7 +446,7 @@ inv() { ssh root@proxmox "pct exec 205 -- docker compose -f /opt/observabilidade
 
 Uma vez, na ordem. O passo 1 é manual: o `claude setup-token` abre o login
 da sua assinatura no navegador, e o token sai dele, uma vez só, para o
-vault, que só você edita.
+SOPS, que só você edita.
 
 1. **Token do Claude da produção**, na sua estação, **outro** que não o do
    lab (o lab tem o seu; revogar um não derruba o outro):
@@ -454,10 +459,10 @@ vault, que só você edita.
    com `sk-ant-oat01-`, válido por um ano: anote a data de hoje junto dele
    no gerenciador de senhas, para a troca.
 
-2. **Vault:**
+2. **SOPS:**
 
    ```bash
-   ansible-vault edit inventory/group_vars/all/vault.yml
+   sops inventory/group_vars/all.sops.yaml
    ```
 
    `vault_observabilidade_claude_token: "sk-ant-oat01-..."`.
@@ -673,7 +678,7 @@ linha v2 muda o formato do ACL. Depois de aplicar, `inv conferir-saida`.
 
 ## Backup
 
-Nenhum (ADR 0037). A configuração volta do Git e do vault; perder o LXC
+Nenhum (ADR 0037). A configuração volta do Git, do SOPS e do vault; perder o LXC
 perde o histórico de métricas e logs. Recriar é a instalação acima, a partir
 do passo 1, com as notas de recriação dos passos 2, 3, 4 e 8. O IP Tailscale
 muda: o passo 5 só troca o `vault_observabilidade_tailscale_ip`, e as senhas
@@ -830,13 +835,13 @@ aplica não conta o quê; quem diagnostica usa só o Grafana.
 
 ### Trocar a senha do Grafana
 
-O Grafana só lê a senha do ambiente quando cria o banco. Trocar no vault e
+O Grafana só lê a senha do ambiente quando cria o banco. Trocar no SOPS e
 reaplicar não muda a senha que vale. Troque nos dois lugares:
 
-1. **No vault**, com a senha nova (`openssl rand -base64 32`):
+1. **No SOPS**, com a senha nova (`openssl rand -base64 32`):
 
    ```bash
-   ansible-vault edit inventory/group_vars/all/vault.yml
+   sops inventory/group_vars/all.sops.yaml
    ```
 
 2. **No Grafana**, digitando a mesma senha quando o terminal pedir. Assim
@@ -851,7 +856,7 @@ reaplicar não muda a senha que vale. Troque nos dois lugares:
 
 ### Trocar a senha do `leitor` ou o token do ntfy
 
-Troque no vault e reaplique o `observabilidade.yml`. O hash da senha nova é
+Troque no SOPS e reaplique o `observabilidade.yml`. O hash da senha nova é
 gerado na aplicação (o nome do arquivo em `/opt/observabilidade/ntfy-hashes/`
 leva um resumo da senha), e o ntfy e o Grafana reiniciam com a configuração
 nova. Depois, troque a senha no app do celular.

@@ -15,7 +15,9 @@ uptime_kuma_autokuma_image: ghcr.io/bigboot/autokuma:2.0.0
 uptime_kuma_monitors_dir: "{{ uptime_kuma_dir }}/autokuma/monitors"
 
 # Admin do Uptime Kuma, criado no primeiro acesso: o AutoKuma entra com ele.
-uptime_kuma_admin_username: "{{ vault_uptime_kuma_username }}"
+# O usuário não vai para o SOPS: a máscara apagaria a palavra de toda a saída
+# do Ansible (docs/segredos.md). A senha mora no SOPS.
+uptime_kuma_admin_username: admin
 uptime_kuma_admin_password: "{{ vault_uptime_kuma_password }}"
 
 # Valores aplicados a todo monitor (cada um pode sobrescrever). Com

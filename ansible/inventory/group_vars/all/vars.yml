@@ -101,7 +101,7 @@ caddy_lab_pi_routes:
 # Vaultwarden
 # Acessível apenas pelo Caddy interno em *.lab.nextlevelcode.pro. O
 # ADMIN_TOKEN é gerado com `docker run --rm vaultwarden/server
-# /vaultwarden hash` e vive no vault.
+# /vaultwarden hash` e vive no SOPS (all.sops.yaml).
 vaultwarden_domain: "vault.lab.nextlevelcode.pro"
 vaultwarden_dir: "/opt/vaultwarden"
 vaultwarden_admin_token: "{{ vault_vaultwarden_admin_token }}"

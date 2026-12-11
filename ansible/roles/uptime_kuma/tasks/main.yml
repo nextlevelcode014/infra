@@ -235,7 +235,7 @@
         fail_msg: >-
           O bot não entrou na sala ({{ uptime_kuma_matrix_entrada.status }}
           {{ uptime_kuma_matrix_entrada.json.errcode | default(uptime_kuma_matrix_entrada.msg | default('')) }}).
-          Confira o convite e o Internal room ID no vault (docs/uptime-kuma.md,
+          Confira o convite e o Internal room ID no SOPS (docs/uptime-kuma.md,
           "Ligar o aviso pelo Matrix", passo 2).
         quiet: true
       when: uptime_kuma_matrix_entrada is not skipped

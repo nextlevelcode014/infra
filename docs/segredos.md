@@ -55,6 +55,12 @@ git (público)                              cada máquina
 Enquanto o `vault.yml` existir, a senha do vault continua sendo pedida
 (`--ask-vault-pass`). Ela some quando o último segredo sair de lá.
 
+**Mapa com chaves legíveis não vai ao SOPS como está.** A máscara pega as
+chaves de mapa também: os mapas do Mailserver (`vault_mailserver_*`)
+esconderiam palavras como `contas`, `aliases` e os nomes das caixas em toda
+a saída. Antes de mover, a estrutura (que não é segredo) sai do mapa, e só
+os valores secretos vão ao SOPS, como variáveis simples.
+
 ## As chaves
 
 Chaves age pós-quânticas (`age1pq1…`, o padrão do `age-keygen` desde
