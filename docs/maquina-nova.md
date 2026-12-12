@@ -58,15 +58,9 @@ Os comandos rodam da raiz do clone, salvo quando o passo diz outro lugar.
    rm /tmp/*.tfvars /tmp/id_ed25519
    ```
 
-   ```bash
-   read -rsp 'passphrase: ' p && printf '%s' "$p" | cmp - ~/.config/opentofu/infra-state && echo igual; unset p
-   ```
-
-   Cole aqui o campo `opentofu` da entrada. Confira: quatro `igual` e um
-   `par`. Anexo ou campo diferente se troca antes de seguir. O state não
-   precisa de cópia: o `tofu apply` o refaz por import (passo 8). A
-   passphrase também não, a rigor, mas sem ela o state que o Nextcloud
-   devolve não abre e o passo 8 vira import. A `id_ed25519` é
+   Confira: três `igual` e um `par`. Anexo ou campo diferente se troca antes de seguir. O state não
+   precisa de cópia: o `tofu apply` o refaz por import (passo 8), e a
+   passphrase dele vem cifrada no git. A `id_ed25519` é
    a chave de root nos LXCs, e o `terraform/local.tf` só a grava na
    criação: uma chave nova não chega aos containers que já existem, e o
    Ansible perde o SSH neles.
@@ -252,16 +246,15 @@ pelo gerenciador dela.
 
    Os roles vendidos já estão no git; isto baixa as collections.
 
-8. **OpenTofu.** Passo manual: a passphrase do state sai do KeePass, que
-   pede a senha mestra de forma interativa.
+8. **OpenTofu.** Antes, a chave age que abre os arquivos SOPS: o caminho
+   rápido é a chave de backup ([`segredos.md`](segredos.md), "Preparar uma
+   máquina"). Ela abre a passphrase do state e, no passo 9, os segredos do
+   Ansible.
 
-   1. Instale e grave a passphrase (campo `opentofu` da entrada `infra`),
-      fora do `~/Work`, que o Nextcloud sincroniza:
+   1. Instale:
 
       ```bash
       sudo pacman -S opentofu
-      install -d -m 700 ~/.config/opentofu
-      read -rsp 'passphrase: ' p && printf '%s' "$p" > ~/.config/opentofu/infra-state && chmod 600 ~/.config/opentofu/infra-state && unset p
       ```
 
    2. Nas duas stacks (o `.terraform/` não sincroniza, então o `init` baixa
@@ -278,13 +271,12 @@ pelo gerenciador dela.
    refaz o state (`terraform/AGENTS.md`, "Configurar uma máquina", diz
    quais campos). Qualquer outro diff é arquivo restaurado errado (outra `id_ed25519.pub`, `tfvars`
    velho), não mudança a aplicar: **não rode `apply`**, confira o
-   `/Laptop/Work` ou use o caminho sem o Nextcloud. Se o `tofu` disser que
-   não decifra o state, a passphrase está errada: confira o campo antes de
+   `/Laptop/Work` ou use o caminho sem o Nextcloud. Se o `tofu` parar em
+   `Unable to fetch encryption key data`, a chave age não está no lugar ou
+   não é destinatária do `terraform/state.sops.yaml`: confira antes de
    apagar o state para refazê-lo.
 
-9. **Ansible**, de dentro de `ansible/`. Antes, a chave age que abre os
-   arquivos SOPS: o caminho rápido é a chave de backup
-   ([`segredos.md`](segredos.md), "Preparar uma máquina"). Sem
+9. **Ansible**, de dentro de `ansible/`, com a chave age do passo 8. Sem
    ela, todo comando para com `Failed to get the data key`.
 
    ```bash

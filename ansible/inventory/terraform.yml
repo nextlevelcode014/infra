@@ -3,9 +3,9 @@ plugin: cloud.terraform.terraform_provider
 # arquivo. Rode do root do repo (`ansible-playbook site.yml`) e o caminho
 # cai em `../terraform`, o diretório irmão no repo infra.
 # O state é local e cifrado (OpenTofu, ADR 0050): o plugin roda
-# `tofu show -json` lá, que decifra com a passphrase de
-# ~/.config/opentofu/infra-state. Sem ela, ou sem `tofu init` na pasta, o
-# grupo lxc fica vazio.
+# `tofu show -json` lá, que decifra com a passphrase do
+# terraform/state.sops.yaml (a chave age da máquina abre). Sem a chave, ou
+# sem `tofu init` na pasta, o grupo lxc fica vazio.
 project_path: ../terraform
 # Caminho absoluto: o tipo `path` do plugin resolveria `tofu` como arquivo
 # no cwd.

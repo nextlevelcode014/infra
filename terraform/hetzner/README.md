@@ -34,7 +34,7 @@ Não dá para gerar pela CLI: o console da Hetzner exige login.
 1. Console → projeto → **Security → API tokens** → *Generate API token*,
    leitura e escrita. Guarde no Vaultwarden.
 2. `cp terraform.tfvars.example terraform.tfvars` e cole o token.
-3. OpenTofu e a passphrase do state, se esta máquina ainda não tem
+3. OpenTofu, SOPS e a chave age, se esta máquina ainda não tem
    (`../AGENTS.md`, "Configurar uma máquina").
 4. ```bash
    tofu init

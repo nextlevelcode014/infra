@@ -89,6 +89,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0052](0052-segredos-de-maquina-no-sops-com-age.md) | Segredos de máquina no SOPS com age, versionados e cifrados | Aceita |
 | [0053](0053-mapas-do-mailserver-em-sops-proprio-como-texto.md) | Os mapas do Mailserver vão num SOPS próprio, cada um como texto, e o Ansible Vault sai | Aceita |
 | [0054](0054-relatorios-dmarc-numa-conta-propria.md) | Os relatórios DMARC vão para uma conta própria, e o DMARC dos três domínios vem do código | Aceita |
+| [0055](0055-passphrase-do-state-num-sops-proprio-no-terraform.md) | A passphrase do state vai num SOPS próprio do terraform/, lida pelo key provider external | Aceita |
 
 ## Modelo
 

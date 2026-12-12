@@ -3,7 +3,9 @@
 O que o Ansible lê para configurar os serviços (senhas, tokens, chaves) fica
 **no git e cifrado** com SOPS: no
 `ansible/inventory/group_vars/all.sops.yaml` (ADR 0052) e, os mapas de
-contas do Mailserver, no `ansible/vars/mailserver.sops.yaml` (ADR 0053). O
+contas do Mailserver, no `ansible/vars/mailserver.sops.yaml` (ADR 0053). A
+passphrase do state do OpenTofu mora no `terraform/state.sops.yaml`, lida
+pelo `terraform/chave-do-state.sh` (`terraform/AGENTS.md`, "Estado"). O
 Ansible Vault saiu de vez. O Vaultwarden continua para o que se digita:
 senha de gente não entra aqui.
 
@@ -11,13 +13,15 @@ senha de gente não entra aqui.
 git (público)                              cada máquina
  ├─ .sops.yaml           chaves públicas    ~/.config/sops/age/keys.txt
  ├─ all.sops.yaml        nomes legíveis,     (a chave privada dela)
- └─ mailserver.sops.yaml valores ENC[…]            │
-                                │                  │
+ ├─ mailserver.sops.yaml valores ENC[…]            │
+ └─ state.sops.yaml             │                  │
                                 └──► sops -d ◄─────┘
                                        │
-                          vars plugin community.sops.sops
-                                       │
-                                  ansible-playbook
+                   ┌───────────────────┴──────────────────┐
+     vars plugin community.sops.sops         chave-do-state.sh
+     (e o segredos.yml do Mailserver)       (key_provider external)
+                   │                                       │
+            ansible-playbook                             tofu
 ```
 
 - **Os nomes ficam legíveis**, os valores não: o diff do PR mostra *qual*
@@ -154,7 +158,7 @@ pelo agente nem pelo git.
 Confira, de dentro do clone:
 
 ```bash
-for f in ansible/inventory/group_vars/all.sops.yaml ansible/vars/mailserver.sops.yaml; do sops -d "$f" > /dev/null && echo "abre: $f"; done
+for f in ansible/inventory/group_vars/all.sops.yaml ansible/vars/mailserver.sops.yaml terraform/state.sops.yaml; do sops -d "$f" > /dev/null && echo "abre: $f"; done
 ```
 
 ### Conferir a cópia da chave de backup
@@ -231,10 +235,10 @@ Máquina nova, máquina perdida ou chave trocada: edite a lista do
 `.sops.yaml` e recifre cada arquivo, a partir de uma máquina que já abre:
 
 ```bash
-for f in ansible/inventory/group_vars/all.sops.yaml ansible/vars/mailserver.sops.yaml; do sops updatekeys -y "$f"; done
+for f in ansible/inventory/group_vars/all.sops.yaml ansible/vars/mailserver.sops.yaml terraform/state.sops.yaml; do sops updatekeys -y "$f"; done
 ```
 
-Confira: `grep -c 'recipient: age1pq1' <arquivo>` dá, nos dois, o número de chaves da lista.
+Confira: `grep -c 'recipient: age1pq1' <arquivo>` dá, nos três, o número de chaves da lista.
 
 **Chave perdida ou vazada não se resolve só com o `updatekeys`.** O
 histórico do git guarda as versões antigas do arquivo, que a chave antiga

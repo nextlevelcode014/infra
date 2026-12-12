@@ -45,7 +45,7 @@ sem máscara; toda task que usa esses valores leva `no_log`.
 Os containers **não** estão em arquivo nenhum: aparecem como recursos
 `ansible_host` dentro do state do OpenTofu, local e cifrado em
 `../terraform` (ADR 0050). O plugin roda `tofu show -json` lá: sem
-`tofu apply`, sem `tofu init` ou sem a passphrase do state nesta máquina
+`tofu apply`, sem `tofu init` ou sem a chave age que abre a passphrase do state
 (`../terraform/AGENTS.md`, "Configurar uma máquina"), o grupo `lxc` fica
 vazio e os playbooks não acham ninguém.
 

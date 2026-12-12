@@ -34,15 +34,13 @@ A senha mestra protege tudo junto e é o único item sem cópia: ela é longa,
 | `terraform.tfvars` | `terraform/` | anexo `terraform.tfvars` |
 | `terraform.tfvars` da Hetzner | `terraform/hetzner/` | anexo `hetzner.tfvars` |
 | Passphrase do LUKS do Pi | na sua cabeça | campo extra |
-| Passphrase do state do OpenTofu | `~/.config/opentofu/infra-state` | campo extra `opentofu` |
 | Chave SSH dos LXCs | privada só no agente do Bitwarden, `.pub` em `~/.ssh/id_ed25519.pub` | anexo `id_ed25519` (a privada) |
 | Chave age de backup do SOPS | em máquina nenhuma | anexo |
 
 O state do OpenTofu não está na tabela: ele é local e cifrado (ADR 0050),
 e os blocos de `imports.tf` o refazem por import a partir do Proxmox e da
-Hetzner, sem cópia nenhuma. A passphrase está na tabela pelo mesmo motivo
-que o resto: sem ela, o state que o Nextcloud devolve não abre, e a volta
-vira o import inteiro.
+Hetzner, sem cópia nenhuma. A passphrase dele também não: mora cifrada no
+`terraform/state.sops.yaml`, e a chave age de backup a abre.
 
 A `id_ed25519` precisa de cópia porque é a chave de root nos LXCs. O
 `terraform/local.tf` grava a `.pub` só na criação (o plano ignora a troca,
@@ -71,8 +69,7 @@ Os itens só do Pi (archives do Borg, backup do Nextcloud) estão em
 
 Passo manual: o KeePass pede a senha mestra de forma interativa.
 
-1. Crie a entrada `infra`, preencha a passphrase do LUKS e a passphrase
-   do state do OpenTofu, e anexe os arquivos da tabela (aba
+1. Crie a entrada `infra`, preencha a passphrase do LUKS e anexe os arquivos da tabela (aba
    *Avançado* → *Anexos* no KeePassXC). Salve o `.kdbx`.
 2. Copie o `.kdbx` para os outros aparelhos, como você já faz.
 
@@ -87,8 +84,8 @@ O `age-keygen -y` só deriva a chave pública: nada é decifrado.
 
 ## Quando refazer
 
-Toda vez que um dos itens mudar (token novo no `tfvars`, passphrase nova
-do OpenTofu, chave age de backup trocada): troque o anexo ou o campo e copie
+Toda vez que um dos itens mudar (token novo no `tfvars`, chave age de
+backup trocada): troque o anexo ou o campo e copie
 o `.kdbx` de novo para os aparelhos. Segredo novo no SOPS não pede cópia:
 ele vai pelo git, e a chave de backup já o abre.
 Para saber se a cópia ficou para trás, salve o anexo e compare:

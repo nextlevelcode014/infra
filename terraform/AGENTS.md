@@ -116,13 +116,16 @@ antes), tem `prevent_destroy` e as proteções da Hetzner ligadas: plano com
 O state é **local e cifrado** pelo OpenTofu (ADR 0050): um
 `terraform.tfstate` em cada stack (`terraform/` e `terraform/hetzner/`),
 fora do git (`.gitignore`). O bloco `encryption` do `versions.tf` cifra
-state e plano com AES-GCM, numa chave derivada da passphrase em
-`~/.config/opentofu/infra-state`, a mesma nas duas stacks. Com
-`enforced = true`, o tofu recusa gravar qualquer um dos dois em texto puro.
+state e plano com AES-GCM, numa chave derivada de uma passphrase, a mesma
+nas duas stacks. Ela mora cifrada no `state.sops.yaml` (ADR 0055), e o
+`chave-do-state.sh` a entrega ao `key_provider "external"` com a chave age
+da máquina, sem pedir nada. Com `enforced = true`, o tofu recusa gravar
+qualquer um dos dois em texto puro. Sem a chave age, o tofu para em
+`Unable to fetch encryption key data`.
 
 Ele não é só o estado do OpenTofu: é a **fonte do inventário do Ansible**
 (recursos `ansible_host`). O plugin `cloud.terraform` roda `tofu show -json`
-nesta pasta e decifra com o mesmo arquivo. Sem a passphrase, sem `tofu init`
+nesta pasta e decifra do mesmo jeito. Sem a chave age, sem `tofu init`
 ou sem state, o grupo `lxc` fica vazio.
 
 **O state não tem backup, de propósito.** O `imports.tf` de cada stack lista
@@ -146,29 +149,22 @@ seria perder o segredo. Segredo vai no SOPS do Ansible (`../docs/segredos.md`).
 
 ### Configurar uma máquina
 
-Passo manual: a passphrase sai do KeePass, que pede a senha mestra de
-forma interativa. Feito uma vez por máquina.
+Feito uma vez por máquina.
 
-1. **OpenTofu**, pelo pacote da distro (precisa de `sudo`):
+1. **OpenTofu e SOPS**, pelos pacotes da distro (precisa de `sudo`):
 
    ```bash
-   sudo pacman -S opentofu
+   sudo pacman -S opentofu sops age
    tofu version
    ```
 
-2. **Passphrase.** Copie o campo `opentofu` da entrada `infra` do KeePass
-   e grave, sem passar pelo histórico do shell:
-
-   ```bash
-   install -d -m 700 ~/.config/opentofu
-   read -rsp 'passphrase: ' p && printf '%s' "$p" > ~/.config/opentofu/infra-state && chmod 600 ~/.config/opentofu/infra-state && unset p
-   ```
+2. **Chave age.** A mesma que o Ansible usa
+   ([`../docs/segredos.md`](../docs/segredos.md), "Preparar uma máquina").
+   A passphrase não se copia: ela vem cifrada no git.
 
    Fica fora do `~/Work` de propósito: o Nextcloud sincroniza o `~/Work`
-   (ADR 0018), e a cópia do state que vai junto só vale cifrada se a
-   passphrase não for com ela. Sem passphrase no KeePass (a primeira vez
-   de todas), gere uma e guarde no campo `opentofu` antes de seguir:
-   `umask 077; openssl rand -base64 48 | tr -d '\n' > ~/.config/opentofu/infra-state`.
+   (ADR 0018), e a cópia do state que vai junto só vale cifrada se a chave
+   não for com ela.
 
 3. **As duas stacks**, da raiz do repo:
 
@@ -193,6 +189,37 @@ Confira que o state ficou cifrado: `grep -c ansible_host terraform.tfstate`
 dá `0`, porque fora do `meta` da chave o arquivo é só `encrypted_data`. E o
 inventário, de `../ansible/`: `ansible-inventory --graph` lista `lxc` e
 `forgejo_runners`.
+
+### Trocar a passphrase
+
+Passo manual: a frase nova entra pelo pipe, sem passar pelo terminal nem
+pelo chat. Troca quando uma chave age vaza: ela abre a frase em todo o
+histórico do git e, com a frase, as cópias do state no Nextcloud. Também é
+o passo da primeira vez, quando não existe `state.sops.yaml`.
+
+O state não se recifra com a frase nova: o caminho é apagá-lo e refazê-lo
+por import, o mesmo de "Estado". Da raiz do repo:
+
+1. Grave a frase nova, aleatória:
+
+   ```bash
+   openssl rand -base64 48 | tr -d '\n' | python3 -c 'import json,sys;print(json.dumps({"passphrase":sys.stdin.read()}))' | sops --encrypt --filename-override terraform/state.sops.yaml --input-type json --output-type yaml /dev/stdin > terraform/state.sops.yaml.novo && mv terraform/state.sops.yaml.novo terraform/state.sops.yaml
+   ```
+
+   Confira: `grep -c 'passphrase: ENC\[' terraform/state.sops.yaml` dá `1`.
+
+2. Apague os dois states e refaça por import, como em "Configurar uma
+   máquina", passo 3:
+
+   ```bash
+   rm terraform/terraform.tfstate* terraform/hetzner/terraform.tfstate*
+   (cd terraform && tofu plan)
+   (cd terraform/hetzner && tofu plan)
+   ```
+
+   Confira o plano de import (`0 to destroy`), aplique nas duas e repita o
+   `tofu plan`: `No changes.` Commit do `state.sops.yaml` no fluxo de
+   sempre.
 
 ### Deixar o HCP Terraform
 
