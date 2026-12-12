@@ -28,10 +28,12 @@ hoje: a imagem vem de variável (abaixo), então ele é sempre template.
 | `<svc>_data_dir` | dados persistentes; no Pi, dentro de `{{ appdata_dir }}` (LUKS) |
 | `<svc>_image` | imagem com tag fixa; com mais de uma, `<svc>_<componente>_image` |
 | `<svc>_standby` | só em serviço com plano B no Pi (`docs/pi-recuperacao.md`) |
-| `<svc>_<segredo>` | sempre `"{{ vault_<svc>_<segredo> }}"`; o valor vive no `vault.yml` |
+| `<svc>_<segredo>` | sempre `"{{ vault_<svc>_<segredo> }}"`; o valor vive no `all.sops.yaml` ([`docs/segredos.md`](../../docs/segredos.md)) |
 
 Toda variável do role tem o prefixo do role, inclusive as internas. Segredo
-nunca tem valor no `defaults`, só a referência ao vault.
+nunca tem valor no `defaults`, só a referência ao `vault_*` do SOPS. O que
+não é segredo (usuário, nome de caixa, chave pública) vai em texto: no SOPS
+a máscara apagaria a palavra de toda a saída.
 
 ## Imagem
 

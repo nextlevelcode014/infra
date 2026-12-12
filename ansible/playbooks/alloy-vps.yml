@@ -4,18 +4,18 @@
 - name: Configurar o Alloy da VPS
   hosts: vps
   gather_facts: true
-  # A loki-entrada reconhece a VPS pelo IP do vault (ADR 0041). Divergindo
-  # (VPS reinstalada, vault esquecido), todo envio leva 403 e o Alloy
+  # A loki-entrada reconhece a VPS pelo IP do SOPS (ADR 0041). Divergindo
+  # (VPS reinstalada, SOPS esquecido), todo envio leva 403 e o Alloy
   # descarta o lote: melhor parar aqui do que perder logs sem erro.
   pre_tasks:
-    - name: Conferir o IP Tailscale da VPS contra o vault
+    - name: Conferir o IP Tailscale da VPS contra o SOPS
       ansible.builtin.assert:
         that:
           - "'tailscale0' in ansible_facts"
           - ansible_facts['tailscale0']['ipv4']['address'] == vps_tailscale_ip
         fail_msg: >-
-          Sem tailscale0 ou com IP diferente do vault_vps_tailscale_ip.
-          Atualize o vault e reaplique o observabilidade.yml antes
+          Sem tailscale0 ou com IP diferente do vps_tailscale_ip.
+          Corrija-o no SOPS (sops inventory/group_vars/all.sops.yaml) e reaplique o observabilidade.yml antes
           (docs/observabilidade.md, "Acrescentar uma fonte de logs").
   roles:
     - role: vps_host

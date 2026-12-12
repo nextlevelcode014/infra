@@ -1,9 +1,9 @@
 # O que fica fora da infra
 
 Arquivos e senhas sem os quais nada se reconstrói, e que por isso não podem
-morar só dentro do que eles reconstroem. O `vault.yml` guarda a chave e a
-senha do Borg: se ele existir só no notebook, perder o notebook é perder
-todos os backups de uma vez.
+morar só dentro do que eles reconstroem. A chave e a senha do Borg estão
+no `all.sops.yaml`, que só abre com uma chave age: se as chaves existirem só
+nas máquinas, perder as máquinas é perder todos os backups de uma vez.
 
 A regra: **cada item tem duas cópias fora da infra, em lugares que não se
 perdem juntos.** Fora da infra quer dizer fora do Proxmox, do Pi, da VPS e de

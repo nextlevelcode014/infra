@@ -41,11 +41,10 @@ investigador).
 
 ## Antes de aplicar
 
-- **No vault** (`vault.yml.example`): `vault_observabilidade_tailscale_ip`,
-  `vault_vps_tailscale_ip` e `vault_pi_tailscale_ip`, pelos quais a entrada
-  do Loki reconhece a VPS e o Pi.
 - **No SOPS** (`inventory/group_vars/all.sops.yaml`,
-  [`docs/segredos.md`](../../docs/segredos.md)):
+  [`docs/segredos.md`](../../docs/segredos.md)): `vault_observabilidade_tailscale_ip`,
+  `vault_vps_tailscale_ip` e `vault_pi_tailscale_ip`, pelos quais a entrada
+  do Loki reconhece a VPS e o Pi,
   `vault_forgejo_metricas_token`, que o Prometheus manda ao `/metrics` do
   Forgejo (`openssl rand -hex 32`), `vault_observabilidade_grafana_senha`,
   `vault_observabilidade_ntfy_leitor_senha`,
@@ -104,10 +103,9 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
 
    Confira: as duas tags aparecem na linha do nó.
 
-5. **Vault e SOPS:** no vault, o IP Tailscale do LXC e o da VPS (é por ele
-   que a entrada do Loki a reconhece, ADR 0041); no SOPS, a senha do
-   Grafana, a senha do `leitor` do ntfy e o token com que o Grafana publica
-   nele.
+5. **SOPS:** o IP Tailscale do LXC e o da VPS (é por ele que a entrada do
+   Loki a reconhece, ADR 0041), a senha do Grafana, a senha do `leitor` do
+   ntfy e o token com que o Grafana publica nele.
 
    ```bash
    ssh root@proxmox 'pct exec 205 -- tailscale ip -4'
@@ -116,16 +114,20 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
    openssl rand -base64 32                                # senha do Grafana
    openssl rand -hex 16                                   # senha do leitor
    printf 'tk_%s\n' "$(openssl rand -hex 15 | cut -c1-29)"  # token do Grafana no ntfy
-   ansible-vault edit inventory/group_vars/all/vault.yml
    sops inventory/group_vars/all.sops.yaml
    ```
 
    Guarde também a senha do `leitor` no gerenciador de senhas: é ela que
    entra no app do celular (passo 12).
 
-   Confira: `ansible -m debug -a var=observabilidade_tailscale_ip localhost --ask-vault-pass`
-   mostra o mesmo IP do LXC, `-a var=vps_tailscale_ip`, o da VPS, e
-   `-a var=pi_tailscale_ip`, o do Pi.
+   Confira que os três batem com o host (o valor sai mascarado, por isso a
+   comparação em vez de um `debug`):
+
+   ```bash
+   ansible localhost --ask-vault-pass -m assert -e "ip=$(ssh root@proxmox 'pct exec 205 -- tailscale ip -4')" -a "that='observabilidade_tailscale_ip == ip'"
+   ansible localhost --ask-vault-pass -m assert -e "ip=$(ssh hetzner@hetzner 'tailscale ip -4')" -a "that='vps_tailscale_ip == ip'"
+   ansible localhost --ask-vault-pass -m assert -e "ip=$(ssh ubuntu@nextlevelcode 'tailscale ip -4')" -a "that='pi_tailscale_ip == ip'"
+   ```
 
 6. **A stack:**
 
@@ -678,7 +680,7 @@ linha v2 muda o formato do ACL. Depois de aplicar, `inv conferir-saida`.
 
 ## Backup
 
-Nenhum (ADR 0037). A configuração volta do Git, do SOPS e do vault; perder o LXC
+Nenhum (ADR 0037). A configuração volta do Git e do SOPS; perder o LXC
 perde o histórico de métricas e logs. Recriar é a instalação acima, a partir
 do passo 1, com as notas de recriação dos passos 2, 3, 4 e 8. O IP Tailscale
 muda: o passo 5 só troca o `vault_observabilidade_tailscale_ip`, e as senhas
@@ -882,7 +884,7 @@ arquivo em `roles/observabilidade/files/grafana/paineis/` e reaplique o
 Cada fonte escreve só no seu tenant, que a `loki-entrada` escolhe pelo IP
 Tailscale de origem (ADR 0041). Uma fonte nova (um host com Alloy) pede:
 
-1. o IP Tailscale do host no vault (`vault_<host>_tailscale_ip`) e exposto
+1. o IP Tailscale do host no SOPS (`vault_<host>_tailscale_ip`) e exposto
    no `group_vars/all/vars.yml`, como o `vps_tailscale_ip`;
 2. uma entrada `{tenant: <host>, ip: ..., descricao: ...}` em
    `observabilidade_loki_fontes` (`roles/observabilidade/defaults/main.yml`).

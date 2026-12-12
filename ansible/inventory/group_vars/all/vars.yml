@@ -7,7 +7,7 @@
 timezone: America/Fortaleza
 ntp_server: pool.ntp.org
 
-# Tailnet e IPs Tailscale. Os valores reais ficam no vault.yml, fora do git:
+# Tailnet e IPs Tailscale. Os valores reais ficam cifrados no all.sops.yaml:
 # não são segredo, mas o repo é público e eles mapeiam a rede.
 tailnet: "{{ vault_tailnet }}"
 
@@ -111,7 +111,7 @@ vaultwarden_admin_token: "{{ vault_vaultwarden_admin_token }}"
 # Borg — um repositório para todos os serviços, cada um com seu prefixo
 # (forgejo-*, vaultwarden-*, arr-*). Chave, senha e borgmatic são instalados
 # pelo role borg_client; backups (borgmatic) e restores (borg direto) leem
-# daqui. Os segredos continuam no vault com o nome antigo
+# daqui. Os segredos ficam no SOPS com o nome antigo
 # (vault_forgejo_borg_*), da época em que só o Forgejo usava. docs/backup.md.
 borg_repo: "{{ vault_forgejo_borg_repo }}"
 borg_host: "{{ borg_repo | urlsplit('hostname') }}"

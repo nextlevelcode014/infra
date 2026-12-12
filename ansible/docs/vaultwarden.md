@@ -28,8 +28,8 @@ some na próxima aplicação**. Mudança de config é no defaults e reaplicar.
     com o cofre fora do ar;
   - `vault_vaultwarden_mailserver_smtp_password`: a senha SMTP da conta
     `vaultwarden@nextlevelcode.pro` no Mailserver.
-- **Vault** (`inventory/group_vars/all/vault.yml`): as quatro
-  `vault_forgejo_borg_*`, que são do Borg de todos os serviços.
+- **SOPS**, também: as quatro `vault_forgejo_borg_*`, que são do Borg de
+  todos os serviços.
 - **ACL** (`tailscale/policy.hujson`): `tag:caddy` → `tag:proxmox-lxc:8080`
   para a interface web e `tag:vaultwarden` / `tag:pi` → `tag:vps:587`
   para o SMTP autenticado.

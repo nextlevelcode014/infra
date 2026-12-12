@@ -25,8 +25,8 @@ Para o executor de Actions, veja o [guia do runner](forgejo-runner.md).
   `forgejo_signing_ssh_public_key` do `vars.yml`) e o
   `vault_forgejo_metricas_token`, que o Prometheus da observabilidade manda
   ao `/metrics` (ADR 0042).
-- **Vault** (`inventory/group_vars/all/vault.yml`): as quatro
-  `vault_forgejo_borg_*`, que são do Borg de todos os serviços.
+- **SOPS**, também: as quatro `vault_forgejo_borg_*`, que são do Borg de
+  todos os serviços.
 - **ACL** (`tailscale/policy.hujson`), já na política: membros da tailnet →
   `tag:forgejo:2222` (Git), `tag:caddy-vps` → `tag:forgejo:3000` (web
   público), `tag:observabilidade` → `tag:forgejo:3000` (métricas) e

@@ -94,7 +94,7 @@ ninguém chega por IPv6. Para ligar, basta o AAAA na Cloudflare.
 Regra criada à mão fica no UFW (o Ansible só acrescenta): confira com
 `sudo ufw status verbose` e apague o que não estiver no role.
 
-Segredos vêm do vault: o token da Cloudflare **próprio da VPS**
+Segredos vêm do SOPS: o token da Cloudflare **próprio da VPS**
 (`vault_caddy_vps_cloudflare_token`, separado do do Proxmox) e o acesso ao Borg. O Docker roda com `sudo`: o
 usuário `hetzner` não fica no grupo `docker`.
 
@@ -131,17 +131,21 @@ O que vem antes de o Ansible conseguir entrar, mais o DNS público:
    `hetzner`.
 
    O nó novo costuma vir com outro IP Tailscale. A entrada do Loki reconhece
-   a VPS por ele (ADR 0041): grave-o em `vault_vps_tailscale_ip` e reaplique
+   a VPS por ele (ADR 0041): grave-o em `vault_vps_tailscale_ip`, no SOPS, e reaplique
    a observabilidade. Sem isso, todo envio de logs da VPS leva `403` e se
    perde, e o `alloy-vps.yml` recusa aplicar.
 
    ```bash
-   ansible-vault edit inventory/group_vars/all/vault.yml   # vault_vps_tailscale_ip
+   sops inventory/group_vars/all.sops.yaml   # vault_vps_tailscale_ip
    ansible-playbook playbooks/observabilidade.yml --ask-vault-pass
    ```
 
-   Confira: `ansible -m debug -a var=vps_tailscale_ip localhost --ask-vault-pass`
-   mostra o mesmo IP do `tailscale ip -4`.
+   Confira que bate com o da VPS (o valor sai mascarado, por isso a
+   comparação em vez de um `debug`):
+
+   ```bash
+   ansible localhost --ask-vault-pass -m assert -e "ip=$(ssh hetzner@hetzner 'tailscale ip -4')" -a "that='vps_tailscale_ip == ip'"
+   ```
 
 3. **Cloudflare** (zona `nextlevelcode.pro`, DNS only):
 

@@ -110,7 +110,7 @@
 - name: Validar a lista de IPs do Bread of Life
   ansible.builtin.assert:
     that: caddy_bread_of_life_client_ips | type_debug == 'list'
-    fail_msg: Use uma lista de IPs Tailscale exatos no vault.
+    fail_msg: Use uma lista de IPs Tailscale exatos no SOPS.
   when: caddy_caddyfile_template == 'Caddyfile.j2'
 
 - name: Recusar redes e valores fora dos prefixos Tailscale

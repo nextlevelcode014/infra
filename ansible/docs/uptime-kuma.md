@@ -44,13 +44,13 @@ no Caddy do Proxmox. O Caddy da VPS só aceita conexões da tailnet nesse site.
    Monitor novo de ping ou porta para outro host precisa da regra
    correspondente; os HTTP pelos `*.lab` já passam pela regra do `tag:caddy`.
 
-3. **Segredos**, uns no SOPS (`sops inventory/group_vars/all.sops.yaml`,
-   [`docs/segredos.md`](../../docs/segredos.md)) e outros ainda no vault
-   (`ansible-vault edit inventory/group_vars/all/vault.yml`):
+3. **Segredos**, no SOPS (`sops inventory/group_vars/all.sops.yaml`,
+   [`docs/segredos.md`](../../docs/segredos.md)), menos os mapas do Mailserver,
+   que ainda moram no vault (`ansible-vault edit inventory/group_vars/all/vault.yml`):
 
    | Chave | Onde | O quê |
    |---|---|---|
-   | `vault_caddy_vps_cloudflare_token` | vault | token da Cloudflare do Caddy da VPS (separado do do Proxmox); numa VPS que já tinha Caddy: `ssh hetzner@hetzner sudo grep CLOUDFLARE_API_TOKEN /etc/caddy/cf-token.env` |
+   | `vault_caddy_vps_cloudflare_token` | SOPS | token da Cloudflare do Caddy da VPS (separado do do Proxmox); numa VPS que já tinha Caddy: `ssh hetzner@hetzner sudo grep CLOUDFLARE_API_TOKEN /etc/caddy/cf-token.env` |
    | `vault_uptime_kuma_password` | SOPS | a senha do admin que você cria no passo 3 da instalação; o usuário é o `uptime_kuma_admin_username`, nos defaults do role |
    | `vault_uptime_kuma_mailserver_smtp_password` | SOPS | a senha da conta `monitor@nextlevelcode.pro` no Mailserver, em texto |
    | `vault_mailserver_principal.contas.monitor` | vault | o hash dessa mesma senha (`openssl passwd -6`) |

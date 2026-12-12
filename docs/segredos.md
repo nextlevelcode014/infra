@@ -42,7 +42,11 @@ git (público)                              cada máquina
   arquivo, sem tamanho mínimo, nomes de chave inclusive. Um valor curto e
   comum (`admin`, um nome de caixa de e-mail) apaga essa palavra de toda a
   saída e deixa o `--diff` ilegível. O que não é segredo (usuário, nome de
-  caixa) fica fora do SOPS.
+  caixa) fica fora do SOPS. O nome da tailnet e os IPs Tailscale ficam,
+  para não aparecerem no repo: por isso um `UNREACHABLE`, o `-vvv` do SSH e
+  o `--diff` de arquivo que os contém mostram `$REDACTED$` no lugar do host.
+  Só a saída muda; conexão, template e comparação usam o valor real. Para
+  conferir um deles, compare com `assert` em vez de imprimir.
 - **Agente não decifra.** A chave age abre o arquivo sem pedir nada, para
   qualquer processo deste usuário. Os comandos que mostram valor (`sops`,
   `sops -d`, `--extract`) são só seus; o agente usa o

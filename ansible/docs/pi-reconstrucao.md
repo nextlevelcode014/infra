@@ -8,14 +8,15 @@ os dados do Borg e sobe todos os serviços, nessa ordem: os dados voltam
 
 Sem isto, a reconstrução trava. Confira agora, não no dia do problema.
 
-O `vault.yml`, a senha dele e a passphrase do LUKS valem para a infra toda:
+Uma chave age que abra o `all.sops.yaml` (a da máquina ou a de backup), o
+`vault.yml` com a senha dele e a passphrase do LUKS valem para a infra toda:
 onde guardar e como copiar está em `docs/fora-da-infra.md`, na raiz do repo.
 O que é só do Pi:
 
 | O quê | Onde deve estar |
 |---|---|
 | Clone deste repo (`infra`) | no seu computador. Se o Forgejo estiver fora, é o único |
-| Backups Borg (`arr-*`, `adguard-*`, `fmd-*`; `immich-*` no repositório `immich`) | BorgBase (senha e chave estão no vault) |
+| Backups Borg (`arr-*`, `adguard-*`, `fmd-*`; `immich-*` no repositório `immich`) | BorgBase (senha e chave estão no SOPS; abrem com uma chave age, [`docs/segredos.md`](../../docs/segredos.md), "No dia ruim") |
 | Senha de criptografia do backup do Nextcloud AIO | no KeePass, como em `docs/fora-da-infra.md`. O AIO pede para restaurar |
 | Backup do Nextcloud | BorgBase, repositório `nextcloud-aio` (`docs/nextcloud.md`, "Backup") |
 
@@ -36,19 +37,20 @@ O que é só do Pi:
 
    O Pi novo ganha **outro IP Tailscale**. Anote: ele substitui
    o `ts_ip` do Pi no nameserver do console (DNS do AdGuard) e em toda regra de
-   ACL que use o IP em vez de nome ou tag. Ele vai também no vault, e daí
+   ACL que use o IP em vez de nome ou tag. Ele vai também no SOPS, e daí
    para o Loki e para o Uptime Kuma, que reconhecem o Pi por ele:
 
    ```bash
    ssh ubuntu@nextlevelcode.<tailnet>.ts.net tailscale ip -4
-   ansible-vault edit inventory/group_vars/all/vault.yml   # vault_pi_tailscale_ip
-   ansible -m debug -a var=pi_tailscale_ip localhost --ask-vault-pass
+   sops inventory/group_vars/all.sops.yaml   # vault_pi_tailscale_ip
+   ansible localhost --ask-vault-pass -m assert -e "ip=$(ssh ubuntu@nextlevelcode.<tailnet>.ts.net tailscale ip -4)" -a "that='pi_tailscale_ip == ip'"
    ansible-playbook playbooks/observabilidade.yml --ask-vault-pass
    ansible-playbook playbooks/uptime-kuma.yml --ask-vault-pass
    ```
 
-   Confira: o `debug` mostra o IP novo. Sem isso, o `pi-completo.yml` para
-   na última play, a do Alloy, que confere o IP contra o vault.
+   Confira: o `assert` passa (o valor sai mascarado, por isso a comparação
+   em vez de um `debug`). Sem isso, o `pi-completo.yml` para na última
+   play, a do Alloy, que confere o IP contra o SOPS.
 
 3. **LUKS** na partição reservada, como em `docs/pi.md` ("Uma vez, num Pi
    zerado", passo 2), e o UUID novo em `pi_luks_uuid` (`inventory/pi.yml`).
@@ -77,7 +79,7 @@ ansible-playbook playbooks/pi-completo.yml --ask-vault-pass --limit rpi \
 | serviços | gluetun, Arr, SearXNG, AdGuard, FMD, Immich, exit-node, Nextcloud |
 | `pi-recuperacao.yml` | Forgejo e Vaultwarden em standby, **sem** restore |
 | `caddy-pi.yml` | Caddy reserva do `*.lab`, só no IP Tailscale; atende quando o `*.lab` da Cloudflare aponta para o Pi |
-| `node-exporter.yml`, `alloy-pi.yml` | métricas e logs do Pi para a observabilidade; o `alloy-pi.yml` para se o IP Tailscale do Pi não for o do vault |
+| `node-exporter.yml`, `alloy-pi.yml` | métricas e logs do Pi para a observabilidade; o `alloy-pi.yml` para se o IP Tailscale do Pi não for o do SOPS |
 
 Sem o `-e pi_restaurar_tudo=RESTAURAR_PI`, nada é restaurado e os serviços
 sobem vazios.

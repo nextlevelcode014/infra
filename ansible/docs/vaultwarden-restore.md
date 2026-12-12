@@ -7,8 +7,8 @@ de outras máquinas com o mesmo prefixo são ignorados. O `vaultwarden.yml`
 nunca restaura.
 
 O restore para a stack, **apaga** o `vw-data/`, copia o do archive e sobe.
-Token admin e SMTP não vêm do archive: o compose já os traz do vault do
-Ansible. Duas instâncias no ar ao mesmo tempo separam os cofres: restaure só
+Token admin e SMTP não vêm do archive: o compose já os traz do SOPS
+(`inventory/group_vars/all.sops.yaml`). Duas instâncias no ar ao mesmo tempo separam os cofres: restaure só
 onde vai ficar a única.
 
 ## Antes de executar

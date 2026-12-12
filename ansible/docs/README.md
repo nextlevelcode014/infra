@@ -51,8 +51,8 @@ modelo.
   uma linha "Confira:" com o que deve aparecer. Passo manual (console, login,
   token, browser) leva uma linha dizendo por que não dá para automatizar.
 - **IP e porta pelo nome, nunca pelo valor:** `ts_ip`, `<proxmox_host>`. O
-  repo é público, então tailnet e IPs Tailscale ficam no `vault.yml`
-  (`vault.yml.example` diz quais); nos comandos, o nome da tailnet aparece
+  repo é público, então tailnet e IPs Tailscale ficam cifrados no
+  `all.sops.yaml` ([`docs/segredos.md`](../../docs/segredos.md)); nos comandos, o nome da tailnet aparece
   como `<tailnet>.ts.net`. IP da LAN (`192.168.50.x`) pode ir pelo valor.
 - **Nada de referência ao que não está no repo** ("o runbook da
   infraestrutura"). Se o passo depende de outro doc, cite o arquivo e a seção.
@@ -77,7 +77,7 @@ As seções marcadas como opcionais só entram quando há o que dizer.
 
 ## Antes de aplicar
 
-O que precisa existir fora do Ansible: variáveis no vault (`vault.yml.example`),
+O que precisa existir fora do Ansible: segredos no SOPS ([`docs/segredos.md`](../../docs/segredos.md)),
 grant na ACL (`tailscale/policy.hujson`), registro na Cloudflare, rota no
 Caddy.
 

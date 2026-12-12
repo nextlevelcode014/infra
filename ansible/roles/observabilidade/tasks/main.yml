@@ -4,16 +4,16 @@
 # "cannot assign requested address" sem tentar de novo. Com nonlocal_bind o
 # bind passa, e a porta começa a responder quando o IP chega. Vale só para a
 # rede deste container (cada LXC tem a sua).
-# A entrada do Loki publica no IP do fato e o Alloy da VPS envia ao IP do vault. Se os
-# dois divergirem (LXC recriado, vault esquecido), os logs param sem erro.
-- name: Conferir o IP Tailscale do LXC contra o vault
+# A entrada do Loki publica no IP do fato e o Alloy da VPS envia ao IP do SOPS. Se os
+# dois divergirem (LXC recriado, SOPS esquecido), os logs param sem erro.
+- name: Conferir o IP Tailscale do LXC contra o SOPS
   ansible.builtin.assert:
     that:
       - "'tailscale0' in ansible_facts"
       - observabilidade_ts_ip == observabilidade_tailscale_ip
     fail_msg: >-
-      Sem tailscale0 ou com IP diferente do vault_observabilidade_tailscale_ip.
-      Rode antes o lxc.yml e atualize o vault (docs/observabilidade.md).
+      Sem tailscale0 ou com IP diferente do observabilidade_tailscale_ip.
+      Rode antes o lxc.yml e corrija-o no SOPS (sops inventory/group_vars/all.sops.yaml, docs/observabilidade.md).
 
 - name: Permitir bind num IP que ainda não existe
   ansible.posix.sysctl:

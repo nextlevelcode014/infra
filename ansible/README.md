@@ -13,15 +13,15 @@ comandos abaixo rodam de dentro de `ansible/`.
    ansible-galaxy install -r requirements.yml
    ```
 
-2. **Vault.** Os segredos ficam em `inventory/group_vars/all/vault.yml`,
-   cifrado e fora do git (`.gitignore`). O modelo, com o que vai em cada
-   chave e como gerar, é o [`vault.yml.example`](inventory/group_vars/all/vault.yml.example).
-   Todo comando pede a senha do vault, mesmo para hosts que não usam
-   segredo: o Ansible carrega todo o `group_vars/all/`.
+2. **Segredos.** Ficam no `inventory/group_vars/all.sops.yaml`, cifrado
+   com SOPS e versionado, que se abre com a chave age da máquina
+   ([`docs/segredos.md`](../docs/segredos.md), "Preparar uma máquina";
+   ADR 0052). Sem a chave, todo comando falha ao decifrar.
 
-   Os segredos estão migrando para o `all.sops.yaml`, cifrado com
-   SOPS e versionado, que se abre com a chave age da máquina
-   ([`docs/segredos.md`](../docs/segredos.md), ADR 0052).
+   O `inventory/group_vars/all/vault.yml`, cifrado e fora do git, guarda só
+   os mapas do Mailserver; o modelo é o [`vault.yml.example`](inventory/group_vars/all/vault.yml.example).
+   Enquanto ele existir, todo comando pede a senha do vault, mesmo para
+   hosts que não usam segredo: o Ansible carrega todo o `group_vars/all/`.
 
 3. **Tailscale** na máquina de onde se roda: Pi, VPS e Proxmox são
    alcançados pela tailnet.

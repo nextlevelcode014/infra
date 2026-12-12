@@ -142,7 +142,7 @@ relê tudo do Proxmox e da Hetzner, e objeto criado lá entra pelo import.
 **Nenhum recurso que gera segredo entra aqui** (`random_password`,
 `tls_private_key`, senha em `user_account`). A cifra protegeria o valor, mas
 ele só existiria no state: o import não o traz de volta, e perder o state
-seria perder o segredo. Segredo vai no vault do Ansible.
+seria perder o segredo. Segredo vai no SOPS do Ansible (`../docs/segredos.md`).
 
 ### Configurar uma máquina
 

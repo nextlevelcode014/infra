@@ -17,7 +17,7 @@ estrita, paralelismo entre provedores ou retorno automático ao primeiro.
 
 O drop-in de `eth0.network` declara `~.` e TLS obrigatório. O drop-in global
 do resolved declara `100.100.100.100`, sem TLS, e o domínio privado como busca
-e roteamento. O domínio mais específico vence `~.`. O nome real vem do vault.
+e roteamento. O domínio mais específico vence `~.`. O nome real vem do SOPS.
 Não há configuração nossa em tailscale0, timer ou script de reconciliação.
 Na migração, depois de preparar o MagicDNS global, o role limpa com
 `resolvectl revert tailscale0` o DNS/domínio transitório que a integração

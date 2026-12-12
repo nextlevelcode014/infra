@@ -36,7 +36,7 @@ durante uma contingência, e sem o filtro o mais recente podia ser um deles.
 
 2. **Caddy reserva do Pi.** Fica sempre no ar, só no IP Tailscale do Pi, com
    o certificado do `*.lab` em dia; só recebe tráfego quando o DNS mandar.
-   Precisa do `vault_caddy_pi_cloudflare_token` no vault (token próprio,
+   Precisa do `vault_caddy_pi_cloudflare_token` no SOPS (token próprio,
    Zone:DNS:Edit em `nextlevelcode.pro`):
 
    ```bash

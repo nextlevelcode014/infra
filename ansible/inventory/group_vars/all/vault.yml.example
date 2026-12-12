@@ -12,24 +12,24 @@
 # all.sops.yaml, cifrado e versionado, com o mesmo nome de variável
 # (ADR 0052, docs/segredos.md). Quem já mudou fica anotado no lugar antigo.
 
-# Tailnet e IPs Tailscale. Não são segredo: ficam aqui só para não aparecerem
+# Tailnet e IPs Tailscale. Não são segredo: ficam cifrados só para não aparecerem
 # no repo público. vars.yml os expõe como tailnet, proxmox_host,
 # pi_tailscale_ip, forgejo_tailscale_ip e vps_tailscale_ip. O IP de cada nó é o de
 # `tailscale ip -4` nele, ou a coluna da esquerda de `tailscale status`.
-vault_tailnet: "<tailnet>.ts.net"
-vault_proxmox_tailscale_ip: "100.x.y.z"
-vault_pi_tailscale_ip: "100.x.y.z"
-vault_forgejo_lxc_tailscale_ip: "100.x.y.z"
-vault_observabilidade_tailscale_ip: "100.x.y.z"
-vault_vps_tailscale_ip: "100.x.y.z"
+# Mora no all.sops.yaml (ADR 0052): vault_tailnet.
+# Mora no all.sops.yaml (ADR 0052): vault_proxmox_tailscale_ip.
+# Mora no all.sops.yaml (ADR 0052): vault_pi_tailscale_ip.
+# Mora no all.sops.yaml (ADR 0052): vault_forgejo_lxc_tailscale_ip.
+# Mora no all.sops.yaml (ADR 0052): vault_observabilidade_tailscale_ip.
+# Mora no all.sops.yaml (ADR 0052): vault_vps_tailscale_ip.
 
 # Token da API do Proxmox (ansible@pve / ansible-token), usado pelos módulos
 # community.proxmox.*
-vault_proxmox_token_secret: "CHANGE-ME"
+# Mora no all.sops.yaml (ADR 0052): vault_proxmox_token_secret.
 
 # Chave de autorização reutilizável e sem expiração, gerada em
 # https://login.tailscale.com/admin/settings/oauth
-vault_tailscale_authkey: "tskey-auth-CHANGE-ME"
+# Mora no all.sops.yaml (ADR 0052): vault_tailscale_authkey.
 
 # Segredo estável de assinatura dos tokens. Gere com openssl rand -hex 32.
 # Mora no all.sops.yaml (ADR 0052): vault_bread_of_life_token_secret.
@@ -64,33 +64,29 @@ vault_tailscale_authkey: "tskey-auth-CHANGE-ME"
 # "forgejo" é histórico. Caminhos e opções que não são segredo ficam em
 # vars.yml (borg_*). O Pi de recuperação precisa destes valores sem depender
 # do Forgejo ou do Vaultwarden.
-vault_forgejo_borg_repo: "ssh://host.repo.borgbase.com/./repo"
-vault_forgejo_borg_password: |-
-  CHANGE-ME
-vault_forgejo_borg_ssh_private_key: |
-  -----BEGIN OPENSSH PRIVATE KEY-----
-  CHANGE-ME
-  -----END OPENSSH PRIVATE KEY-----
+# Mora no all.sops.yaml (ADR 0052): vault_forgejo_borg_repo.
+# Mora no all.sops.yaml (ADR 0052): vault_forgejo_borg_password.
+# Mora no all.sops.yaml (ADR 0052): vault_forgejo_borg_ssh_private_key.
 # Chave pública do servidor Borg, sem o hostname no início.
-vault_forgejo_borg_known_host_key: "ssh-ed25519 AAAA..."
+# Mora no all.sops.yaml (ADR 0052): vault_forgejo_borg_known_host_key.
 # Repositório próprio do Immich (ADR 0016), com a mesma chave e senha do
 # compartilhado. O host é outro, então a chave pública do servidor também.
-vault_borg_immich_repo: "ssh://host.repo.borgbase.com/./repo"
-vault_borg_immich_known_host_key: "ssh-ed25519 AAAA..."
+# Mora no all.sops.yaml (ADR 0052): vault_borg_immich_repo.
+# Mora no all.sops.yaml (ADR 0052): vault_borg_immich_known_host_key.
 
 # Token do Cloudflare para DNS-01 (https://dash.cloudflare.com/profile/api-tokens).
 # Scope: Zone:DNS:Edit em todas as zonas que os caddies (VPS + homelab)
 # atendem — mínimo: nextlevelcode.pro e lab.nextlevelcode.pro.
-vault_caddy_cloudflare_token: "CHANGE-ME"
+# Mora no all.sops.yaml (ADR 0052): vault_caddy_cloudflare_token.
 
 # Token da Cloudflare do Caddy da VPS, separado do do Proxmox: dá para revogar
 # um sem derrubar o outro. Mesmo escopo (Zone:DNS:Edit em nextlevelcode.pro).
 # Hoje está em /etc/caddy/cf-token.env na VPS.
-vault_caddy_vps_cloudflare_token: "CHANGE-ME"
+# Mora no all.sops.yaml (ADR 0052): vault_caddy_vps_cloudflare_token.
 
 # Token da Cloudflare do Caddy reserva do Pi (playbooks/caddy-pi.yml). Mesmo
 # escopo, separado dos outros dois pelo mesmo motivo.
-vault_caddy_pi_cloudflare_token: "CHANGE-ME"
+# Mora no all.sops.yaml (ADR 0052): vault_caddy_pi_cloudflare_token.
 
 # Hash argon2 do token admin do Vaultwarden (painel /admin). Gere com:
 #   docker run --rm vaultwarden/server /vaultwarden hash

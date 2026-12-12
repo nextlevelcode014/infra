@@ -16,15 +16,8 @@ alvo): os playbooks do Pi miram `pi_hosts`, que inclui o pi-lab, e sem o
 limit cada um rodaria lá também. `-e site_inclui_pi_lab=true` desliga a
 trava.
 
-Todo comando Ansible pede a senha do vault, mesmo para hosts que não usam
-segredo nenhum: o Ansible carrega **todos** os arquivos de
-`inventory/group_vars/all/`, incluindo o `vault.yml` cifrado. Não é bug do
-inventário — é assim mesmo. Para automatizar, existe a linha
-`vault_password_file` comentada em `ansible.cfg`.
-
-Os segredos estão migrando do `vault.yml` para o
-`inventory/group_vars/all.sops.yaml`, cifrado com SOPS e age e
-versionado, com os mesmos nomes `vault_*` (ADR 0052,
+Os segredos moram no `inventory/group_vars/all.sops.yaml`, cifrado com
+SOPS e age e versionado, com os nomes `vault_*` da época do vault (ADR 0052,
 [`docs/segredos.md`](../docs/segredos.md)). O vars plugin
 `community.sops.sops` decifra o arquivo em todo comando com a chave age da
 máquina, sem pedir nada, e ganha do `vault.yml` quando a variável está nos
@@ -33,6 +26,13 @@ valor é o usuário, com `sops` no arquivo. Para mover um que já existe, há o
 `./mover-para-sops.py`, que copia sem mostrar o valor. Os valores saem
 mascarados (`$REDACTED$`) na saída do Ansible, mas não na do `sops`: o
 agente não roda `sops`, `sops -d` nem `--extract`.
+
+No `vault.yml` sobram só os mapas do Mailserver (seção "Segredos"). Enquanto
+ele existir, todo comando Ansible pede a senha do vault, mesmo para hosts
+que não usam segredo nenhum: o Ansible carrega **todos** os arquivos de
+`inventory/group_vars/all/`, incluindo o `vault.yml` cifrado. Não é bug do
+inventário — é assim mesmo. Para automatizar, existe a linha
+`vault_password_file` comentada em `ansible.cfg`.
 
 ## Inventário
 
@@ -309,16 +309,18 @@ repositório próprio com a mesma chave e senha (`borg_immich_repo`, ADR
 borgmatic, e cada backup avisa um monitor push no Uptime Kuma, com token
 derivado da senha do Borg (`docs/backup.md`). O que não é segredo
 (caminho da chave, passcommand, opções de SSH, retenção, compressão, horário
-de cada host) fica em `borg_*` no `group_vars/all/vars.yml`; o vault guarda
+de cada host) fica em `borg_*` no `group_vars/all/vars.yml`; o SOPS guarda
 só repo, senha, chave e known_host (ainda com o nome histórico `vault_forgejo_borg_*`;
 o repositório do Immich já usa `vault_borg_immich_*`).
 
-Em `inventory/group_vars/all/vault.yml` (cifrado, fora do git): token do
-Proxmox e auth key do Tailscale, entre outros, enquanto não migram para o `inventory/group_vars/all.sops.yaml` (ADR 0052). O template do
-que vai lá é `vault.yml.example`.
+Os segredos moram no `inventory/group_vars/all.sops.yaml` (ADR 0052,
+[`docs/segredos.md`](../docs/segredos.md)). No `inventory/group_vars/all/vault.yml` (cifrado, fora
+do git) sobram só os mapas do Mailserver (`vault_mailserver_*`): a máscara
+do SOPS pega as chaves de mapa também, e eles esperam ser reestruturados.
+O template do que sobra lá é `vault.yml.example`.
 
 O repo é público. O nome da tailnet e os IPs Tailscale não são segredo, mas
-também ficam no vault (`vault_tailnet`, `vault_*_tailscale_ip`) e entram no
+também ficam cifrados no SOPS (`vault_tailnet`, `vault_*_tailscale_ip`) e entram no
 resto como `tailnet`, `proxmox_host`, `pi_tailscale_ip` e
 `forgejo_tailscale_ip`. Nos docs eles aparecem como `<tailnet>.ts.net` e
 `<proxmox_host>`. Valor novo desse tipo vai para o SOPS (cifrado), nunca em

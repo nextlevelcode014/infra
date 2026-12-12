@@ -26,7 +26,7 @@ no IP Tailscale.
   `tag:pi:2283`.
 - **Repositório do backup**, só com o backup ligado: o `immich` no
   BorgBase, como em "Backup → Configurar". Sem `vault_borg_immich_repo` e
-  `vault_borg_immich_known_host_key` no vault, todo playbook do Pi falha:
+  `vault_borg_immich_known_host_key` no SOPS, todo playbook do Pi falha:
   o `borg_client` põe o host desse repositório no `known_hosts`.
 
 ## Instalação
@@ -90,13 +90,13 @@ falha só no Immich (monitor vermelho); os outros serviços seguem.
    Confira: o repositório aparece na lista, com a URL
    `ssh://<id>@<id>.repo.borgbase.com/./repo`.
 
-2. **Vault.** A URL em `vault_borg_immich_repo` e a chave pública do
+2. **SOPS.** A URL em `vault_borg_immich_repo` e a chave pública do
    servidor em `vault_borg_immich_known_host_key` (sem o hostname no
    início):
 
    ```bash
    ssh-keyscan -t ed25519 <id>.repo.borgbase.com
-   ansible-vault edit inventory/group_vars/all/vault.yml
+   sops inventory/group_vars/all.sops.yaml
    ```
 
    Confira a impressão digital do `ssh-keyscan` com a que o BorgBase

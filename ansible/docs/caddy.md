@@ -3,7 +3,7 @@
 Três Caddys, todos do role `caddy`: binário custom com o plugin DNS-01 da
 Cloudflare, Caddyfile do host e um drop-in do systemd.
 
-| Caddy | Playbook | Atende | Token no vault |
+| Caddy | Playbook | Atende | Token no SOPS |
 |---|---|---|---|
 | Proxmox (`caddy-lxc`) | `playbooks/caddy.yml` | `*.lab` | `vault_caddy_cloudflare_token` |
 | VPS (`hetzner`) | `playbooks/caddy-vps.yml` | domínios públicos e `*.lab` que moram na VPS | `vault_caddy_vps_cloudflare_token` |
@@ -21,7 +21,8 @@ Pi pode subir antes de o IP Tailscale existir.
 ## Antes de aplicar
 
 Token na Cloudflare com escopo **Zone:DNS:Edit** na zona `nextlevelcode.pro`,
-no vault com o nome da tabela (`vault.yml.example`).
+no SOPS com o nome da tabela (`inventory/group_vars/all.sops.yaml`,
+[`docs/segredos.md`](../../docs/segredos.md)).
 
 ## Log de acesso
 
@@ -71,10 +72,10 @@ o que se está trocando.
 
    Confira: o token aparece na lista com o nome e o escopo certos.
 
-2. **Pôr no vault**, na variável do host (tabela acima):
+2. **Pôr no SOPS**, na variável do host (tabela acima):
 
    ```bash
-   ansible-vault edit inventory/group_vars/all/vault.yml
+   sops inventory/group_vars/all.sops.yaml
    ```
 
 3. **Aplicar** o playbook do host (o do Pi com `--limit rpi`):
@@ -100,7 +101,7 @@ o que se está trocando.
    Confira: só o token novo aparece com aquele nome.
 
 Caddy fora do ar (o do Proxmox enquanto o notebook está desligado): revogue o
-antigo já, deixe o vault com o novo e aplique quando o host voltar. Até lá
+antigo já, deixe o SOPS com o novo e aplique quando o host voltar. Até lá
 ele não renova certificado, e nada mais depende do token.
 
 Confira que o token não aparece mais no log depois de um restart:
