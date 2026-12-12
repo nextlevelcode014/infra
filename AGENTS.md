@@ -17,7 +17,10 @@ vão no `ansible/vars/mailserver.sops.yaml` (ADR 0053). Os do Terraform vão no 
 Valor de segredo nunca entra em texto puro, nem no chat: quem grava é o
 `sops`. A chave age abre o SOPS sem pedir senha,
 então o agente não roda `sops`, `sops -d` nem `--extract`, que mostram o
-valor. Nome da tailnet e IP Tailscale
+valor. No Claude Code, a regra `deny` do `.claude/settings.json` e o hook
+`.claude/hooks/agente-nao-decifra.py` barram essas chamadas e a leitura da
+chave (ADR 0056); fora dele, e para o que o hook não reconhece, vale a regra.
+Nome da tailnet e IP Tailscale
 também não aparecem em texto puro: no código entram por variável, e nos docs por placeholder
 (`<tailnet>.ts.net`, `<ts_ip>`, `<proxmox_host>`). IP da LAN pode aparecer.
 Os únicos aceitos são os placeholders e os endereços genéricos do Tailscale

@@ -1,4 +1,14 @@
 {
+  "permissions": {
+    "deny": [
+      "Bash(sops:*)",
+      "Bash(/usr/bin/sops:*)",
+      "Bash(age -d:*)",
+      "Bash(age --decrypt:*)",
+      "Read(~/.config/sops/**)",
+      "Edit(~/.config/sops/**)"
+    ]
+  },
   "hooks": {
     "PreToolUse": [
       {
@@ -8,6 +18,11 @@
             "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/grep-de-vazamento.sh\"",
             "timeout": 20
+          },
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/agente-nao-decifra.py\"",
+            "timeout": 10
           }
         ]
       }

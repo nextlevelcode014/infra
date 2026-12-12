@@ -1,6 +1,6 @@
 # 0052. Segredos de máquina no SOPS com age, versionados e cifrados
 
-- **Status:** Aceita
+- **Status:** Aceita, complementada pela 0056
 - **Data:** 2026-12-11
 - **Fonte:** #194 (comentário 3366), que substituiu o plano original do issue
 

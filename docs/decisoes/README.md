@@ -86,10 +86,11 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0049](0049-log-de-container-pelo-driver-journald.md) | Log de container vai ao Loki pelo driver journald, escolhido pelo nome | Aceita |
 | [0050](0050-state-local-cifrado-no-opentofu-refeito-por-import.md) | O state é local e cifrado pelo OpenTofu, e se refaz por import | Aceita |
 | [0051](0051-go-da-entrega-matrix-conferido-fora-da-ci.md) | O Go da entrega-matrix é conferido no Podman, fora da CI, com `--go` | Aceita |
-| [0052](0052-segredos-de-maquina-no-sops-com-age.md) | Segredos de máquina no SOPS com age, versionados e cifrados | Aceita |
+| [0052](0052-segredos-de-maquina-no-sops-com-age.md) | Segredos de máquina no SOPS com age, versionados e cifrados | Aceita, complementada pela 0056 |
 | [0053](0053-mapas-do-mailserver-em-sops-proprio-como-texto.md) | Os mapas do Mailserver vão num SOPS próprio, cada um como texto, e o Ansible Vault sai | Aceita |
 | [0054](0054-relatorios-dmarc-numa-conta-propria.md) | Os relatórios DMARC vão para uma conta própria, e o DMARC dos três domínios vem do código | Aceita |
 | [0055](0055-passphrase-do-state-num-sops-proprio-no-terraform.md) | A passphrase do state vai num SOPS próprio do terraform/, lida pelo key provider external | Aceita |
+| [0056](0056-agente-barrado-de-decifrar-o-sops-por-regra-e-hook.md) | O agente é barrado de decifrar o SOPS por regra `deny` e hook, sem trancar a chave | Aceita |
 
 ## Modelo
 

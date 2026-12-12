@@ -53,7 +53,11 @@ git (público)                              cada máquina
 - **Agente não decifra.** A chave age abre o arquivo sem pedir nada, para
   qualquer processo deste usuário. Os comandos que mostram valor (`sops`,
   `sops -d`, `--extract`) são só seus; o agente usa o Ansible (que mascara)
-  e o `grep` dos nomes.
+  e o `grep` dos nomes. No Claude Code, a regra `deny` e o hook
+  `agente-nao-decifra.py` barram o `sops`, o `chave-do-state.sh`, o
+  `age -d` e a leitura da chave (ADR 0056). É trava contra engano: o
+  Ansible gravando um valor em arquivo, ou código que monta o nome do
+  `sops` na hora, passam, e outros agentes e repos não têm a trava.
 - **A trava do `verificar.py`** recusa um `*.sops.yaml` com valor em texto
   puro, inclusive linha ou comentário acrescentados à mão. Ela roda junto
   com a conferência de privacidade, em todo perfil: no hook do Claude Code,

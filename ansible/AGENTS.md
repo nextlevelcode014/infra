@@ -23,7 +23,9 @@ SOPS e age e versionado, com os nomes `vault_*` da época do Ansible Vault
 máquina, sem pedir senha nenhuma. Segredo novo vai direto para o SOPS:
 quem grava o valor é o usuário, com `sops` no arquivo. Os valores saem
 mascarados (`$REDACTED$`) na saída do Ansible, mas não na do `sops`: o
-agente não roda `sops`, `sops -d` nem `--extract`.
+agente não roda `sops`, `sops -d` nem `--extract` (o hook do Claude Code
+barra, ADR 0056). Nem grava um segredo em arquivo para lê-lo depois
+(`-m copy content=…`): a máscara vale só para a saída.
 
 A exceção são os mapas de contas e aliases do Mailserver, no
 `vars/mailserver.sops.yaml` (ADR 0053): cada mapa é um texto YAML num
