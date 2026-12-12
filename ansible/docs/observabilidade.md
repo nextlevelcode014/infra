@@ -768,6 +768,19 @@ mais processos, a configuração não está valendo:
 ssh root@proxmox 'pct exec 205 -- docker top observabilidade-grafana-1 -o pid,rss,args' | grep gpx_
 ```
 
+Se faltar um dos dois, veja se a assinatura foi recusada. O Grafana confere
+os plugins só com a chave embutida no binário (ADR 0057), e uma tag nova
+traz os plugins e a chave dela:
+
+```bash
+ssh root@proxmox 'pct exec 205 -- docker logs observabilidade-grafana-1 2>&1' | grep -i 'plugin signature is invalid'
+```
+
+A linha só sai quando o Grafana sobe. Se ela citar o Prometheus ou o Loki,
+volte `observabilidade_grafana_image` para a tag anterior e reaplique o
+playbook. Religar a busca não resolve na hora: a chave é baixada depois que
+os plugins já carregaram.
+
 ### Exercício de degradação
 
 Confere que uma lentidão com o serviço no ar chega como alerta e se

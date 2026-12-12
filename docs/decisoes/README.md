@@ -73,7 +73,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0036](0036-log-de-acesso-do-caddy-sem-query-string-nem-cabecalhos.md) | O log de acesso do Caddy sai sem query string nem cabeçalhos | Aceita |
 | [0037](0037-observabilidade-com-o-que-o-ensaio-fixou.md) | A observabilidade leva ao infra o que o ensaio fixou | Aceita |
 | [0038](0038-alertas-da-observabilidade-pelo-ntfy-do-proprio-lxc.md) | Os alertas da observabilidade avisam pelo ntfy do próprio LXC | Aceita, complementada pela 0043 e pela 0047 |
-| [0039](0039-plugins-do-grafana-so-pela-imagem.md) | Os plugins do Grafana vêm só da imagem | Aceita |
+| [0039](0039-plugins-do-grafana-so-pela-imagem.md) | Os plugins do Grafana vêm só da imagem | Aceita, complementada pela 0057 |
 | [0040](0040-loki-so-recebe-envio-de-fora.md) | De fora do LXC, o Loki só recebe o envio de logs | Aceita, complementada pela 0041 |
 | [0041](0041-cada-fonte-de-logs-no-seu-tenant.md) | Cada fonte de logs escreve no seu tenant, escolhido pelo IP de origem | Aceita |
 | [0042](0042-metricas-dos-hosts-e-servicos-so-pela-tailnet.md) | Métricas dos hosts e dos serviços, só pela tailnet | Aceita |
@@ -91,6 +91,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0054](0054-relatorios-dmarc-numa-conta-propria.md) | Os relatórios DMARC vão para uma conta própria, e o DMARC dos três domínios vem do código | Aceita |
 | [0055](0055-passphrase-do-state-num-sops-proprio-no-terraform.md) | A passphrase do state vai num SOPS próprio do terraform/, lida pelo key provider external | Aceita |
 | [0056](0056-agente-barrado-de-decifrar-o-sops-por-regra-e-hook.md) | O agente é barrado de decifrar o SOPS por regra `deny` e hook, sem trancar a chave | Aceita, complementada pela 0058 |
+| [0057](0057-grafana-confere-plugins-so-com-a-chave-embutida.md) | O Grafana confere os plugins só com a chave embutida no binário | Aceita |
 | [0058](0058-agente-trabalha-no-infra-num-sandbox-sbx-pela-conta-agent.md) | O agente trabalha no infra num sandbox sbx, pela conta `agent`, sem modo clone | Aceita |
 
 ## Modelo

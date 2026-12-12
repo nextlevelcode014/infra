@@ -1,6 +1,6 @@
 # 0039. Os plugins do Grafana vêm só da imagem
 
-- **Status:** Aceita
+- **Status:** Aceita, complementada pela 0057
 - **Data:** 2026-12-04
 
 ## Contexto

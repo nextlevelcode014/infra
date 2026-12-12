@@ -64,8 +64,9 @@ services:
       GF_SERVER_ROOT_URL: "https://{{ observabilidade_grafana_dominio }}/"
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_AUTH_ANONYMOUS_ENABLED: "false"
-      # Nada sai do LXC sem pedido: sem estatística de uso, sem checar
-      # versão nova, sem feed de notícias.
+      # Sem chamada de rotina à Grafana Labs: sem estatística de uso, sem
+      # checar versão nova, sem feed de notícias e, junto dos plugins abaixo,
+      # sem buscar a chave pública deles.
       GF_ANALYTICS_REPORTING_ENABLED: "false"
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
       GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
@@ -74,6 +75,9 @@ services:
       # subir, sem instalar pela interface. A tag fixa o que roda.
       GF_PLUGINS_PREINSTALL_DISABLED: "true"
       GF_PLUGINS_PLUGIN_ADMIN_ENABLED: "false"
+      # A assinatura dos plugins continua conferida, com a chave embutida no
+      # binário em vez da que ele baixaria a cada 10 dias (ADR 0057).
+      GF_PLUGINS_PUBLIC_KEY_RETRIEVAL_DISABLED: "true"
       # Cada fonte de dados com backend é um processo próprio, mesmo sem uso.
       GF_PLUGINS_DISABLE_PLUGINS: "{{ observabilidade_grafana_plugins_desligados | join(',') }}"
     volumes:
