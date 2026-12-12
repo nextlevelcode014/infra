@@ -53,11 +53,14 @@ git (público)                              cada máquina
 - **Agente não decifra.** A chave age abre o arquivo sem pedir nada, para
   qualquer processo deste usuário. Os comandos que mostram valor (`sops`,
   `sops -d`, `--extract`) são só seus; o agente usa o Ansible (que mascara)
-  e o `grep` dos nomes. No Claude Code, a regra `deny` e o hook
-  `agente-nao-decifra.py` barram o `sops`, o `chave-do-state.sh`, o
-  `age -d` e a leitura da chave (ADR 0056). É trava contra engano: o
+  e o `grep` dos nomes. A regra `deny` do `.claude/settings.json` e o hook
+  `agente-nao-decifra.py`, que mora no plugin `nextlevelcode` do
+  claude-config e vale no Claude Code e no Codex, em qualquer repo, barram
+  o `sops`, o `chave-do-state.sh`, o `age -d` e a leitura da chave (ADR 0056
+  e 0059). É trava contra engano: o
   Ansible gravando um valor em arquivo, ou código que monta o nome do
-  `sops` na hora, passam, e outros agentes e repos não têm a trava.
+  `sops` na hora, passam, e uma ferramenta que não chame o hook não tem a
+  trava.
 - **A trava do `verificar.py`** recusa um `*.sops.yaml` com valor em texto
   puro, inclusive linha ou comentário acrescentados à mão. Ela roda junto
   com a conferência de privacidade, em todo perfil: no hook do Claude Code,
@@ -211,8 +214,9 @@ ou por argumento de comando. De dentro de `ansible/`.
    python3 verificar.py privacidade origin/main HEAD
    ```
 
-   Confira: sai sem mensagem. Fora do Claude Code não há hook, e a CI só
-   roda depois do push, com o arquivo já publicado.
+   Confira: sai sem mensagem. Fora do Claude Code e do Codex (com o hook
+   confiado, `AGENTS.md`) não há hook, e a CI só roda depois do push, com o
+   arquivo já publicado.
 
 **Exceção:** um playbook que roda com `-i localhost,` não passa pelo
 `group_vars`, então o vars plugin não lê o SOPS. Ele carrega o

@@ -17,17 +17,23 @@ vão no `ansible/vars/mailserver.sops.yaml` (ADR 0053). Os do Terraform vão no 
 Valor de segredo nunca entra em texto puro, nem no chat: quem grava é o
 `sops`. A chave age abre o SOPS sem pedir senha,
 então o agente não roda `sops`, `sops -d` nem `--extract`, que mostram o
-valor. No Claude Code, a regra `deny` do `.claude/settings.json` e o hook
-`.claude/hooks/agente-nao-decifra.py` barram essas chamadas e a leitura da
-chave (ADR 0056); fora dele, e para o que o hook não reconhece, vale a regra.
+valor. A regra `deny` do `.claude/settings.json` e o hook
+`agente-nao-decifra.py` do plugin `nextlevelcode` (claude-config, que também
+o liga no Codex) barram essas chamadas e a leitura da chave (ADR 0056 e
+0059); sem o plugin, e para o que o hook não reconhece, vale a regra.
 Nome da tailnet e IP Tailscale
 também não aparecem em texto puro: no código entram por variável, e nos docs por placeholder
 (`<tailnet>.ts.net`, `<ts_ip>`, `<proxmox_host>`). IP da LAN pode aparecer.
 Os únicos aceitos são os placeholders e os endereços genéricos do Tailscale
-(`100.64.0.0/10`, `100.127.255.255`, `100.100.100.100`). No Claude Code, o
-hook do projeto (`.claude/hooks/grep-de-vazamento.sh`) recusa `git commit` e
-`git push` com valor real, usando a mesma regra da CI. Fora dele, confira
-antes de commitar: `python3 verificar.py privacidade HEAD`.
+(`100.64.0.0/10`, `100.127.255.255`, `100.100.100.100`). No Claude Code e
+no Codex, o hook do projeto (`.claude/hooks/grep-de-vazamento.sh`, que o
+`.codex/hooks.json` também chama) recusa `git commit` e `git push` com valor
+real, usando a mesma regra da CI. O Codex só roda hook que você confiou: uma
+vez por máquina, e de novo quando o `.codex/hooks.json` mudar, abra uma
+sessão nova do Codex no infra, rode `/hooks` e confie no
+`grep-de-vazamento`. Não dá para roteirizar: a confiança é dada na
+interface do Codex. Fora desses dois, ou sem a confiança, confira antes de
+commitar: `python3 verificar.py privacidade HEAD`.
 
 Mudança que toca as duas partes (container novo e a config dele) vai num PR
 só.

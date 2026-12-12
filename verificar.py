@@ -235,16 +235,32 @@ def conferir_sops(nome, texto):
             raise ValueError(f"{nome}:{numero}: valor em texto puro fora do bloco sops:")
 
 
+# A camada da trava do sops que fica no infra (ADR 0059): sem o plugin
+# nextlevelcode ativo, é a única.
+DENY_DO_SOPS = ("Bash(sops:*)", "Bash(/usr/bin/sops:*)", "Bash(age -d:*)",
+                "Bash(age --decrypt:*)", "Read(~/.config/sops/**)", "Edit(~/.config/sops/**)")
+
+
+def conferir_deny(copia):
+    """Recusa um .claude/settings.json que perdeu uma regra deny do sops."""
+    settings = json.loads((copia / ".claude/settings.json").read_text())
+    deny = set(settings.get("permissions", {}).get("deny", []))
+    faltam = [regra for regra in DENY_DO_SOPS if regra not in deny]
+    if faltam:
+        raise ValueError(".claude/settings.json sem a regra deny: " + ", ".join(faltam))
+
+
 def verificar(copia, caminhos, args, temporario, ambiente):
     roots = set()
     conferir_ansible = False
     conferir_go = False
-    conferir_hooks = False
     if args.perfil == "completo" or Path("verificar.py") in caminhos:
         roots.update(ROOTS)
         conferir_ansible = True
         conferir_go = True
-        conferir_hooks = True
+    if args.perfil == "completo" or {Path("verificar.py"), Path(".claude/settings.json")} & set(caminhos):
+        conferir_deny(copia)
+        print("Regras deny do sops: presentes", flush=True)
 
     for caminho in caminhos:
         # Markdown dentro de files/ ou templates/ de um role vai para a
@@ -271,10 +287,11 @@ def verificar(copia, caminhos, args, temporario, ambiente):
         elif caminho.is_relative_to("ansible/tailscale"):
             print(f"Revisão manual da política Tailscale: {caminho}")
         elif caminho.is_relative_to(".claude"):
+            # O hook que barra o sops e as regressões dele moram no plugin
+            # do claude-config (ADR 0059); o que sobra aqui não tem teste.
             print(f"Revisão manual da config do Claude Code: {caminho}")
-            # O hook que barra o sops (ADR 0056) tem regressões offline.
-            conferir_hooks = conferir_hooks or caminho.is_relative_to(".claude/hooks") \
-                or caminho == Path(".claude/settings.json")
+        elif caminho.is_relative_to(".codex"):
+            print(f"Revisão manual da config do Codex: {caminho}")
         elif caminho.is_relative_to(ENTREGA_MATRIX):
             # O Ansible não lê esses arquivos: só o docker_image_build no LXC.
             conferir_go = True
@@ -289,9 +306,6 @@ def verificar(copia, caminhos, args, temporario, ambiente):
 
     print("Terraform:", ", ".join(map(str, sorted(roots))) or "sem roots selecionados", flush=True)
     print("Ansible:", "sintaxe e regressões locais" if conferir_ansible else "sem alteração", flush=True)
-    print("Hooks do Claude Code:", "regressões" if conferir_hooks else "sem alteração", flush=True)
-    if conferir_hooks:
-        executar([sys.executable, ".claude/hooks/agente-nao-decifra_teste.py"], copia, ambiente)
     if not conferir_go:
         print("Go (entrega-matrix): sem alteração", flush=True)
     elif args.go:

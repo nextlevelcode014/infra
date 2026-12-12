@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 #
-# Hook PreToolUse do Claude Code: recusa `git commit` e `git push` quando a
-# mudança traz nome de tailnet ou IP Tailscale real. O repo é público
-# (AGENTS.md, "O repo é público").
+# Hook PreToolUse do Claude Code e do Codex (que o chama pelo
+# .codex/hooks.json): recusa `git commit` e `git push` quando a mudança traz
+# nome de tailnet ou IP Tailscale real. O repo é público (AGENTS.md, "O repo
+# é público").
 #
 # A regra mora em um lugar só: `verificar.py privacidade`, a mesma
 # conferência que a CI roda no PR. A CI só roda depois do push, quando o

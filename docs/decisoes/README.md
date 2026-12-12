@@ -90,9 +90,10 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0053](0053-mapas-do-mailserver-em-sops-proprio-como-texto.md) | Os mapas do Mailserver vão num SOPS próprio, cada um como texto, e o Ansible Vault sai | Aceita |
 | [0054](0054-relatorios-dmarc-numa-conta-propria.md) | Os relatórios DMARC vão para uma conta própria, e o DMARC dos três domínios vem do código | Aceita |
 | [0055](0055-passphrase-do-state-num-sops-proprio-no-terraform.md) | A passphrase do state vai num SOPS próprio do terraform/, lida pelo key provider external | Aceita |
-| [0056](0056-agente-barrado-de-decifrar-o-sops-por-regra-e-hook.md) | O agente é barrado de decifrar o SOPS por regra `deny` e hook, sem trancar a chave | Aceita, complementada pela 0058 |
+| [0056](0056-agente-barrado-de-decifrar-o-sops-por-regra-e-hook.md) | O agente é barrado de decifrar o SOPS por regra `deny` e hook, sem trancar a chave | Aceita, complementada pela 0058, substituída em parte pela 0059 (lugar do hook e das regressões) |
 | [0057](0057-grafana-confere-plugins-so-com-a-chave-embutida.md) | O Grafana confere os plugins só com a chave embutida no binário | Aceita |
 | [0058](0058-agente-trabalha-no-infra-num-sandbox-sbx-pela-conta-agent.md) | O agente trabalha no infra num sandbox sbx, pela conta `agent`, sem modo clone | Aceita |
+| [0059](0059-trava-do-sops-mora-no-plugin-do-claude-config.md) | A trava do sops mora no plugin do claude-config e vale no Codex | Aceita |
 
 ## Modelo
 

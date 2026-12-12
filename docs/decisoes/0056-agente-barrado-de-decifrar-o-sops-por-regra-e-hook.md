@@ -1,6 +1,6 @@
 # 0056. O agente é barrado de decifrar o SOPS por regra `deny` e hook, sem trancar a chave
 
-- **Status:** Aceita, complementada pela 0058
+- **Status:** Aceita, complementada pela 0058, substituída em parte pela 0059 (lugar do hook e das regressões)
 - **Data:** 2026-12-12
 - **Fonte:** #195
 
