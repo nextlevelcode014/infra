@@ -53,9 +53,10 @@ Os containers **não** estão em arquivo nenhum: aparecem como recursos
 vazio e os playbooks não acham ninguém.
 
 Exceção de inventário: `playbooks/forgejo-repositorios.yml` roda localmente
-com `-i localhost,`, sem consultar o state ou os hosts. Carrega o vault
-explicitamente só para a credencial da API; sintaxe e regressões usam o
-vault fictício do role. `--check` consulta o Forgejo real e não é offline.
+com `-i localhost,`, sem consultar o state ou os hosts. Lê só a credencial
+da API, do `all.sops.yaml`, com `community.sops.load_vars` (o vars plugin
+não roda sem o `group_vars`); sintaxe e regressões usam o arquivo fictício
+do role (`forgejo_repositorios_segredos_ficticios`). `--check` consulta o Forgejo real e não é offline.
 Aplicação exige autorização própria e `forgejo_repositorios_aplicar=true`.
 `forgejo_repositorios_alvos` seleciona uma lista explícita de `owner/repo`;
 vazia processa todos os declarados, e alvo inexistente interrompe antes da API.
@@ -313,8 +314,7 @@ só repo, senha, chave e known_host (ainda com o nome histórico `vault_forgejo_
 o repositório do Immich já usa `vault_borg_immich_*`).
 
 Em `inventory/group_vars/all/vault.yml` (cifrado, fora do git): token do
-Proxmox, auth key do Tailscale e senha do Postgres do Forgejo, enquanto não
-migram para o `inventory/group_vars/all.sops.yaml` (ADR 0052). O template do
+Proxmox e auth key do Tailscale, entre outros, enquanto não migram para o `inventory/group_vars/all.sops.yaml` (ADR 0052). O template do
 que vai lá é `vault.yml.example`.
 
 O repo é público. O nome da tailnet e os IPs Tailscale não são segredo, mas

@@ -149,11 +149,10 @@ em `/tmp/backup.txt` e compare a pública dela com a linha logo abaixo do coment
 Passo manual: o `ansible-vault` pede a senha do vault. Um serviço por vez,
 de dentro de `ansible/`.
 
-**Exceção:** um playbook que lê o `vault.yml` por `vars_files` e roda com
-`-i localhost,` não passa pelo `group_vars`, então não vê o SOPS. Hoje é o
-`playbooks/forgejo-repositorios.yml` (`vault_forgejo_repositorios_token`).
-Antes de mover a variável dele, o playbook precisa carregar o
-`all.sops.yaml` por conta própria (`community.sops.load_vars`).
+**Exceção:** um playbook que roda com `-i localhost,` não passa pelo
+`group_vars`, então o vars plugin não lê o SOPS. Ele carrega o
+`all.sops.yaml` por conta própria, com `community.sops.load_vars` e
+`register_values_as_secrets`, como o `playbooks/forgejo-repositorios.yml`.
 
 1. Copie as variáveis do serviço. O script não mostra valor nenhum:
 

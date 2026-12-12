@@ -43,11 +43,11 @@ investigador).
 
 - **No vault** (`vault.yml.example`): `vault_observabilidade_tailscale_ip`,
   `vault_vps_tailscale_ip` e `vault_pi_tailscale_ip`, pelos quais a entrada
-  do Loki reconhece a VPS e o Pi, e `vault_forgejo_metricas_token`, que o
-  Prometheus manda ao `/metrics` do Forgejo (`openssl rand -hex 32`).
+  do Loki reconhece a VPS e o Pi.
 - **No SOPS** (`inventory/group_vars/all.sops.yaml`,
   [`docs/segredos.md`](../../docs/segredos.md)):
-  `vault_observabilidade_grafana_senha`,
+  `vault_forgejo_metricas_token`, que o Prometheus manda ao `/metrics` do
+  Forgejo (`openssl rand -hex 32`), `vault_observabilidade_grafana_senha`,
   `vault_observabilidade_ntfy_leitor_senha`,
   `vault_observabilidade_ntfy_grafana_token` e os
   `vault_observabilidade_matrix_*` da entrega pelo Matrix: usuário,

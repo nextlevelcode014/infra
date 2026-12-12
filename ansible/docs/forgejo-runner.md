@@ -59,7 +59,7 @@ Com autorização de aplicação e a revisão mergeada:
    `done`. Os dois `-e` são obrigatórios aqui: o
    `group_vars/forgejo_runners` declara os registros ativados (ADR 0034).
    Sem o primeiro, o runner subiria e aceitaria job antes de "Conferir rede
-   e HTTPS". Sem o segundo, o preparo exigiria o token do lab no vault mesmo
+   e HTTPS". Sem o segundo, o preparo exigiria o token do lab no SOPS mesmo
    com o serviço parado. Vale também para a reconstrução da VM.
 
 ## Conferir rede e HTTPS
@@ -288,8 +288,8 @@ que faz o cliente voltar ao GET com autenticação Basic.
    pelo responsável. A VM não recebe credencial do registry.
 2. Com autorização de registro, abra **Settings → Actions → Runners →
    Create new runner** no repositório `nextlevelcode/infra`. Copie UUID e
-   token. Use `ansible-vault edit inventory/group_vars/all/vault.yml` na
-   pasta `ansible/` para guardar o token em `vault_forgejo_runner_token`.
+   token. Use `sops inventory/group_vars/all.sops.yaml` na pasta
+   `ansible/` para guardar o token em `vault_forgejo_runner_token`.
    O passo na interface usa o escopo do repositório e entrega o segredo
    diretamente ao responsável.
 3. Declare os valores públicos do registro e da imagem em
@@ -316,7 +316,7 @@ Com autorização para a aplicação e o registro:
    Confira a leitura Git dos dois repositórios pelos comandos acima.
 2. No repositório `nextlevelcode/lab`, abra **Settings → Actions →
    Runners → Create new runner**. Na pasta `ansible/`, rode
-   `ansible-vault edit inventory/group_vars/all/vault.yml` e guarde o token
+   `sops inventory/group_vars/all.sops.yaml` e guarde o token
    em `vault_forgejo_runner_lab_token`. A interface entrega a credencial do
    registro de repositório diretamente ao responsável. O UUID é público:
    declare `forgejo_runner_lab_uuid` e `forgejo_runner_lab_ativar: true` em
@@ -334,7 +334,7 @@ Com autorização para a aplicação e o registro:
    `-e forgejo_runner_lab_ativar=false` para retirar a conexão do lab uma
    vez e manter a do infra. Para tornar a retirada persistente, ponha
    `forgejo_runner_lab_ativar: false` num PR, esvazie o
-   `vault_forgejo_runner_lab_token` e revogue o registro no painel do lab.
+   `vault_forgejo_runner_lab_token` no SOPS e revogue o registro no painel do lab.
 
 ## Piloto, atualização e recuperação
 
@@ -378,7 +378,7 @@ registros, o do `infra` e o do `lab`: os dois tokens estavam na VM
 `qm status 300` no Proxmox e pelo painel de cada repositório. A
 reconstrução repete a preparação da rede e o provisionamento, com os dois
 `-e` de "Preparar e criar", passo 5. Depois vêm os registros novos: tokens
-novos no vault e, num PR só, os dois UUIDs novos no
+novos no SOPS e, num PR só, os dois UUIDs novos no
 `group_vars/forgejo_runners`. Se o lab não for registrado de novo agora, o
 mesmo PR põe `forgejo_runner_lab_ativar: false`; sem isso, a primeira
 aplicação sem `-e` tenta conectar o lab com o token revogado. Se precisar remover a exceção do Anubis, reverta as

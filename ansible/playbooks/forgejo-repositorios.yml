@@ -7,6 +7,20 @@
   become: false
   vars_files:
     - ../vars/forgejo-repositorios.yml
-    - "{{ forgejo_repositorios_vault_file | default(playbook_dir ~ '/../inventory/group_vars/all/vault.yml') }}"
+  # Com -i localhost, o group_vars do inventário não entra, e com ele o vars
+  # plugin do SOPS: o token vem do all.sops.yaml por aqui (ADR 0052). Os
+  # testes trocam o arquivo por um fictício, em texto, pelo
+  # forgejo_repositorios_segredos_ficticios.
+  pre_tasks:
+    - name: Ler o token da API do SOPS
+      community.sops.load_vars:
+        file: "{{ playbook_dir }}/../inventory/group_vars/all.sops.yaml"
+        register_values_as_secrets: true
+      when: forgejo_repositorios_segredos_ficticios is not defined
+
+    - name: Ler o token fictício dos testes
+      ansible.builtin.include_vars:
+        file: "{{ forgejo_repositorios_segredos_ficticios }}"
+      when: forgejo_repositorios_segredos_ficticios is defined
   roles:
     - forgejo_repositorios

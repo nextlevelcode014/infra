@@ -11,7 +11,7 @@ atualizar_maquina_ganchos: forgejo_runner
 
 # Estado dos registros do infra e do lab, declarado aqui para que reaplicar
 # o forgejo-runner.yml não pare o runner por falta de -e (ADR 0034). UUIDs e
-# digest são públicos; só os tokens ficam no vault (vault_forgejo_runner_token
+# digest são públicos; só os tokens ficam no SOPS (vault_forgejo_runner_token
 # e vault_forgejo_runner_lab_token). O proxmox-atualizar.yml não lê estas
 # variáveis: religa pelo enabled da VM.
 #

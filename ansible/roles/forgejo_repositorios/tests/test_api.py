@@ -155,7 +155,7 @@ class PlaybookTest(unittest.TestCase):
         variaveis = {
             'forgejo_repositorios_api_url': f'http://127.0.0.1:{self.api.server_port}/api/v1',
             'forgejo_repositorios_http_local': True,
-            'forgejo_repositorios_vault_file': str(ROLE / 'tests/vault.yml'),
+            'forgejo_repositorios_segredos_ficticios': str(ROLE / 'tests/segredos.yml'),
             'forgejo_repositorios_backup_dir': str(self.raiz / 'backup'),
             'forgejo_repositorios_aplicar': aplicar,
             'forgejo_repositorios_alvos': ['nextlevelcode/infra'],

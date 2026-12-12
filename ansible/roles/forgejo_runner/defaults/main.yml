@@ -7,7 +7,7 @@ forgejo_runner_config_dir: /etc/forgejo-runner
 forgejo_runner_imagem: ""
 # false no role para uma VM nova subir parada até o registro; o estado dos
 # registros em uso (infra e lab) fica em group_vars/forgejo_runners, e só os
-# tokens no vault (ADR 0034).
+# tokens no SOPS (ADR 0034, 0052).
 forgejo_runner_ativar: false
 forgejo_runner_uuid: ""
 forgejo_runner_lab_ativar: false

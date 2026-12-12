@@ -19,12 +19,14 @@ Para o executor de Actions, veja o [guia do runner](forgejo-runner.md).
 
 ## Antes de aplicar
 
-- **Vault** (`inventory/group_vars/all/vault.yml`, modelo em
-  `vault.yml.example`): `vault_forgejo_db_password`, as duas
-  `vault_forgejo_signing_ssh_*` (seção "Assinatura dos merges"), o
+- **SOPS** (`inventory/group_vars/all.sops.yaml`, [`docs/segredos.md`](../../docs/segredos.md)):
+  `vault_forgejo_db_password`, `vault_forgejo_signing_ssh_private_key`
+  (seção "Assinatura dos merges"; a pública é o
+  `forgejo_signing_ssh_public_key` do `vars.yml`) e o
   `vault_forgejo_metricas_token`, que o Prometheus da observabilidade manda
-  ao `/metrics` (ADR 0042), e as quatro `vault_forgejo_borg_*`, que são do
-  Borg de todos os serviços.
+  ao `/metrics` (ADR 0042).
+- **Vault** (`inventory/group_vars/all/vault.yml`): as quatro
+  `vault_forgejo_borg_*`, que são do Borg de todos os serviços.
 - **ACL** (`tailscale/policy.hujson`), já na política: membros da tailnet →
   `tag:forgejo:2222` (Git), `tag:caddy-vps` → `tag:forgejo:3000` (web
   público), `tag:observabilidade` → `tag:forgejo:3000` (métricas) e
@@ -159,15 +161,16 @@ o que já foi aplicado e o snapshot antes de repetir.
    Não use o token de `agent`, que não administra o repositório.
 
    É manual para manter a emissão e revogação sob controle do responsável.
-   Guarde o token no Bitwarden e, a partir de `ansible/`, no vault:
+   Guarde o token no Bitwarden e, a partir de `ansible/`, no SOPS:
 
    ```bash
-   ansible-vault edit inventory/group_vars/all/vault.yml
+   sops inventory/group_vars/all.sops.yaml
    ```
 
-   Preencha `vault_forgejo_repositorios_token`, conforme o `.example`.
-   Confira abrindo novamente o vault no editor, sem imprimir o token no
-   terminal. As chamadas autenticadas usam `no_log`, TLS validado, sem
+   Preencha `vault_forgejo_repositorios_token`. O playbook o lê do SOPS
+   com `community.sops.load_vars`, porque roda com `-i localhost,` e não
+   passa pelo `group_vars`. Confira abrindo o arquivo de novo no editor,
+   sem imprimir o token no terminal. As chamadas autenticadas usam `no_log`, TLS validado, sem
    redirecionamentos, proxy ou leitura de `.netrc`. O token fica na estação,
    não é instalado no servidor nem fornecido ao runner.
 
@@ -273,9 +276,9 @@ pelo responsável. Os comandos não provisionam ambientes do laboratório.
              'forgejo_repositorios_alvos': [f'nextlevelcode/{nome}']}
    Path(f'/tmp/forgejo-ensaio-{nome}-vars.json').write_text(json.dumps(config))
    PY
-   ansible-playbook -i localhost, playbooks/forgejo-repositorios.yml --ask-vault-pass -e "@/tmp/forgejo-ensaio-${FORGEJO_ENSAIO_REPO}-vars.json" --check --diff
-   ansible-playbook -i localhost, playbooks/forgejo-repositorios.yml --ask-vault-pass -e "@/tmp/forgejo-ensaio-${FORGEJO_ENSAIO_REPO}-vars.json" -e forgejo_repositorios_aplicar=true
-   ansible-playbook -i localhost, playbooks/forgejo-repositorios.yml --ask-vault-pass -e "@/tmp/forgejo-ensaio-${FORGEJO_ENSAIO_REPO}-vars.json" -e forgejo_repositorios_aplicar=true
+   ansible-playbook -i localhost, playbooks/forgejo-repositorios.yml -e "@/tmp/forgejo-ensaio-${FORGEJO_ENSAIO_REPO}-vars.json" --check --diff
+   ansible-playbook -i localhost, playbooks/forgejo-repositorios.yml -e "@/tmp/forgejo-ensaio-${FORGEJO_ENSAIO_REPO}-vars.json" -e forgejo_repositorios_aplicar=true
+   ansible-playbook -i localhost, playbooks/forgejo-repositorios.yml -e "@/tmp/forgejo-ensaio-${FORGEJO_ENSAIO_REPO}-vars.json" -e forgejo_repositorios_aplicar=true
    ```
 
    Confira: criação da regra temporária, depois `changed=0`. Somente o
@@ -445,15 +448,15 @@ Path(os.environ['FORGEJO_MERGE_VARS']).write_text(json.dumps({
     'forgejo_repositorios_alvos': [f'nextlevelcode/{nome}'],
 }))
 PY_MERGE
-ansible-playbook -i localhost, playbooks/forgejo-repositorios.yml --ask-vault-pass -e "@$FORGEJO_MERGE_VARS" --check --diff
+ansible-playbook -i localhost, playbooks/forgejo-repositorios.yml -e "@$FORGEJO_MERGE_VARS" --check --diff
 ```
 
 Confira que a simulação mostra apenas preferências de merge. Com a
 aplicação autorizada, rode:
 
 ```bash
-ansible-playbook -i localhost, playbooks/forgejo-repositorios.yml --ask-vault-pass -e "@$FORGEJO_MERGE_VARS" -e forgejo_repositorios_aplicar=true
-ansible-playbook -i localhost, playbooks/forgejo-repositorios.yml --ask-vault-pass -e "@$FORGEJO_MERGE_VARS" --check --diff
+ansible-playbook -i localhost, playbooks/forgejo-repositorios.yml -e "@$FORGEJO_MERGE_VARS" -e forgejo_repositorios_aplicar=true
+ansible-playbook -i localhost, playbooks/forgejo-repositorios.yml -e "@$FORGEJO_MERGE_VARS" --check --diff
 rm -- "$FORGEJO_MERGE_VARS"
 ```
 
@@ -473,7 +476,7 @@ processados; alvo desconhecido ou duplicado falha antes de consultar a API.
    git rev-parse HEAD
    git status --short
    ansible-playbook -i localhost, playbooks/forgejo-repositorios.yml \
-     --ask-vault-pass --check --diff \
+     --check --diff \
      -e '{"forgejo_repositorios_alvos":["nextlevelcode/lab"]}'
    ```
 
@@ -487,7 +490,7 @@ processados; alvo desconhecido ou duplicado falha antes de consultar a API.
 
    ```bash
    ansible-playbook -i localhost, playbooks/forgejo-repositorios.yml \
-     --ask-vault-pass -e forgejo_repositorios_aplicar=true \
+     -e forgejo_repositorios_aplicar=true \
      -e '{"forgejo_repositorios_alvos":["nextlevelcode/lab"]}'
    ```
 
@@ -591,12 +594,12 @@ reintroduzir o problema. Registre a recuperação e confira as regras ao final.
 
 ### Verificações locais
 
-Sem inventário, vault ou API reais; usa Ansible, Python e PyYAML já
+Sem inventário, SOPS ou API reais; usa Ansible, Python e PyYAML já
 instalados. Os testes abrem um servidor fictício em `127.0.0.1`, usam token
 fictício e diretórios temporários, encerrados e removidos ao final:
 
 ```bash
-ansible-playbook -i localhost, playbooks/forgejo-repositorios.yml -e forgejo_repositorios_vault_file=../roles/forgejo_repositorios/tests/vault.yml --syntax-check
+ansible-playbook -i localhost, playbooks/forgejo-repositorios.yml -e forgejo_repositorios_segredos_ficticios=../roles/forgejo_repositorios/tests/segredos.yml --syntax-check
 python roles/forgejo_repositorios/tests/test_api.py -v
 ```
 
@@ -624,13 +627,13 @@ mergeou. O `forgejo_signing_name` e o `forgejo_signing_email`
 aparecem nesses commits.
 
 A chave fica em `forgejo/signing/` (`key` e `key.pub`), escrita pelo role a
-partir do vault, e entra no backup com o resto de `forgejo/`. Na contingência
+partir do SOPS (a privada) e do `vars.yml` (a pública), e entra no backup com o resto de `forgejo/`. Na contingência
 o Pi assina com a mesma chave.
 
 ### Chave nova (uma vez, ou para trocar)
 
-É manual porque a chave privada não pode passar pelo repo, e o vault só se
-edita com a senha dele.
+É manual porque a chave privada não pode passar pelo repo em texto, e só
+você abre o SOPS.
 
 1. **Gerar**, sem passphrase (o Forgejo assina sem ninguém digitar nada):
 
@@ -638,16 +641,20 @@ edita com a senha dele.
    ssh-keygen -t ed25519 -N '' -C forgejo-signing -f /tmp/forgejo-signing
    ```
 
-2. **Pôr no vault** o conteúdo de `/tmp/forgejo-signing` em
-   `vault_forgejo_signing_ssh_private_key` (bloco `|`, como no `.example`) e o
-   de `/tmp/forgejo-signing.pub` em `vault_forgejo_signing_ssh_public_key`:
+2. **Pôr no SOPS** o conteúdo de `/tmp/forgejo-signing` em
+   `vault_forgejo_signing_ssh_private_key` (bloco `|`), e o de
+   `/tmp/forgejo-signing.pub`, sem o comentário, em
+   `forgejo_signing_ssh_public_key` no `inventory/group_vars/all/vars.yml`.
+   As duas metades vão no mesmo PR: o `all.sops.yaml` também é versionado.
 
    ```bash
-   ansible-vault edit inventory/group_vars/all/vault.yml
+   sops inventory/group_vars/all.sops.yaml
+   cut -d' ' -f1,2 /tmp/forgejo-signing.pub
    ```
 
-   Confira: `ansible-vault view inventory/group_vars/all/vault.yml | grep -c forgejo_signing`
-   dá `2`. Guarde a chave também no Vaultwarden e apague as duas de `/tmp`.
+   Confira que as duas mudaram: `git diff --stat inventory/group_vars/all.sops.yaml inventory/group_vars/all/vars.yml`
+   lista os dois arquivos. Guarde a chave também no Vaultwarden e apague as
+   duas de `/tmp`.
 
 3. **Aplicar** onde o Forgejo está no ar. Reinicia o Forgejo: o push e a web
    caem por alguns segundos. Qual dos dois vale é o `proxmox_fora` do
@@ -672,10 +679,13 @@ edita com a senha dele.
    Confira, com `<host>` sendo `forgejo` (Proxmox) ou `rpi` (Pi):
 
    ```bash
-   ansible <host> --ask-vault-pass -m command -a 'curl -s localhost:3000/api/v1/signing-key.ssh'
+   ansible <host> --ask-vault-pass -b -m command -a 'ssh-keygen -y -f {{ forgejo_dir }}/forgejo/signing/key'
    ```
 
-   devolve a chave pública que está no vault.
+   imprime a pública derivada da privada que está no host: tem que ser a
+   mesma do `forgejo_signing_ssh_public_key`. Comparar com o
+   `/api/v1/signing-key.ssh` não serve, porque o Forgejo serve o `key.pub`,
+   escrito a partir dessa mesma variável.
 
 4. **Testar com um merge:** depois do próximo squash merge,
 
@@ -685,7 +695,7 @@ edita com a senha dele.
 
    mostra `U` e a impressão digital da chave: assinado, mas por uma chave que
    o seu git ainda não conhece. Ela tem que ser a mesma de
-   `ssh-keygen -lf /tmp/forgejo-signing.pub` (ou da chave pública do vault).
+   `ssh-keygen -lf /tmp/forgejo-signing.pub` (ou da chave do `vars.yml`).
    `N` quer dizer que o Forgejo não assinou: olhe o log do container.
 
 5. **Confiar na chave**, em cada computador que confere assinatura: uma linha
@@ -694,8 +704,8 @@ edita com a senha dele.
    git acha a linha pela chave, não pelo committer.
 
    ```bash
-   pub=$(ansible-vault view inventory/group_vars/all/vault.yml \
-     | sed -n 's/^vault_forgejo_signing_ssh_public_key: "\(.*\)"$/\1/p')
+   pub=$(sed -n 's/^forgejo_signing_ssh_public_key: "\(.*\)"$/\1/p' \
+     inventory/group_vars/all/vars.yml)
    echo "forgejo@nextlevelcode.pro namespaces=\"git\" $pub" \
      >> "$(git config gpg.ssh.allowedSignersFile)"
    ```

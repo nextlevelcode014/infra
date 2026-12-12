@@ -310,7 +310,7 @@ Feito uma vez, na ordem, depois do merge da #19. Na pasta `ansible/`.
 
    Se o `--check` parar logo na primeira task (`Conferir o alvo e os
    parâmetros de ativação`, com a saída escondida pelo `no_log`), confira
-   primeiro os dois tokens no vault: `vault_forgejo_runner_token` e
+   primeiro os dois tokens no SOPS: `vault_forgejo_runner_token` e
    `vault_forgejo_runner_lab_token`, preenchidos e diferentes. Se o lab não
    estava conectado, o errado é o `group_vars`: ponha
    `forgejo_runner_lab_ativar: false` num PR.
