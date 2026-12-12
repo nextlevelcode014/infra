@@ -138,6 +138,19 @@ def cloudflare_simulada():
             thread.join()
 
 
+HASH_FICTICIO = "$6$salficticio$" + "a" * 86
+MAPAS_FICTICIOS = {
+    "mailserver_segredos_ler": False,
+    "vault_mailserver_contas": dict.fromkeys(("ana", "bruno"), HASH_FICTICIO),
+    "vault_mailserver_contas_adocao": {"admin": HASH_FICTICIO},
+    "vault_mailserver_principal": {
+        "pessoal": "caixa-pessoal", "trabalho": "work",
+        "contas": dict.fromkeys(("caixa-pessoal", "work", "dmarc"), HASH_FICTICIO),
+        "aliases": {}, "catch_all": "work",
+    },
+}
+
+
 class MigracaoTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(prefix="mailserver-dns-teste-")
@@ -174,6 +187,9 @@ class MigracaoTest(unittest.TestCase):
             "mailserver_migracao_dkim_publica": CHAVE,
             **variaveis,
         }
+        if play is not None:
+            # O playbook real lê os mapas do SOPS; o teste roda sem a chave age.
+            parametros.update(MAPAS_FICTICIOS)
         resultado = subprocess.run(
             ["ansible-playbook", "-i", str(self.inv), str(play or self.play), "-e", json.dumps(parametros)]
             + (["--check"] if check else []),

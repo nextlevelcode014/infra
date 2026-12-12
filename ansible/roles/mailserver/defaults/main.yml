@@ -5,6 +5,7 @@ mailserver_image: ghcr.io/docker-mailserver/docker-mailserver:17.0.0@sha256:6cd2
 mailserver_principal_ativo: false
 # Arquivo SOPS com os mapas de contas e aliases (tasks/segredos.yml).
 mailserver_segredos_arquivo: "{{ playbook_dir }}/../vars/mailserver.sops.yaml"
+mailserver_segredos_ler: true
 mailserver_principal_config: "{{ vault_mailserver_principal | default({}) }}"
 mailserver_contas: >-
   {{ {mailserver_dominio: vault_mailserver_contas,

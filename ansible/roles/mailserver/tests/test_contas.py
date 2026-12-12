@@ -17,7 +17,7 @@ ADOCAO = "mail.nextlevelcode.pro"
 HASH = "$6$salficticio$" + "a" * 86
 CONFIG = {
     "pessoal": "caixa-pessoal", "trabalho": "work",
-    "contas": dict.fromkeys(("caixa-pessoal", "work", "vaultwarden"), HASH),
+    "contas": dict.fromkeys(("caixa-pessoal", "work", "vaultwarden", "dmarc"), HASH),
     "aliases": {"hello": "caixa-pessoal", "support": "work"}, "catch_all": "work",
 }
 
@@ -85,6 +85,7 @@ class ContasTest(unittest.TestCase):
         contas, aliases = self.ler_mapas()
         esperadas = {
             "caixa-pessoal@" + PRINCIPAL, "work@" + PRINCIPAL, "vaultwarden@" + PRINCIPAL,
+            "dmarc@" + PRINCIPAL,
             "ana@" + PILOTO, "bruno@" + PILOTO, "admin@" + ADOCAO,
         }
         self.assertEqual(contas, dict.fromkeys(esperadas, "{SHA512-CRYPT}" + HASH))
@@ -153,6 +154,7 @@ print(aliases[sys.argv[9]])
             ({"trabalho": "inexistente"}, estrutura),
             ({"pessoal": "inexistente"}, estrutura),
             ({"catch_all": "inexistente"}, estrutura),
+            ({"contas": {k: v for k, v in CONFIG["contas"].items() if k != "dmarc"}}, estrutura),
             ({"aliases": {"hello": "inexistente"}}, mapas),
             ({"aliases": {"work": "caixa-pessoal"}}, mapas),
             ({"contas": {**CONFIG["contas"], "work": "hash-invalido"}}, mapas),

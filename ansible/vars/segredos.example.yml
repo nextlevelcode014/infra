@@ -175,6 +175,7 @@ vault_mailserver_principal: |
     work: "CHANGE-ME"
     vaultwarden: "CHANGE-ME"
     monitor: "CHANGE-ME"
+    dmarc: "CHANGE-ME"
   aliases:
     hello: "caixa-pessoal"
     support: "work"

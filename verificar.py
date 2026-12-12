@@ -305,6 +305,8 @@ def verificar(copia, caminhos, args, temporario, ambiente):
         executar([sys.executable, "roles/lxc_dns/tests/test_estado.py", "-v"], pasta, env)
         executar([sys.executable, "roles/forgejo_repositorios/tests/test_api.py", "-v"], pasta, env)
         executar([sys.executable, "roles/observabilidade/tests/test_investigador.py", "-v"], pasta, env)
+        executar([sys.executable, "roles/mailserver/tests/test_contas.py", "-v"], pasta, env)
+        executar([sys.executable, "roles/mailserver/tests/test_migracao_dns.py", "-v"], pasta, env)
         executar(
             ["ansible-playbook", "-i", "localhost,", "-c", "local", "roles/adguard_dns/tests/test.yml"],
             pasta, env,

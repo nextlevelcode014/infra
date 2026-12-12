@@ -2,8 +2,9 @@
 
 `playbooks/mailserver.yml` aplica a stack, configura o certificado e agenda
 o backup. `playbooks/mailserver-dns.yml` escreve os registros de cada
-subdomínio na Cloudflare em etapas. As caixas do domínio principal continuam
-no Proton.
+subdomínio na Cloudflare em etapas, e o DMARC dos três domínios. O domínio
+principal também mora aqui desde a troca do MX
+([Migrar o MX do domínio principal](#migrar-o-mx-do-domínio-principal)).
 
 | O quê | Onde |
 |---|---|
@@ -470,6 +471,61 @@ Confira a geração dos mapas, a resolução de destinatários e a validação d
 prévia com dados fictícios. A regressão de DNS usa uma API simulada em
 loopback para cobrir a prévia, os lotes de mudança, a releitura e os estados
 recusados.
+
+## Relatórios DMARC
+
+Os três domínios publicam o mesmo DMARC (`mailserver_dmarc` em
+[`vars/mailserver.yml`](../vars/mailserver.yml)): `p=reject` com
+alinhamento estrito e relatórios agregados (`rua`) para
+`dmarc@nextlevelcode.pro`. A conta é própria, não um alias, para um leitor
+automático dos relatórios entrar nela sem ver as outras caixas (ADR 0054).
+Os subdomínios mandam relatórios para o domínio principal sem registro
+`_report._dmarc`, porque o domínio organizacional é o mesmo.
+
+Execute de `ansible/`. A senha e o hash são manuais porque passam pelo
+gerenciador de senhas e pelo editor do `sops`.
+
+1. Crie a senha de `dmarc@nextlevelcode.pro` no gerenciador, gere o hash e
+   acrescente `dmarc` em `contas`, no texto de `vault_mailserver_principal`:
+
+   ```bash
+   openssl passwd -6
+   sops vars/mailserver.sops.yaml
+   ```
+
+   Confira com a prévia: a validação do domínio principal falha se a conta
+   não existir.
+
+   ```bash
+   ansible-playbook playbooks/mailserver.yml --limit hetzner --check --diff
+   ```
+
+2. Depois do merge, na aplicação autorizada, cadastre a conta e confirme
+   que o Dovecot a reconhece:
+
+   ```bash
+   ansible-playbook playbooks/mailserver.yml --limit hetzner
+   ssh hetzner@hetzner 'sudo docker compose -f /opt/mailserver/compose.yml exec -T mailserver doveadm user dmarc@nextlevelcode.pro'
+   ```
+
+   Confira que o `doveadm` imprime a conta, sem `unknown user`.
+
+3. Publique o DMARC nos três domínios. A etapa recusa publicar se a conta
+   não estiver declarada.
+
+   ```bash
+   ansible-playbook playbooks/mailserver-dns.yml --limit hetzner -e mailserver_dns_etapa=dmarc
+   for d in nextlevelcode.pro piloto-mail.nextlevelcode.pro mail.nextlevelcode.pro; do dig +short TXT "_dmarc.$d" @1.1.1.1; done
+   ```
+
+   Confira as três linhas iguais, terminando em
+   `rua=mailto:dmarc@nextlevelcode.pro`. Rodada de novo, a etapa dá
+   `changed=0`.
+
+4. Configure a conta no Thunderbird (IMAP 993, SSL/TLS) e, em um ou dois
+   dias, confira os primeiros relatórios: mensagens de provedores como Google
+   e Microsoft, com um anexo `.zip` ou `.gz` em XML. É manual porque o login
+   usa a senha do gerenciador. O leitor automático é o #205.
 
 ## Backup
 

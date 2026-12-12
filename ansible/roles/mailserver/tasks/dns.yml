@@ -2,7 +2,7 @@
 - name: Coletar o IPv4 da VPS para os registros públicos
   ansible.builtin.setup:
     gather_subset: ['!all', '!min', default_ipv4]
-  when: mailserver_dns_etapa != 'retirar-mx'
+  when: mailserver_dns_etapa in ['enderecos', 'entrega']
 
 - name: Ler o endereço de acesso dos clientes na tailnet
   ansible.builtin.command: tailscale ip -4
@@ -78,7 +78,38 @@
           valor: >-
             "{{ mailserver_dns_dkim_txt | regex_findall('.{1,255}') | join('" "') }}"
         - nome: "_dmarc.{{ mailserver_dns_alvo }}"
-          valor: '"v=DMARC1; p=reject; adkim=s; aspf=s"'
+          valor: '"{{ mailserver_dmarc }}"'
+      delegate_to: localhost
+      become: false
+      no_log: true
+
+- name: Publicar o DMARC dos três domínios
+  when: mailserver_dns_etapa == 'dmarc'
+  block:
+    - name: Exigir a conta dos relatórios antes de apontar o rua para ela
+      ansible.builtin.assert:
+        that:
+          - mailserver_principal_ativo | bool
+          - mailserver_dmarc_conta in mailserver_contas[mailserver_zona]
+        fail_msg: >-
+          Crie a conta {{ mailserver_dmarc_conta }} no vars/mailserver.sops.yaml e aplique o
+          playbooks/mailserver.yml antes de publicar o DMARC (docs/mailserver.md).
+      # Sem no_log: a falha mostra só a expressão e a mensagem, sem os mapas,
+      # e a mensagem é o que diz a quem roda o que fazer.
+
+    - name: Publicar o mesmo DMARC no domínio principal e nos subdomínios
+      community.general.cloudflare_dns:
+        zone: "{{ mailserver_zona }}"
+        api_token: "{{ mailserver_dns_token }}"
+        record: "_dmarc.{{ item }}"
+        type: TXT
+        value: '"{{ mailserver_dmarc }}"'
+        ttl: 300
+        solo: true
+      loop:
+        - "{{ mailserver_zona }}"
+        - "{{ mailserver_dominio }}"
+        - "{{ mailserver_dominio_adocao }}"
       delegate_to: localhost
       become: false
       no_log: true

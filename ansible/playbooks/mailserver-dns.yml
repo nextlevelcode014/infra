@@ -12,13 +12,13 @@
   tasks:
     - name: Exigir a etapa explícita de DNS
       ansible.builtin.assert:
-        that: mailserver_dns_etapa | default('') in ['enderecos', 'entrega', 'retirar-mx']
-        fail_msg: Passe mailserver_dns_etapa=enderecos, entrega ou retirar-mx.
+        that: mailserver_dns_etapa | default('') in ['enderecos', 'entrega', 'retirar-mx', 'dmarc']
+        fail_msg: Passe mailserver_dns_etapa=enderecos, entrega, retirar-mx ou dmarc.
     - name: Restringir a publicação ao piloto ou ao subdomínio de adoção
       ansible.builtin.assert:
         that:
           - mailserver_dns_dominio | default(mailserver_dominio) in [mailserver_dominio, mailserver_dominio_adocao]
-          - mailserver_dns_etapa != 'enderecos' or mailserver_dns_dominio is not defined
+          - mailserver_dns_etapa in ['entrega', 'retirar-mx'] or mailserver_dns_dominio is not defined
         fail_msg: Use mailserver_dns_dominio apenas em entrega ou retirar-mx, com um subdomínio do Mailserver.
     - name: Aplicar a etapa de DNS
       ansible.builtin.include_role:

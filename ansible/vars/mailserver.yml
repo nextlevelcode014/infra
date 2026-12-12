@@ -6,6 +6,16 @@ mailserver_dominio_adocao: mail.nextlevelcode.pro
 mailserver_mx: mx-piloto.nextlevelcode.pro
 mailserver_cliente: cliente-piloto.nextlevelcode.pro
 mailserver_seletor: mail
+# DMARC dos três domínios, publicado pelo mailserver-dns.yml (etapas dmarc e
+# entrega). Os relatórios agregados (rua) vão para uma conta própria do
+# domínio principal, não para um alias de uma caixa de uso diário: um leitor
+# automático dos relatórios (#205) entra nela sem ver mais nada (ADR 0054).
+# A conta precisa existir em contas no vars/mailserver.sops.yaml. O endereço
+# não é privado: o DNS o publica.
+mailserver_dmarc_conta: dmarc
+mailserver_dmarc: >-
+  v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s;
+  rua=mailto:{{ mailserver_dmarc_conta }}@{{ mailserver_zona }}
 # Rede Docker dos serviços da própria VPS que enviam pelo Mailserver: o
 # Uptime Kuma entra nela e acha o Mailserver pelo mailserver_cliente.
 mailserver_rede_envio: mailserver_envio

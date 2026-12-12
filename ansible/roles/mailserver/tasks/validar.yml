@@ -12,7 +12,8 @@
       - mailserver_principal_config.aliases is mapping
       - mailserver_principal_config.catch_all is string
       - mailserver_principal_config.catch_all in mailserver_principal_config.contas
-    fail_msg: Confira as caixas pessoal e de trabalho, o mapa de aliases e a caixa do catch-all no vars/mailserver.sops.yaml.
+      - mailserver_dmarc_conta in mailserver_principal_config.contas
+    fail_msg: Confira as caixas pessoal, de trabalho, do catch-all e dos relatórios DMARC (mailserver_dmarc_conta), e o mapa de aliases, no vars/mailserver.sops.yaml.
   when: mailserver_principal_ativo | bool
   no_log: true
 
