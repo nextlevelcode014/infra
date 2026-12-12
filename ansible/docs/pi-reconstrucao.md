@@ -8,8 +8,8 @@ os dados do Borg e sobe todos os serviços, nessa ordem: os dados voltam
 
 Sem isto, a reconstrução trava. Confira agora, não no dia do problema.
 
-Uma chave age que abra o `all.sops.yaml` (a da máquina ou a de backup), o
-`vault.yml` com a senha dele e a passphrase do LUKS valem para a infra toda:
+Uma chave age que abra os arquivos SOPS (a da máquina ou a de backup) e a
+passphrase do LUKS valem para a infra toda:
 onde guardar e como copiar está em `docs/fora-da-infra.md`, na raiz do repo.
 O que é só do Pi:
 
@@ -43,9 +43,9 @@ O que é só do Pi:
    ```bash
    ssh ubuntu@nextlevelcode.<tailnet>.ts.net tailscale ip -4
    sops inventory/group_vars/all.sops.yaml   # vault_pi_tailscale_ip
-   ansible localhost --ask-vault-pass -m assert -e "ip=$(ssh ubuntu@nextlevelcode.<tailnet>.ts.net tailscale ip -4)" -a "that='pi_tailscale_ip == ip'"
-   ansible-playbook playbooks/observabilidade.yml --ask-vault-pass
-   ansible-playbook playbooks/uptime-kuma.yml --ask-vault-pass
+   ansible localhost -m assert -e "ip=$(ssh ubuntu@nextlevelcode.<tailnet>.ts.net tailscale ip -4)" -a "that='pi_tailscale_ip == ip'"
+   ansible-playbook playbooks/observabilidade.yml
+   ansible-playbook playbooks/uptime-kuma.yml
    ```
 
    Confira: o `assert` passa (o valor sai mascarado, por isso a comparação
@@ -68,7 +68,7 @@ O que é só do Pi:
 ## 2. Config, dados e serviços
 
 ```bash
-ansible-playbook playbooks/pi-completo.yml --ask-vault-pass --limit rpi \
+ansible-playbook playbooks/pi-completo.yml --limit rpi \
   -e pi_restaurar_tudo=RESTAURAR_PI
 ```
 
@@ -122,14 +122,14 @@ restaura a stack Arr (`pi_completo_restaurar_arr: false`), porque o
 O restore do Arr se ensaia sozinho (`docs/arr-stack-restore.md`).
 
 ```bash
-ansible-playbook playbooks/pi-completo.yml --ask-vault-pass --limit pi_staging \
+ansible-playbook playbooks/pi-completo.yml --limit pi_staging \
   -e pi_restaurar_tudo=RESTAURAR_PI
 ```
 
 Ele restaura os archives reais. No fim, limpe o pi-lab:
 
 ```bash
-ansible-playbook playbooks/pi-lab-limpar.yml --ask-vault-pass
+ansible-playbook playbooks/pi-lab-limpar.yml
 ```
 
 Derruba todas as stacks, apaga os dados restaurados e tira a chave e a senha

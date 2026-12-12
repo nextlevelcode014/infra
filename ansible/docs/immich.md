@@ -35,7 +35,7 @@ no IP Tailscale.
    `group_vars/pi_staging/vars.yml`):
 
    ```bash
-   ansible-playbook playbooks/immich.yml --ask-vault-pass --limit pi_staging
+   ansible-playbook playbooks/immich.yml --limit pi_staging
    ```
 
    Confira: `ssh root@10.50.0.203 wget -qO- http://10.50.0.203:2283/api/server/ping` devolve
@@ -45,10 +45,10 @@ no IP Tailscale.
    rota):
 
    ```bash
-   ansible-playbook playbooks/immich.yml --ask-vault-pass --limit rpi --check --diff
-   ansible-playbook playbooks/immich.yml --ask-vault-pass --limit rpi
-   ansible-playbook playbooks/caddy.yml --ask-vault-pass
-   ansible-playbook playbooks/caddy-pi.yml --ask-vault-pass
+   ansible-playbook playbooks/immich.yml --limit rpi --check --diff
+   ansible-playbook playbooks/immich.yml --limit rpi
+   ansible-playbook playbooks/caddy.yml
+   ansible-playbook playbooks/caddy-pi.yml
    ```
 
    Confira: `https://immich.lab.nextlevelcode.pro` abre, e o monitor *Immich*
@@ -143,7 +143,7 @@ O banco diz quais thumbnails, vídeos re-encodados e metadados existem, e o
 disco pode não bater. Os jobs com *Missing* escolhem pelo banco, não pelo
 disco, então não veem essa falta: o que conserta é o *All*, ou a ação na
 seleção. Os jobs ficam na interface (*Administração → Jobs*); por API,
-pediriam uma chave de admin a mais no vault para um passo que só roda no
+pediriam uma chave de admin a mais no SOPS para um passo que só roda no
 restore.
 
 1. **Thumbnails:** *Generate Thumbnails → All*. Leva tempo de CPU

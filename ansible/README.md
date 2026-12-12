@@ -16,12 +16,9 @@ comandos abaixo rodam de dentro de `ansible/`.
 2. **Segredos.** Ficam no `inventory/group_vars/all.sops.yaml`, cifrado
    com SOPS e versionado, que se abre com a chave age da máquina
    ([`docs/segredos.md`](../docs/segredos.md), "Preparar uma máquina";
-   ADR 0052). Sem a chave, todo comando falha ao decifrar.
-
-   O `inventory/group_vars/all/vault.yml`, cifrado e fora do git, guarda só
-   os mapas do Mailserver; o modelo é o [`vault.yml.example`](inventory/group_vars/all/vault.yml.example).
-   Enquanto ele existir, todo comando pede a senha do vault, mesmo para
-   hosts que não usam segredo: o Ansible carrega todo o `group_vars/all/`.
+   ADR 0052). Sem a chave, todo comando falha ao decifrar. Os mapas de
+   contas do Mailserver ficam à parte, no `vars/mailserver.sops.yaml`
+   (ADR 0053).
 
 3. **Tailscale** na máquina de onde se roda: Pi, VPS e Proxmox são
    alcançados pela tailnet.
@@ -45,8 +42,8 @@ comandos abaixo rodam de dentro de `ansible/`.
 Um playbook por serviço ou host, em `playbooks/`:
 
 ```bash
-ansible-playbook playbooks/adguard.yml --ask-vault-pass --limit rpi --check --diff
-ansible-playbook playbooks/adguard.yml --ask-vault-pass --limit rpi
+ansible-playbook playbooks/adguard.yml --limit rpi --check --diff
+ansible-playbook playbooks/adguard.yml --limit rpi
 ```
 
 - **Playbook do Pi sempre com `--limit`:** `rpi` para o Pi, `pi_staging` para

@@ -27,6 +27,6 @@ ansible-playbook -i localhost, roles/adguard_dns/tests/test.yml
 Usa somente arquivos fictícios num diretório temporário, removido ao final.
 Confere configuração ausente, simulação sem gravação, atualização de backup
 antigo, preservação de usuários/regras/outras opções DNS e idempotência.
-Não usa vault, inventário real, Docker nem serviço de produção. O ciclo de
+Não usa SOPS, inventário real, Docker nem serviço de produção. O ciclo de
 parada/partida real e resolução DNS precisam de ensaio em staging antes da
 aplicação em produção (`docs/adguard-restore.md`).

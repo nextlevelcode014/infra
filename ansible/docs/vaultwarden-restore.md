@@ -34,7 +34,7 @@ onde vai ficar a única.
 **No LXC, com o backup do LXC** (perdeu os dados, LXC recriado):
 
 ```bash
-ansible-playbook playbooks/vaultwarden-restore.yml --ask-vault-pass \
+ansible-playbook playbooks/vaultwarden-restore.yml \
   -e vaultwarden_restore_confirmation=RESTORE_VAULTWARDEN
 ```
 
@@ -42,7 +42,7 @@ ansible-playbook playbooks/vaultwarden-restore.yml --ask-vault-pass \
 `docs/pi-recuperacao.md`, "Assumir", que diz o antes e o depois):
 
 ```bash
-ansible-playbook playbooks/vaultwarden-restore.yml --ask-vault-pass \
+ansible-playbook playbooks/vaultwarden-restore.yml \
   --limit rpi -e restore_on_pi=true -e vaultwarden_restore_confirmation=RESTORE_VAULTWARDEN
 ```
 
@@ -51,7 +51,7 @@ ansible-playbook playbooks/vaultwarden-restore.yml --ask-vault-pass \
 `ubuntu`, e os dados estão nele com o caminho do Pi:
 
 ```bash
-ansible-playbook playbooks/vaultwarden-restore.yml --ask-vault-pass \
+ansible-playbook playbooks/vaultwarden-restore.yml \
   -e vaultwarden_restore_confirmation=RESTORE_VAULTWARDEN \
   -e vaultwarden_restore_source_host=ubuntu \
   -e vaultwarden_restore_data_archive_path=mnt/secure/appdata/vaultwarden/vw-data
@@ -82,9 +82,9 @@ celular) sincroniza.
 Restaura o archive real da produção no pi-lab, sem tocar no LXC:
 
 ```bash
-ansible-playbook playbooks/lxc.yml --ask-vault-pass --limit proxmox,pi_staging
-ansible-playbook playbooks/pi-recuperacao.yml --ask-vault-pass --limit pi_staging
-ansible-playbook playbooks/vaultwarden-restore.yml --ask-vault-pass --limit pi_staging \
+ansible-playbook playbooks/lxc.yml --limit proxmox,pi_staging
+ansible-playbook playbooks/pi-recuperacao.yml --limit pi_staging
+ansible-playbook playbooks/vaultwarden-restore.yml --limit pi_staging \
   -e restore_on_pi=true -e vaultwarden_restore_confirmation=RESTORE_VAULTWARDEN
 ```
 
@@ -96,5 +96,5 @@ pi-lab não tem LUKS: o cofre fica num volume sem criptografia, então limpe no
 fim:
 
 ```bash
-ansible-playbook playbooks/pi-lab-limpar.yml --ask-vault-pass
+ansible-playbook playbooks/pi-lab-limpar.yml
 ```

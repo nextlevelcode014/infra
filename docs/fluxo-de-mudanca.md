@@ -46,11 +46,11 @@ O efeito do comando determina a classe; o nome da ferramenta não basta.
 
 | Classe | Exemplos | Condição para executar |
 |---|---|---|
-| Local comum | Revisão documental, formatação, validação estática e regressões offline | Sem inventário, vault, state ou credenciais reais; use dependências já disponíveis |
+| Local comum | Revisão documental, formatação, validação estática e regressões offline | Sem inventário, chave age, state ou credenciais reais; use dependências já disponíveis |
 | Integração com requisitos especiais | Namespaces, daemons reais e falhas simuladas | Declare isolamento, privilégios e efeitos locais; confirme a autorização para efeitos colaterais antes de executar |
 | Ambiente real | Planos com state/credenciais reais, provisionamento, Ansible remoto, cadastro Tailscale, restart, reboot, restore e rollback | Defina ambiente, alvos, comandos, impacto e recuperação; efeitos colaterais precisam de autorização específica, inclusive no lab |
 
-Uma checagem de sintaxe Ansible usa inventário isolado, sem carregar o vault.
+Uma checagem de sintaxe Ansible usa inventário isolado, sem decifrar o SOPS.
 Validação Terraform usa uma cópia de trabalho preparada sem backend real;
 `validate` não comprova o resultado de um `plan` ou `apply`. `--check --diff`
 com inventário real continua acessando o ambiente e pode revelar segredos.
@@ -82,7 +82,7 @@ git status --short
 
 Confira: o remote é do repositório pretendido, o SHA tem 40 caracteres e
 as alterações locais aparecem no status. Revise a saída antes de publicar:
-não inclua credenciais, vault, state, planos reais, nome da tailnet ou IPs
+não inclua credenciais, segredos decifrados, state, planos reais, nome da tailnet ou IPs
 Tailscale. Use placeholders nos trechos públicos.
 
 O SHA identifica a base do checkout; uma árvore modificada exige identificar

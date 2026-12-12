@@ -82,7 +82,7 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
    `ssh-keygen -R 10.50.0.205`.
 
    ```bash
-   ansible-playbook playbooks/lxc.yml --ask-vault-pass --limit proxmox,observabilidade \
+   ansible-playbook playbooks/lxc.yml --limit proxmox,observabilidade \
      -e '{"lxc_flags_alvos":["observabilidade"]}'
    ```
 
@@ -124,15 +124,15 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
    comparação em vez de um `debug`):
 
    ```bash
-   ansible localhost --ask-vault-pass -m assert -e "ip=$(ssh root@proxmox 'pct exec 205 -- tailscale ip -4')" -a "that='observabilidade_tailscale_ip == ip'"
-   ansible localhost --ask-vault-pass -m assert -e "ip=$(ssh hetzner@hetzner 'tailscale ip -4')" -a "that='vps_tailscale_ip == ip'"
-   ansible localhost --ask-vault-pass -m assert -e "ip=$(ssh ubuntu@nextlevelcode 'tailscale ip -4')" -a "that='pi_tailscale_ip == ip'"
+   ansible localhost -m assert -e "ip=$(ssh root@proxmox 'pct exec 205 -- tailscale ip -4')" -a "that='observabilidade_tailscale_ip == ip'"
+   ansible localhost -m assert -e "ip=$(ssh hetzner@hetzner 'tailscale ip -4')" -a "that='vps_tailscale_ip == ip'"
+   ansible localhost -m assert -e "ip=$(ssh ubuntu@nextlevelcode 'tailscale ip -4')" -a "that='pi_tailscale_ip == ip'"
    ```
 
 6. **A stack:**
 
    ```bash
-   ansible-playbook playbooks/observabilidade.yml --ask-vault-pass
+   ansible-playbook playbooks/observabilidade.yml
    ```
 
    Confira: `ssh root@proxmox 'pct exec 205 -- docker ps --format "{{.Names}} {{.Status}}"'`
@@ -148,8 +148,8 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
 
    ```bash
    for p in anubis caddy-vps caddy forgejo node-exporter; do
-     ansible-playbook playbooks/$p.yml --ask-vault-pass --check --diff
-     ansible-playbook playbooks/$p.yml --ask-vault-pass
+     ansible-playbook playbooks/$p.yml --check --diff
+     ansible-playbook playbooks/$p.yml
    done
    ```
 
@@ -170,8 +170,8 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
 
    ```bash
    for p in alloy-vps alloy-pi; do
-     ansible-playbook playbooks/$p.yml --ask-vault-pass --check --diff
-     ansible-playbook playbooks/$p.yml --ask-vault-pass
+     ansible-playbook playbooks/$p.yml --check --diff
+     ansible-playbook playbooks/$p.yml
    done
    ```
 
@@ -207,8 +207,8 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
 9. **Rotas do Grafana e do ntfy no Caddy do Proxmox:**
 
    ```bash
-   ansible-playbook playbooks/caddy.yml --ask-vault-pass --check --diff
-   ansible-playbook playbooks/caddy.yml --ask-vault-pass
+   ansible-playbook playbooks/caddy.yml --check --diff
+   ansible-playbook playbooks/caddy.yml
    ```
 
    Confira: `https://grafana.lab.nextlevelcode.pro` abre o login, e
@@ -219,7 +219,7 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
     avisam por e-mail quando a observabilidade inteira cai:
 
     ```bash
-    ansible-playbook playbooks/uptime-kuma.yml --ask-vault-pass
+    ansible-playbook playbooks/uptime-kuma.yml
     ```
 
     Confira: os monitores *Grafana* e *ntfy* aparecem verdes no grupo
@@ -325,8 +325,8 @@ uma vez só, para o SOPS, que só você edita.
    deixa a entrega fora do `up`; o último aviso da aplicação diz isso.
 
    ```bash
-   ansible-playbook playbooks/observabilidade.yml --ask-vault-pass --check --diff
-   ansible-playbook playbooks/observabilidade.yml --ask-vault-pass
+   ansible-playbook playbooks/observabilidade.yml --check --diff
+   ansible-playbook playbooks/observabilidade.yml
    ```
 
    Confira: `ssh root@proxmox 'pct exec 205 -- docker image ls entrega-matrix'`
@@ -355,7 +355,7 @@ uma vez só, para o SOPS, que só você edita.
    espera o `/saude` responder `pronta`.
 
    ```bash
-   ansible-playbook playbooks/observabilidade.yml --ask-vault-pass
+   ansible-playbook playbooks/observabilidade.yml
    ```
 
    Confira: `ssh root@proxmox 'pct exec 205 -- docker compose -f /opt/observabilidade/compose.yml exec entrega-matrix /entrega-matrix saude'`
@@ -475,8 +475,8 @@ SOPS, que só você edita.
    MCP e o token dela e sobe os três.
 
    ```bash
-   ansible-playbook playbooks/observabilidade.yml --ask-vault-pass --check --diff
-   ansible-playbook playbooks/observabilidade.yml --ask-vault-pass
+   ansible-playbook playbooks/observabilidade.yml --check --diff
+   ansible-playbook playbooks/observabilidade.yml
    ```
 
    Confira: a aplicação termina com *Conferir o investigador* ok. Ela roda
@@ -513,7 +513,7 @@ menos de 30 min um do outro caem no mesmo incidente, então eles rodam com a
 junção em 1 min, e a aplicação normal do fim a devolve:
 
 ```bash
-ansible-playbook playbooks/observabilidade.yml --ask-vault-pass -e observabilidade_investigador_juncao_s=60
+ansible-playbook playbooks/observabilidade.yml -e observabilidade_investigador_juncao_s=60
 ```
 
 1. **Aviso com o investigador parado, e incidente conhecido.** Comece o
@@ -592,7 +592,7 @@ ansible-playbook playbooks/observabilidade.yml --ask-vault-pass -e observabilida
    os tokens; depois, `inv autorizar` com o saldo que quiser deixar.
 
    ```bash
-   ansible-playbook playbooks/observabilidade.yml --ask-vault-pass
+   ansible-playbook playbooks/observabilidade.yml
    ```
 
 ### Se o investigador falhar

@@ -87,6 +87,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0050](0050-state-local-cifrado-no-opentofu-refeito-por-import.md) | O state é local e cifrado pelo OpenTofu, e se refaz por import | Aceita |
 | [0051](0051-go-da-entrega-matrix-conferido-fora-da-ci.md) | O Go da entrega-matrix é conferido no Podman, fora da CI, com `--go` | Aceita |
 | [0052](0052-segredos-de-maquina-no-sops-com-age.md) | Segredos de máquina no SOPS com age, versionados e cifrados | Aceita |
+| [0053](0053-mapas-do-mailserver-em-sops-proprio-como-texto.md) | Os mapas do Mailserver vão num SOPS próprio, cada um como texto, e o Ansible Vault sai | Aceita |
 
 ## Modelo
 

@@ -31,7 +31,7 @@ fica sem DNS (`docs/adguard.md`, "Limitações").
 **No Pi:**
 
 ```bash
-ansible-playbook playbooks/adguard-restore.yml --ask-vault-pass --limit rpi \
+ansible-playbook playbooks/adguard-restore.yml --limit rpi \
   -e adguard_restore_confirmation=RESTORE_ADGUARD
 ```
 
@@ -58,8 +58,8 @@ regras em Filters iguais às de antes.
 Restaura o archive real do Pi no pi-lab:
 
 ```bash
-ansible-playbook playbooks/adguard.yml --ask-vault-pass --limit pi_staging
-ansible-playbook playbooks/adguard-restore.yml --ask-vault-pass --limit pi_staging \
+ansible-playbook playbooks/adguard.yml --limit pi_staging
+ansible-playbook playbooks/adguard-restore.yml --limit pi_staging \
   -e adguard_restore_confirmation=RESTORE_ADGUARD
 ```
 
@@ -68,5 +68,5 @@ devolve `0.0.0.0`, o que prova que a config voltou (sem ela, o AdGuard fica no a
 responde DNS). Limpe no fim: a config tem o hash da senha do admin.
 
 ```bash
-ansible-playbook playbooks/pi-lab-limpar.yml --ask-vault-pass
+ansible-playbook playbooks/pi-lab-limpar.yml
 ```

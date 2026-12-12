@@ -1,0 +1,34 @@
+---
+# Contas, aliases e hashes do Mailserver ficam num arquivo SOPS próprio, fora
+# do group_vars, lido só pelos playbooks do Mailserver (ADR 0053,
+# docs/segredos.md).
+#
+# Cada mapa é um texto YAML num valor só: o SOPS cifra valores e nunca
+# chaves, e aqui as chaves são os nomes das caixas. Sem a máscara do SOPS,
+# porque nomes curtos de caixa apagariam palavras comuns de toda a saída; as
+# tasks que usam esses valores têm no_log.
+#
+# O load_vars fica sem no_log: o resultado de sucesso já sai escondido pela
+# própria action, e o erro (arquivo ausente, máquina sem chave age) traz só a
+# mensagem do sops, sem conteúdo. Um mapa por task, para o erro de YAML
+# dentro de um bloco apontar qual dos três quebrou.
+- name: Ler do SOPS as contas e os aliases do Mailserver
+  community.sops.load_vars:
+    file: "{{ mailserver_segredos_arquivo }}"
+    name: mailserver_segredos
+    register_values_as_secrets: false
+
+- name: Montar o mapa do domínio principal (vault_mailserver_principal)
+  ansible.builtin.set_fact:
+    vault_mailserver_principal: "{{ mailserver_segredos.vault_mailserver_principal | default('{}') | from_yaml }}"
+  no_log: true
+
+- name: Montar o mapa das contas do piloto (vault_mailserver_contas)
+  ansible.builtin.set_fact:
+    vault_mailserver_contas: "{{ mailserver_segredos.vault_mailserver_contas | from_yaml }}"
+  no_log: true
+
+- name: Montar o mapa das contas de adoção (vault_mailserver_contas_adocao)
+  ansible.builtin.set_fact:
+    vault_mailserver_contas_adocao: "{{ mailserver_segredos.vault_mailserver_contas_adocao | default('{}') | from_yaml }}"
+  no_log: true

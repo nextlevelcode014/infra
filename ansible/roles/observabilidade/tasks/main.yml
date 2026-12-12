@@ -108,7 +108,7 @@
 
 # O ntfy só aceita bcrypt no auth-users, e nem o Python da estação nem o do
 # LXC têm bcrypt sem pacote extra: quem gera o hash é o próprio ntfy (como no
-# lab). O nome do arquivo leva um resumo da senha, para a troca no vault gerar
+# lab). O nome do arquivo leva um resumo da senha, para a troca no SOPS gerar
 # outro hash. O grafana só usa o token; a senha dele deriva do token e não
 # serve para nada além de existir.
 - name: Preparar o diretório dos hashes do ntfy
@@ -178,7 +178,7 @@
 
 # --- Segredos do investigador (ADR 0048) ------------------------------------
 # O HMAC do webhook e o token de quem chama o MCP nascem no LXC e não passam
-# pelo Git nem pelo vault, como no ensaio: só o Grafana, o MCP e o
+# pelo Git nem pelo SOPS, como no ensaio: só o Grafana, o MCP e o
 # investigador os usam, todos aqui. O token do Grafana para o MCP nasce
 # depois, pela API, com o Grafana no ar.
 - name: Preparar o diretório dos segredos gerados no LXC

@@ -81,7 +81,7 @@ o que se está trocando.
 3. **Aplicar** o playbook do host (o do Pi com `--limit rpi`):
 
    ```bash
-   ansible-playbook playbooks/caddy-pi.yml --ask-vault-pass --limit rpi
+   ansible-playbook playbooks/caddy-pi.yml --limit rpi
    ```
 
    Confira, com o token lido do próprio host (assim ele não passa pelo seu

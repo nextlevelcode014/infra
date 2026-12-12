@@ -105,7 +105,7 @@ ext4 montada não encolhe, então quem esquece este passo regrava o SSD.
 3. **Aplicar a base:**
 
    ```bash
-   ansible-playbook playbooks/pi.yml --ask-vault-pass
+   ansible-playbook playbooks/pi.yml
    ```
 
    Confira: `ssh ubuntu@nextlevelcode 'docker info -f {{.DockerRootDir}}'`
@@ -138,7 +138,7 @@ unattended-upgrades vem ligado na imagem e roda todo dia pelo
 segurança e as imagens das stacks) é sob demanda, quando você quiser:
 
 ```bash
-ansible-playbook playbooks/pi-atualizar.yml --limit rpi --ask-vault-pass
+ansible-playbook playbooks/pi-atualizar.yml --limit rpi
 ```
 
 Faz, nesta ordem: `apt dist-upgrade`, `pull` das imagens de cada stack,
@@ -198,7 +198,7 @@ porque derruba todas as stacks até o `secure-unlock`.
 1. Aplicar e reiniciar:
 
    ```bash
-   ansible-playbook playbooks/pi.yml --ask-vault-pass
+   ansible-playbook playbooks/pi.yml
    ssh ubuntu@nextlevelcode sudo reboot
    ```
 
@@ -305,8 +305,8 @@ pi-lab. Para outra porta, troque os dois `3000`; `Ctrl+C` fecha o túnel.
 3. Aplicar as flags do LXC (para e sobe o container) e depois a stack:
 
    ```bash
-   ansible-playbook playbooks/lxc.yml --ask-vault-pass --limit proxmox,pi_staging
-   ansible-playbook playbooks/arr-stack.yml --ask-vault-pass --limit pi_staging
+   ansible-playbook playbooks/lxc.yml --limit proxmox,pi_staging
+   ansible-playbook playbooks/arr-stack.yml --limit pi_staging
    ```
 
    Confira: `ssh root@10.50.0.203 docker compose ls` lista `gluetun` e

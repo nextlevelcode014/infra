@@ -55,13 +55,13 @@ Consulte a [documentação do servidor](https://github.com/matt-shearing/bread-o
    Antes do apply, confira que o plano cria apenas o LXC 204 e seu
    `ansible_host`. Se houver outra alteração, investigue antes de aplicar.
    O plano contém dados do ambiente: mantenha-o fora do Git. Depois, em
-   `ansible/`, confira com `ansible-inventory --graph lxc --ask-vault-pass`.
+   `ansible/`, confira com `ansible-inventory --graph lxc`.
 2. **Configurar a base.** Reautentique o salto SSH com
    `ssh root@<proxmox_host> true` se solicitado pelo Tailscale SSH. A etapa
    depende da identidade do operador. Em `ansible/`:
 
    ```bash
-   ansible-playbook playbooks/lxc.yml --ask-vault-pass --limit proxmox,bread-of-life -e '{"lxc_flags_alvos":["bread-of-life"]}'
+   ansible-playbook playbooks/lxc.yml --limit proxmox,bread-of-life -e '{"lxc_flags_alvos":["bread-of-life"]}'
    ```
 
    Confira que a tarefa de flags itera somente `bread-of-life` e que
@@ -74,8 +74,8 @@ Consulte a [documentação do servidor](https://github.com/matt-shearing/bread-o
 4. **Subir o servidor.** Em `ansible/`:
 
    ```bash
-   ansible-playbook playbooks/bread-of-life.yml --ask-vault-pass --limit bread-of-life
-   ansible-playbook playbooks/caddy.yml --ask-vault-pass --limit caddy
+   ansible-playbook playbooks/bread-of-life.yml --limit bread-of-life
+   ansible-playbook playbooks/caddy.yml --limit caddy
    curl -fsS 'https://bread-of-life.lab.nextlevelcode.pro/health'
    ```
 
@@ -112,7 +112,7 @@ Para inspecionar o serviço, use no LXC
 `docker compose -f /opt/bread-of-life/compose.yml ps`.
 Para suspender o acesso, esvazie `vault_bread_of_life_client_ips` no SOPS
 (`sops inventory/group_vars/all.sops.yaml`) e
-reaplique `ansible-playbook playbooks/caddy.yml --ask-vault-pass --limit caddy`.
+reaplique `ansible-playbook playbooks/caddy.yml --limit caddy`.
 Confira HTTP 403 na URL. Para parar também o backend, execute no LXC
 `docker compose -f /opt/bread-of-life/compose.yml stop sync`.
 Para retomar, reaplique o playbook do serviço e restaure a lista de IPs no

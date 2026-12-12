@@ -25,7 +25,7 @@ JavaScript), da internet é desafiado. O `fmd.lab` (Caddy do Proxmox → porta
 
 ## Antes de aplicar
 
-Nada no vault: a chave que assina o cookie é gerada na partida do container,
+Nada no SOPS: a chave que assina o cookie é gerada na partida do container,
 de propósito (um segredo a menos). O que precisa existir é a instância em
 `anubis_instances` e o site no `Caddyfile.vps.j2` apontando para a porta dela
 (ver "Serviço novo").
@@ -36,9 +36,9 @@ de propósito (um segredo a menos). O que precisa existir é a instância em
    ele.
 
    ```bash
-   ansible-playbook playbooks/anubis.yml --ask-vault-pass --check --diff
-   ansible-playbook playbooks/anubis.yml --ask-vault-pass
-   ansible-playbook playbooks/caddy-vps.yml --ask-vault-pass
+   ansible-playbook playbooks/anubis.yml --check --diff
+   ansible-playbook playbooks/anubis.yml
+   ansible-playbook playbooks/caddy-vps.yml
    ```
 
    Confira: `ssh hetzner@hetzner sudo docker ps --filter name=anubis` lista
@@ -49,14 +49,14 @@ de propósito (um segredo a menos). O que precisa existir é a instância em
    Tailscale é o mesmo (estado no volume).
 
    ```bash
-   ansible-playbook playbooks/fmd.yml --ask-vault-pass --limit rpi --check --diff
-   ansible-playbook playbooks/fmd.yml --ask-vault-pass --limit rpi
+   ansible-playbook playbooks/fmd.yml --limit rpi --check --diff
+   ansible-playbook playbooks/fmd.yml --limit rpi
    ```
 
 3. **Monitores**, que apontam para os caminhos liberados:
 
    ```bash
-   ansible-playbook playbooks/uptime-kuma.yml --ask-vault-pass
+   ansible-playbook playbooks/uptime-kuma.yml
    ```
 
    Confira de **fora da tailnet** (4G, ou outro aparelho sem Tailscale):
@@ -132,7 +132,7 @@ ler as notas da versão, trocar a variável num PR e, depois do merge,
 reaplicar nos dois lugares, um de cada vez:
 
 ```bash
-ansible-playbook playbooks/anubis.yml --ask-vault-pass --limit vps
+ansible-playbook playbooks/anubis.yml --limit vps
 ```
 
 O do FMD sai do mesmo compose que o FMD, e o `fmd.yml` aplica também o
@@ -166,7 +166,7 @@ Tirar o Anubis do caminho:
 
 - Forgejo: `caddy_vps_forgejo_upstream: "{{ forgejo_tailscale_ip }}:3000"`
   em `inventory/group_vars/vps/vars.yml` e reaplicar o `caddy-vps.yml`.
-- FMD: `ansible-playbook playbooks/fmd.yml --ask-vault-pass --limit rpi -e fmd_anubis=false`.
+- FMD: `ansible-playbook playbooks/fmd.yml --limit rpi -e fmd_anubis=false`.
 
 ## Limitações
 

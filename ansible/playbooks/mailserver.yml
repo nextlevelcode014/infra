@@ -5,6 +5,10 @@
   vars_files:
     - ../vars/mailserver.yml
   pre_tasks:
+    - name: Ler do SOPS as contas e os aliases do Mailserver
+      ansible.builtin.include_role:
+        name: mailserver
+        tasks_from: segredos
     - name: Coletar fatos da VPS
       ansible.builtin.setup:
   roles:

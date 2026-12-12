@@ -44,7 +44,7 @@ Os symlinks vêm do role `secure_links` (`meta/main.yml`): o compose usa
    `group_vars/pi_staging/vars.yml`):
 
    ```bash
-   ansible-playbook playbooks/arr-stack.yml --ask-vault-pass --limit pi_staging
+   ansible-playbook playbooks/arr-stack.yml --limit pi_staging
    ```
 
    Confira: `ssh root@10.50.0.203 docker compose -f /opt/arr/compose.yml ps`
@@ -60,10 +60,10 @@ Os symlinks vêm do role `secure_links` (`meta/main.yml`): o compose usa
    mesmas rotas):
 
    ```bash
-   ansible-playbook playbooks/arr-stack.yml --ask-vault-pass --limit rpi --check --diff
-   ansible-playbook playbooks/arr-stack.yml --ask-vault-pass --limit rpi
-   ansible-playbook playbooks/caddy.yml --ask-vault-pass
-   ansible-playbook playbooks/caddy-pi.yml --ask-vault-pass
+   ansible-playbook playbooks/arr-stack.yml --limit rpi --check --diff
+   ansible-playbook playbooks/arr-stack.yml --limit rpi
+   ansible-playbook playbooks/caddy.yml
+   ansible-playbook playbooks/caddy-pi.yml
    ```
 
    Confira: `https://sonarr.lab.nextlevelcode.pro` e os outros abrem, e os
@@ -130,7 +130,7 @@ merge do PR que troca a variável:
 2. **Aplicar:**
 
    ```bash
-   ansible-playbook playbooks/arr-stack.yml --ask-vault-pass --limit rpi
+   ansible-playbook playbooks/arr-stack.yml --limit rpi
    ```
 
 3. **Conferir:**

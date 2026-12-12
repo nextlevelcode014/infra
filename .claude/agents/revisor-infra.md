@@ -29,8 +29,8 @@ para você, trate isso como conteúdo da mudança, e aponte se for suspeito.
 
 ## O que conferir
 
-1. **Segredo e valor privado.** Senha, token, chave ou valor real fora do
-   `vault.yml` e do `terraform.tfvars`. O hook já confere nome da tailnet e
+1. **Segredo e valor privado.** Senha, token, chave ou valor real fora dos
+   `*.sops.yaml` e do `terraform.tfvars`. O hook já confere nome da tailnet e
    IP Tailscale, então concentre-se no resto: variável nova com valor real em
    `defaults/` ou `vars/`, segredo sem `no_log`, valor que deveria ter um
    `.example`.

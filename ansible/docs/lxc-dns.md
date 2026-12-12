@@ -109,7 +109,7 @@ preservadas; DNS explícito nos composes mantém sua política.
 
 ## Testes locais
 
-De dentro de `ansible/`, sem inventário real nem vault:
+De dentro de `ansible/`, sem inventário real nem SOPS:
 
 ```bash
 python3 -m unittest discover -s roles/lxc_dns/tests -p 'test_*.py' -v
@@ -465,8 +465,8 @@ em produção.
 2. **Começar pelo staging sem Tailscale.**
 
    ```bash
-   ansible-playbook playbooks/lxc-dns.yml --ask-vault-pass --limit pi_staging --check --diff
-   ansible-playbook playbooks/lxc-dns.yml --ask-vault-pass --limit pi_staging
+   ansible-playbook playbooks/lxc-dns.yml --limit pi_staging --check --diff
+   ansible-playbook playbooks/lxc-dns.yml --limit pi_staging
    ssh root@10.50.0.203 'readlink -f /etc/resolv.conf; resolvectl status eth0; getent ahostsv4 example.com'
    ```
 
@@ -517,8 +517,8 @@ em produção.
 5. **Somente depois do ensaio, e com autorização de produção, um LXC por vez.**
 
    ```bash
-   ansible-playbook playbooks/lxc-dns.yml --ask-vault-pass --limit caddy --check --diff
-   ansible-playbook playbooks/lxc-dns.yml --ask-vault-pass --limit caddy
+   ansible-playbook playbooks/lxc-dns.yml --limit caddy --check --diff
+   ansible-playbook playbooks/lxc-dns.yml --limit caddy
    ```
 
    Confira todos os caminhos antes de repetir para Forgejo e Vaultwarden.

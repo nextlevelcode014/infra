@@ -1,5 +1,5 @@
 ---
-- name: Validar o segredo de assinatura do vault
+- name: Validar o segredo de assinatura do SOPS
   ansible.builtin.assert:
     that:
       - bread_of_life_token_secret is match('^[a-f0-9]{64}$')

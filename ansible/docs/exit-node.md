@@ -34,8 +34,8 @@ mantém o volume, e o nó, entre aplicações.
 1. **Aplicar** (só no Pi; não há teste no pi-lab, pela chave única):
 
    ```bash
-   ansible-playbook playbooks/exit-node.yml --ask-vault-pass --check --diff
-   ansible-playbook playbooks/exit-node.yml --ask-vault-pass
+   ansible-playbook playbooks/exit-node.yml --check --diff
+   ansible-playbook playbooks/exit-node.yml
    ```
 
    Confira (no Pi):

@@ -47,7 +47,7 @@ Para o executor de Actions, veja o [guia do runner](forgejo-runner.md).
 2. **Base do LXC** (flags, Tailscale, Docker):
 
    ```bash
-   ansible-playbook playbooks/lxc.yml --ask-vault-pass --limit proxmox,forgejo
+   ansible-playbook playbooks/lxc.yml --limit proxmox,forgejo
    ```
 
    Confira: o nó `forgejo-lxc` aparece no console do Tailscale.
@@ -65,7 +65,7 @@ Para o executor de Actions, veja o [guia do runner](forgejo-runner.md).
 4. **Forgejo:**
 
    ```bash
-   ansible-playbook playbooks/forgejo.yml --ask-vault-pass
+   ansible-playbook playbooks/forgejo.yml
    ```
 
    Confira: `ssh root@10.50.0.201 docker compose -f /opt/forgejo/compose.yml ps`
@@ -94,9 +94,9 @@ Para o executor de Actions, veja o [guia do runner](forgejo-runner.md).
    apontam para ele.
 
    ```bash
-   ansible-playbook playbooks/anubis.yml --ask-vault-pass
-   ansible-playbook playbooks/caddy-vps.yml --ask-vault-pass
-   ansible-playbook playbooks/uptime-kuma.yml --ask-vault-pass
+   ansible-playbook playbooks/anubis.yml
+   ansible-playbook playbooks/caddy-vps.yml
+   ansible-playbook playbooks/uptime-kuma.yml
    ```
 
    Confira: `https://forge.nextlevelcode.pro` abre (depois do desafio do
@@ -663,7 +663,7 @@ você abre o SOPS.
    - `proxmox_fora: false`, Forgejo no LXC do Proxmox:
 
      ```bash
-     ansible-playbook playbooks/forgejo.yml --ask-vault-pass
+     ansible-playbook playbooks/forgejo.yml
      ```
 
    - `proxmox_fora: true`, Forgejo no Pi (contingência). Não há playbook só
@@ -672,14 +672,14 @@ você abre o SOPS.
      Forgejo, ele não deve mudar nada:
 
      ```bash
-     ansible-playbook playbooks/pi-recuperacao.yml --ask-vault-pass --limit rpi --check --diff
-     ansible-playbook playbooks/pi-recuperacao.yml --ask-vault-pass --limit rpi
+     ansible-playbook playbooks/pi-recuperacao.yml --limit rpi --check --diff
+     ansible-playbook playbooks/pi-recuperacao.yml --limit rpi
      ```
 
    Confira, com `<host>` sendo `forgejo` (Proxmox) ou `rpi` (Pi):
 
    ```bash
-   ansible <host> --ask-vault-pass -b -m command -a 'ssh-keygen -y -f {{ forgejo_dir }}/forgejo/signing/key'
+   ansible <host> -b -m command -a 'ssh-keygen -y -f {{ forgejo_dir }}/forgejo/signing/key'
    ```
 
    imprime a pública derivada da privada que está no host: tem que ser a
@@ -766,7 +766,7 @@ archive que serve de volta.
    do backup, no diretório `ansible/`, aplique no LXC Forgejo.
 
    ```bash
-   ansible-playbook playbooks/forgejo.yml --ask-vault-pass --limit forgejo
+   ansible-playbook playbooks/forgejo.yml --limit forgejo
    ```
 
 3. No LXC, confira versão, saúde, migrações e diagnóstico. No clone do

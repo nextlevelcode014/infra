@@ -1,16 +1,10 @@
 ---
-# Copie este arquivo para vault.yml e preencha os valores reais:
-#
-#   cp inventory/group_vars/all/vault.yml.example inventory/group_vars/all/vault.yml
-#   ansible-vault edit inventory/group_vars/all/vault.yml
-#
-# vault.yml fica fora do git (.gitignore). Os nomes das variáveis abaixo são
-# usados pelos roles ou expostos em inventory/group_vars/all/vars.yml — se
-# renomear aqui, atualize também quem referencia a variável.
-#
-# Este arquivo está encolhendo: cada segredo migrado sai daqui e passa para o
-# all.sops.yaml, cifrado e versionado, com o mesmo nome de variável
-# (ADR 0052, docs/segredos.md). Quem já mudou fica anotado no lugar antigo.
+# Catálogo dos segredos do Ansible: o que é cada um e como gerar. Nada lê
+# este arquivo. Os valores reais moram cifrados no
+# inventory/group_vars/all.sops.yaml e, os mapas do Mailserver, no
+# vars/mailserver.sops.yaml (ADR 0052 e 0053, docs/segredos.md). O prefixo
+# vault_ vem da época do Ansible Vault. Quem usa a variável são os roles ou o
+# inventory/group_vars/all/vars.yml: se renomear, atualize os dois.
 
 # Tailnet e IPs Tailscale. Não são segredo: ficam cifrados só para não aparecerem
 # no repo público. vars.yml os expõe como tailnet, proxmox_host,
@@ -158,22 +152,22 @@
 # Mora no all.sops.yaml (ADR 0052): vault_forgejo_runner_token.
 # Mora no all.sops.yaml (ADR 0052): vault_forgejo_runner_lab_token.
 
-# Docker Mailserver. Use openssl passwd -6 para cada senha, sem passar a
-# senha na linha de comando. Cole só os hashes, com aspas, no vault cifrado.
-vault_mailserver_contas:
+# Docker Mailserver, no vars/mailserver.sops.yaml (ADR 0053). Cada mapa é um
+# texto YAML num valor só (|): o SOPS não cifra chaves, e aqui as chaves são
+# os nomes das caixas. Hash com openssl passwd -6, sem passar a senha na
+# linha de comando; edição com sops vars/mailserver.sops.yaml.
+vault_mailserver_contas: |
   ana: "CHANGE-ME"
   bruno: "CHANGE-ME"
 
-# Contas de mail.nextlevelcode.pro. Omita o mapa ou deixe {} até a adoção.
-vault_mailserver_contas_adocao:
+# Contas de mail.nextlevelcode.pro. Omita ou deixe {} até a adoção.
+vault_mailserver_contas_adocao: |
   admin: "CHANGE-ME"
 
-# Domínio principal. Use apenas as partes antes de @ e guarde os hashes
-# no vault cifrado. Para converter o cadastro anterior, preserve pessoal,
-# contas e hashes, renomeie aliases_pessoais para aliases e acrescente
-# trabalho, support e catch_all como abaixo. Confira a prévia pelo guia
-# docs/mailserver.md antes de aplicar.
-vault_mailserver_principal:
+# Domínio principal. Use apenas as partes antes de @. Os destinos de aliases
+# e catch_all precisam existir em contas; pessoal e trabalho são as caixas
+# que a prévia da migração confere (docs/mailserver.md).
+vault_mailserver_principal: |
   pessoal: "caixa-pessoal"
   trabalho: "work"
   contas:

@@ -12,10 +12,10 @@ root modules (`terraform/` e `terraform/hetzner/`).
 
 **O repo é público.** Segredo do Ansible vai no
 `ansible/inventory/group_vars/all.sops.yaml`, cifrado com SOPS
-([`docs/segredos.md`](docs/segredos.md), ADR 0052); o `vault.yml` só encolhe
-até ser migrado. Os do Terraform vão no `terraform.tfvars`, fora do git.
+([`docs/segredos.md`](docs/segredos.md), ADR 0052); os mapas do Mailserver
+vão no `ansible/vars/mailserver.sops.yaml` (ADR 0053). Os do Terraform vão no `terraform.tfvars`, fora do git.
 Valor de segredo nunca entra em texto puro, nem no chat: quem grava é o
-`sops` ou o `mover-para-sops.py`. A chave age abre o SOPS sem pedir senha,
+`sops`. A chave age abre o SOPS sem pedir senha,
 então o agente não roda `sops`, `sops -d` nem `--extract`, que mostram o
 valor. Nome da tailnet e IP Tailscale
 também não aparecem em texto puro: no código entram por variável, e nos docs por placeholder

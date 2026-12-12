@@ -50,7 +50,7 @@ app de 2FA quase sempre sumiu junto. O que protege:
    outro `fmd`, com Funnel):
 
    ```bash
-   ansible-playbook playbooks/fmd.yml --ask-vault-pass --limit pi_staging
+   ansible-playbook playbooks/fmd.yml --limit pi_staging
    ```
 
    Confira: `ssh root@10.50.0.203 'wget -S -O /dev/null http://10.50.0.203:8085 2>&1 | grep HTTP/'`
@@ -72,9 +72,9 @@ app de 2FA quase sempre sumiu junto. O que protege:
    rota):
 
    ```bash
-   ansible-playbook playbooks/fmd.yml --ask-vault-pass --limit rpi
-   ansible-playbook playbooks/caddy.yml --ask-vault-pass
-   ansible-playbook playbooks/caddy-pi.yml --ask-vault-pass
+   ansible-playbook playbooks/fmd.yml --limit rpi
+   ansible-playbook playbooks/caddy.yml
+   ansible-playbook playbooks/caddy-pi.yml
    ```
 
    Confira:
@@ -170,7 +170,7 @@ PR que troca a variável:
 2. **Aplicar:**
 
    ```bash
-   ansible-playbook playbooks/fmd.yml --ask-vault-pass --limit rpi
+   ansible-playbook playbooks/fmd.yml --limit rpi
    ```
 
 3. **Conferir.** O container roda com o sistema de arquivos só de leitura,

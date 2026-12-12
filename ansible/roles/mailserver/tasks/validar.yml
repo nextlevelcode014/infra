@@ -12,7 +12,7 @@
       - mailserver_principal_config.aliases is mapping
       - mailserver_principal_config.catch_all is string
       - mailserver_principal_config.catch_all in mailserver_principal_config.contas
-    fail_msg: Confira as caixas pessoal e de trabalho, o mapa de aliases e a caixa do catch-all no vault.
+    fail_msg: Confira as caixas pessoal e de trabalho, o mapa de aliases e a caixa do catch-all no vars/mailserver.sops.yaml.
   when: mailserver_principal_ativo | bool
   no_log: true
 
@@ -22,7 +22,7 @@
       - mailserver_contas[mailserver_dominio] is mapping
       - "'ana' in mailserver_contas[mailserver_dominio] and 'bruno' in mailserver_contas[mailserver_dominio]"
       - mailserver_contas[mailserver_dominio_adocao] is mapping
-    fail_msg: Preencha os mapas de contas como no exemplo do vault.
+    fail_msg: Preencha os mapas de contas no vars/mailserver.sops.yaml (docs/mailserver.md).
   no_log: true
 
 - name: Validar usuários, destinos dos aliases e hashes por domínio

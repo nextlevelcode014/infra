@@ -3,7 +3,7 @@
 # restaurados (que podem ser de produção) e tira as credenciais do Borg.
 # Fica a base (Docker, redes, imagens), para o próximo ensaio ser rápido.
 #
-#   ansible-playbook playbooks/pi-lab-limpar.yml --ask-vault-pass
+#   ansible-playbook playbooks/pi-lab-limpar.yml
 #
 # Só roda em pi_staging, e se recusa a rodar em qualquer host do rpi.
 - name: Limpar o pi-lab depois de um ensaio

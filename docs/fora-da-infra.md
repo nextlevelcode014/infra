@@ -31,8 +31,6 @@ A senha mestra protege tudo junto e é o único item sem cópia: ela é longa,
 
 | O quê | Onde fica no notebook | Na entrada `infra` |
 |---|---|---|
-| `vault.yml` | `ansible/inventory/group_vars/all/` | anexo |
-| Senha do Ansible Vault | na sua cabeça | campo de senha |
 | `terraform.tfvars` | `terraform/` | anexo `terraform.tfvars` |
 | `terraform.tfvars` da Hetzner | `terraform/hetzner/` | anexo `hetzner.tfvars` |
 | Passphrase do LUKS do Pi | na sua cabeça | campo extra |
@@ -58,13 +56,13 @@ e o `~/.ssh` com o Nextcloud do Pi (ADR 0018). Pela mesma regra, essa cópia
 não conta: ela serve para a máquina nova voltar rápido, não para reconstruir
 a infra.
 
-A chave age de backup abre o `all.sops.yaml`, para onde os segredos do
-`vault.yml` estão migrando (ADR 0052). As chaves age das máquinas de
+A chave age de backup abre os arquivos SOPS, onde estão todos os segredos
+do Ansible (ADR 0052 e 0053). As chaves age das máquinas de
 operação não precisam de cópia: perder uma máquina é tirar a pública dela do
 `.sops.yaml` ([`segredos.md`](segredos.md)).
 
 Não precisam de cópia: o clone do repo (está no Forgejo, e qualquer clone
-serve), os `*.example` e o `all.sops.yaml` (estão no git). Formatar o desktop tem passo a passo
+serve), os `*.example` e os `*.sops.yaml` (estão no git). Formatar o desktop tem passo a passo
 próprio: [`maquina-nova.md`](maquina-nova.md).
 Os itens só do Pi (archives do Borg, backup do Nextcloud) estão em
 `ansible/docs/pi-reconstrucao.md`.
@@ -73,27 +71,30 @@ Os itens só do Pi (archives do Borg, backup do Nextcloud) estão em
 
 Passo manual: o KeePass pede a senha mestra de forma interativa.
 
-1. Crie a entrada `infra`, preencha a senha do Ansible Vault, a passphrase
-   do LUKS e a passphrase do state do OpenTofu, e anexe os arquivos da tabela (aba
+1. Crie a entrada `infra`, preencha a passphrase do LUKS e a passphrase
+   do state do OpenTofu, e anexe os arquivos da tabela (aba
    *Avançado* → *Anexos* no KeePassXC). Salve o `.kdbx`.
 2. Copie o `.kdbx` para os outros aparelhos, como você já faz.
 
-Confira que o anexo abre: salve o `vault.yml` do KeePass num arquivo
-temporário e rode
+Confira que o anexo da chave age de backup é um destinatário dos arquivos
+SOPS: salve-o num arquivo temporário e, da raiz do repo, rode
 
 ```bash
-ansible-vault view /tmp/vault.yml >/dev/null && echo ok && rm /tmp/vault.yml
+grep -qF "$(age-keygen -y /tmp/age-backup.txt)" .sops.yaml && echo ok; rm /tmp/age-backup.txt
 ```
+
+O `age-keygen -y` só deriva a chave pública: nada é decifrado.
 
 ## Quando refazer
 
-Toda vez que um dos itens mudar (`ansible-vault edit`, token novo no
-`tfvars`, passphrase nova do OpenTofu): troque o anexo ou o campo e copie o
-`.kdbx` de novo para os aparelhos.
+Toda vez que um dos itens mudar (token novo no `tfvars`, passphrase nova
+do OpenTofu, chave age de backup trocada): troque o anexo ou o campo e copie
+o `.kdbx` de novo para os aparelhos. Segredo novo no SOPS não pede cópia:
+ele vai pelo git, e a chave de backup já o abre.
 Para saber se a cópia ficou para trás, salve o anexo e compare:
 
 ```bash
-cmp ansible/inventory/group_vars/all/vault.yml /tmp/vault.yml && echo igual
+cmp terraform/terraform.tfvars /tmp/terraform.tfvars && echo igual
 ```
 
 ## Restaurar

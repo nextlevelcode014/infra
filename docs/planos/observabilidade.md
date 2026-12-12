@@ -109,7 +109,7 @@ serviço e ambiente. IDs de requisição ficam como campos da
 telemetria, fora das labels.
 
 Separar a recuperação da configuração da recuperação do histórico. O Git e
-o vault permitem recriar a configuração e as credenciais. Definir quais dados
+o SOPS permitem recriar a configuração e as credenciais. Definir quais dados
 persistentes merecem backup a partir da janela de investigação necessária,
 e ensaiar a restauração correspondente. Documentar a volta da última versão
 validada e os limites de rollback quando houver migração de dados.
@@ -394,7 +394,7 @@ Com 1,5 s de atraso na saída do Forgejo pela tailnet, das 16:49 às 17:05:
 recriado a partir do `bb660f6` (`terraform apply` com `-replace`, depois os
 playbooks). Do destroy (17:25) ao aviso de teste no celular, ~15 min:
 
-- a configuração voltou só do Git e do vault. Mudou um valor, o IP
+- a configuração voltou só do Git e do SOPS. Mudou um valor, o IP
   Tailscale do LXC; senhas e token do ntfy continuaram valendo, e o app do
   celular recebeu o teste sem novo login;
 - o `caddy-vps.yml` e o `caddy.yml` deram `changed=0` no `--check`, e o

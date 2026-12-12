@@ -29,7 +29,7 @@ novo, alguns segundos.
 **No Pi:**
 
 ```bash
-ansible-playbook playbooks/fmd-restore.yml --ask-vault-pass --limit rpi \
+ansible-playbook playbooks/fmd-restore.yml --limit rpi \
   -e fmd_restore_confirmation=RESTORE_FMD
 ```
 
@@ -59,8 +59,8 @@ O pi-lab não tem sidecar, e o restore pula o estado do nó lá
 (`fmd_tailscale_sidecar: false`): o ensaio prova o banco, não o Funnel.
 
 ```bash
-ansible-playbook playbooks/fmd.yml --ask-vault-pass --limit pi_staging
-ansible-playbook playbooks/fmd-restore.yml --ask-vault-pass --limit pi_staging \
+ansible-playbook playbooks/fmd.yml --limit pi_staging
+ansible-playbook playbooks/fmd-restore.yml --limit pi_staging \
   -e fmd_restore_confirmation=RESTORE_FMD
 ```
 
@@ -70,5 +70,5 @@ mostra o `fmd.sqlite` com o tamanho do de produção, e
 `HTTP/1.1 200 OK`. Limpe no fim: o banco tem as contas e os metadados dos aparelhos.
 
 ```bash
-ansible-playbook playbooks/pi-lab-limpar.yml --ask-vault-pass
+ansible-playbook playbooks/pi-lab-limpar.yml
 ```

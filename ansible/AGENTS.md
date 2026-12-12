@@ -6,8 +6,8 @@ aqui só se configura o que roda dentro da máquina.**
 ## Comandos
 
 ```bash
-ansible-playbook playbooks/<serviço>.yml --ask-vault-pass --limit <host> --check --diff
-ansible-playbook site.yml --ask-vault-pass --limit 'all:!pi_staging'
+ansible-playbook playbooks/<serviço>.yml --limit <host> --check --diff
+ansible-playbook site.yml --limit 'all:!pi_staging'
 ```
 
 O normal é o playbook do serviço que mudou. O `site.yml` aplica tudo e
@@ -17,22 +17,19 @@ limit cada um rodaria lá também. `-e site_inclui_pi_lab=true` desliga a
 trava.
 
 Os segredos moram no `inventory/group_vars/all.sops.yaml`, cifrado com
-SOPS e age e versionado, com os nomes `vault_*` da época do vault (ADR 0052,
-[`docs/segredos.md`](../docs/segredos.md)). O vars plugin
+SOPS e age e versionado, com os nomes `vault_*` da época do Ansible Vault
+(ADR 0052, [`docs/segredos.md`](../docs/segredos.md)). O vars plugin
 `community.sops.sops` decifra o arquivo em todo comando com a chave age da
-máquina, sem pedir nada, e ganha do `vault.yml` quando a variável está nos
-dois. Segredo novo vai direto para o SOPS, não para o vault: quem grava o
-valor é o usuário, com `sops` no arquivo. Para mover um que já existe, há o
-`./mover-para-sops.py`, que copia sem mostrar o valor. Os valores saem
+máquina, sem pedir senha nenhuma. Segredo novo vai direto para o SOPS:
+quem grava o valor é o usuário, com `sops` no arquivo. Os valores saem
 mascarados (`$REDACTED$`) na saída do Ansible, mas não na do `sops`: o
 agente não roda `sops`, `sops -d` nem `--extract`.
 
-No `vault.yml` sobram só os mapas do Mailserver (seção "Segredos"). Enquanto
-ele existir, todo comando Ansible pede a senha do vault, mesmo para hosts
-que não usam segredo nenhum: o Ansible carrega **todos** os arquivos de
-`inventory/group_vars/all/`, incluindo o `vault.yml` cifrado. Não é bug do
-inventário — é assim mesmo. Para automatizar, existe a linha
-`vault_password_file` comentada em `ansible.cfg`.
+A exceção são os mapas de contas e aliases do Mailserver, no
+`vars/mailserver.sops.yaml` (ADR 0053): cada mapa é um texto YAML num
+valor só, porque o SOPS não cifra chaves e as chaves são os nomes das
+caixas. Só os playbooks do Mailserver o leem (`roles/mailserver/tasks/segredos.yml`),
+sem máscara; toda task que usa esses valores leva `no_log`.
 
 ## Inventário
 
@@ -314,10 +311,9 @@ só repo, senha, chave e known_host (ainda com o nome histórico `vault_forgejo_
 o repositório do Immich já usa `vault_borg_immich_*`).
 
 Os segredos moram no `inventory/group_vars/all.sops.yaml` (ADR 0052,
-[`docs/segredos.md`](../docs/segredos.md)). No `inventory/group_vars/all/vault.yml` (cifrado, fora
-do git) sobram só os mapas do Mailserver (`vault_mailserver_*`): a máscara
-do SOPS pega as chaves de mapa também, e eles esperam ser reestruturados.
-O template do que sobra lá é `vault.yml.example`.
+[`docs/segredos.md`](../docs/segredos.md)), e os mapas do Mailserver no
+`vars/mailserver.sops.yaml` (ADR 0053). Não há mais `vault.yml`, nem
+`--ask-vault-pass`.
 
 O repo é público. O nome da tailnet e os IPs Tailscale não são segredo, mas
 também ficam cifrados no SOPS (`vault_tailnet`, `vault_*_tailscale_ip`) e entram no

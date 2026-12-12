@@ -31,7 +31,7 @@ ao mesmo tempo separam os dados: restaure só onde vai ficar a única.
 **No LXC, com o backup do LXC** (perdeu os dados, LXC recriado):
 
 ```bash
-ansible-playbook playbooks/forgejo-restore.yml --ask-vault-pass \
+ansible-playbook playbooks/forgejo-restore.yml \
   -e forgejo_restore_confirmation=RESTORE_FORGEJO
 ```
 
@@ -39,7 +39,7 @@ ansible-playbook playbooks/forgejo-restore.yml --ask-vault-pass \
 `docs/pi-recuperacao.md`, "Assumir", que diz o antes e o depois):
 
 ```bash
-ansible-playbook playbooks/forgejo-restore.yml --ask-vault-pass \
+ansible-playbook playbooks/forgejo-restore.yml \
   --limit rpi -e restore_on_pi=true -e forgejo_restore_confirmation=RESTORE_FORGEJO
 ```
 
@@ -48,7 +48,7 @@ ansible-playbook playbooks/forgejo-restore.yml --ask-vault-pass \
 `ubuntu`, e os dados estão nele com o caminho do Pi:
 
 ```bash
-ansible-playbook playbooks/forgejo-restore.yml --ask-vault-pass \
+ansible-playbook playbooks/forgejo-restore.yml \
   -e forgejo_restore_confirmation=RESTORE_FORGEJO \
   -e forgejo_restore_source_host=ubuntu \
   -e forgejo_restore_data_archive_path=mnt/secure/appdata/forgejo/forgejo
@@ -78,9 +78,9 @@ você esperava, e `git ls-remote origin` num clone (o SSH do Git).
 Restaura o archive real da produção no pi-lab, sem tocar no LXC:
 
 ```bash
-ansible-playbook playbooks/lxc.yml --ask-vault-pass --limit proxmox,pi_staging
-ansible-playbook playbooks/pi-recuperacao.yml --ask-vault-pass --limit pi_staging
-ansible-playbook playbooks/forgejo-restore.yml --ask-vault-pass --limit pi_staging \
+ansible-playbook playbooks/lxc.yml --limit proxmox,pi_staging
+ansible-playbook playbooks/pi-recuperacao.yml --limit pi_staging
+ansible-playbook playbooks/forgejo-restore.yml --limit pi_staging \
   -e restore_on_pi=true -e forgejo_restore_confirmation=RESTORE_FORGEJO
 ```
 
@@ -89,5 +89,5 @@ Confira: `http://localhost:3000` (pelo túnel, `docs/pi.md`, "pi-lab") lista os 
 num volume sem criptografia, então limpe no fim:
 
 ```bash
-ansible-playbook playbooks/pi-lab-limpar.yml --ask-vault-pass
+ansible-playbook playbooks/pi-lab-limpar.yml
 ```

@@ -42,7 +42,7 @@ tráfego P2P, deixando os dependentes sem rede. O `arr-stack.yml` e o
 1. **Testar no pi-lab:**
 
    ```bash
-   ansible-playbook playbooks/gluetun.yml --ask-vault-pass --limit pi_staging
+   ansible-playbook playbooks/gluetun.yml --limit pi_staging
    ```
 
    Confira: `ssh root@10.50.0.203 docker exec gluetun wget -qO- https://ipinfo.io/ip`
@@ -51,8 +51,8 @@ tráfego P2P, deixando os dependentes sem rede. O `arr-stack.yml` e o
 2. **Aplicar no Pi:**
 
    ```bash
-   ansible-playbook playbooks/gluetun.yml --ask-vault-pass --limit rpi --check --diff
-   ansible-playbook playbooks/gluetun.yml --ask-vault-pass --limit rpi
+   ansible-playbook playbooks/gluetun.yml --limit rpi --check --diff
+   ansible-playbook playbooks/gluetun.yml --limit rpi
    ```
 
    Confira:
@@ -81,7 +81,7 @@ Nenhum: o gluetun não guarda dado. A config inteira vem do repo e do SOPS.
   os IDs e recria só quem ficou preso. Se acontecer fora do Ansible, reaplique:
 
   ```bash
-  ansible-playbook playbooks/gluetun.yml --ask-vault-pass --limit rpi
+  ansible-playbook playbooks/gluetun.yml --limit rpi
   ```
 
   Confira: `docker exec qbittorrent curl -s https://ipinfo.io/ip` mostra o

@@ -19,8 +19,8 @@ editar o template e reaplicar.
 
 - **SOPS:** `vault_searxng_secret_key` (`openssl rand -hex 32`), no
   `inventory/group_vars/all.sops.yaml`. Trocar é com `sops` no arquivo
-  ([`docs/segredos.md`](../../docs/segredos.md), "Ver ou mudar um segredo"),
-  não com `ansible-vault edit`. Ele assina os cookies das preferências:
+  ([`docs/segredos.md`](../../docs/segredos.md), "Ver ou mudar um segredo").
+  Ele assina os cookies das preferências:
   trocar desloga todos os navegadores.
 - **gluetun** com a config WireGuard (`docs/gluetun.md`, "Antes de aplicar").
   O `searxng.yml` aplica o role do gluetun como dependência.
@@ -32,7 +32,7 @@ editar o template e reaplicar.
 1. **Testar no pi-lab:**
 
    ```bash
-   ansible-playbook playbooks/searxng.yml --ask-vault-pass --limit pi_staging
+   ansible-playbook playbooks/searxng.yml --limit pi_staging
    ```
 
    Confira: `ssh root@10.50.0.203 'wget -S -O /dev/null http://10.50.0.203:8082/ 2>&1 | grep HTTP/'`
@@ -42,10 +42,10 @@ editar o template e reaplicar.
    rota):
 
    ```bash
-   ansible-playbook playbooks/searxng.yml --ask-vault-pass --limit rpi --check --diff
-   ansible-playbook playbooks/searxng.yml --ask-vault-pass --limit rpi
-   ansible-playbook playbooks/caddy.yml --ask-vault-pass
-   ansible-playbook playbooks/caddy-pi.yml --ask-vault-pass
+   ansible-playbook playbooks/searxng.yml --limit rpi --check --diff
+   ansible-playbook playbooks/searxng.yml --limit rpi
+   ansible-playbook playbooks/caddy.yml
+   ansible-playbook playbooks/caddy-pi.yml
    ```
 
    Confira: `curl -s -o /dev/null -w '%{http_code}\n' https://searxng.lab.nextlevelcode.pro/`

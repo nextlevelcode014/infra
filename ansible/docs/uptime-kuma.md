@@ -45,15 +45,15 @@ no Caddy do Proxmox. O Caddy da VPS só aceita conexões da tailnet nesse site.
    correspondente; os HTTP pelos `*.lab` já passam pela regra do `tag:caddy`.
 
 3. **Segredos**, no SOPS (`sops inventory/group_vars/all.sops.yaml`,
-   [`docs/segredos.md`](../../docs/segredos.md)), menos os mapas do Mailserver,
-   que ainda moram no vault (`ansible-vault edit inventory/group_vars/all/vault.yml`):
+   [`docs/segredos.md`](../../docs/segredos.md)), menos o hash da conta no
+   Mailserver, que mora nos mapas dele (`sops vars/mailserver.sops.yaml`):
 
    | Chave | Onde | O quê |
    |---|---|---|
    | `vault_caddy_vps_cloudflare_token` | SOPS | token da Cloudflare do Caddy da VPS (separado do do Proxmox); numa VPS que já tinha Caddy: `ssh hetzner@hetzner sudo grep CLOUDFLARE_API_TOKEN /etc/caddy/cf-token.env` |
    | `vault_uptime_kuma_password` | SOPS | a senha do admin que você cria no passo 3 da instalação; o usuário é o `uptime_kuma_admin_username`, nos defaults do role |
    | `vault_uptime_kuma_mailserver_smtp_password` | SOPS | a senha da conta `monitor@nextlevelcode.pro` no Mailserver, em texto |
-   | `vault_mailserver_principal.contas.monitor` | vault | o hash dessa mesma senha (`openssl passwd -6`) |
+   | `contas.monitor`, no texto de `vault_mailserver_principal` | `vars/mailserver.sops.yaml` | o hash dessa mesma senha (`openssl passwd -6`) |
    | `vault_uptime_kuma_smtp_to` | SOPS | quem recebe |
    | `vault_uptime_kuma_matrix_token` | SOPS | o token do bot no Matrix (passo 5) |
    | `vault_uptime_kuma_matrix_sala` | SOPS | o *Internal room ID* da sala de avisos (passo 5) |
@@ -77,8 +77,8 @@ no Caddy do Proxmox. O Caddy da VPS só aceita conexões da tailnet nesse site.
    `640 root:caddy`.
 
    ```bash
-   ansible-playbook playbooks/caddy-vps.yml --ask-vault-pass --check --diff
-   ansible-playbook playbooks/caddy-vps.yml --ask-vault-pass
+   ansible-playbook playbooks/caddy-vps.yml --check --diff
+   ansible-playbook playbooks/caddy-vps.yml
    ```
 
    Confira: `curl -s -o /dev/null -w '%{http_code}\n' https://forge.nextlevelcode.pro`
@@ -87,8 +87,8 @@ no Caddy do Proxmox. O Caddy da VPS só aceita conexões da tailnet nesse site.
 2. **Uptime Kuma.** Na primeira vez instala o Docker na VPS:
 
    ```bash
-   ansible-playbook playbooks/uptime-kuma.yml --ask-vault-pass --check --diff
-   ansible-playbook playbooks/uptime-kuma.yml --ask-vault-pass
+   ansible-playbook playbooks/uptime-kuma.yml --check --diff
+   ansible-playbook playbooks/uptime-kuma.yml
    ```
 
    Os erros "No package matching 'docker-ce'" no `--check` são esperados (o
@@ -114,7 +114,7 @@ no Caddy do Proxmox. O Caddy da VPS só aceita conexões da tailnet nesse site.
    partir de arquivos que o Ansible gera. Agora que o admin existe:
 
    ```bash
-   ansible-playbook playbooks/uptime-kuma.yml --ask-vault-pass
+   ansible-playbook playbooks/uptime-kuma.yml
    ```
 
    Confira na interface: os grupos (Raspberry Pi, Proxmox, VPS), os
@@ -141,24 +141,25 @@ Para uma instalação que ainda envia pelo Proton, uma vez só. Rode de
 1. Gere uma senha para `monitor@nextlevelcode.pro` **sem `{`** (o AutoKuma lê
    cada valor como template; o role a protege, mas não custa evitar), guarde-a
    no gerenciador e gere o hash. É manual porque passa pelo gerenciador e
-   pela senha do vault.
+   pelo editor do `sops`.
 
    ```bash
    openssl passwd -6
-   ansible-vault edit inventory/group_vars/all/vault.yml
+   sops vars/mailserver.sops.yaml
    sops inventory/group_vars/all.sops.yaml
    ```
 
-   No vault, o hash em `vault_mailserver_principal.contas.monitor` (com
-   prefixo `$6$`); no SOPS, a senha em `vault_uptime_kuma_mailserver_smtp_password`.
+   Nos mapas do Mailserver, o hash em `contas.monitor`, dentro do texto de
+   `vault_mailserver_principal` (com prefixo `$6$`); no `all.sops.yaml`, a
+   senha em `vault_uptime_kuma_mailserver_smtp_password`.
    As variáveis do Proton ficam até o passo 4.
 
 2. **Mailserver:** cria a conta e a rede `mailserver_envio`. O container é
    recriado (a rede nova), e o SMTP e o IMAP piscam alguns segundos.
 
    ```bash
-   ansible-playbook playbooks/mailserver.yml --limit hetzner --ask-vault-pass --check --diff
-   ansible-playbook playbooks/mailserver.yml --limit hetzner --ask-vault-pass
+   ansible-playbook playbooks/mailserver.yml --limit hetzner --check --diff
+   ansible-playbook playbooks/mailserver.yml --limit hetzner
    ssh hetzner@hetzner 'sudo docker compose -f /opt/mailserver/compose.yml exec -T mailserver doveadm user monitor@nextlevelcode.pro; sudo docker network inspect mailserver_envio --format "{{range .Containers}}{{.Name}} {{end}}"'
    ```
 
@@ -168,8 +169,8 @@ Para uma instalação que ainda envia pelo Proton, uma vez só. Rode de
    o SMTP e move o aviso para os grupos de host.
 
    ```bash
-   ansible-playbook playbooks/uptime-kuma.yml --ask-vault-pass --check --diff
-   ansible-playbook playbooks/uptime-kuma.yml --ask-vault-pass
+   ansible-playbook playbooks/uptime-kuma.yml --check --diff
+   ansible-playbook playbooks/uptime-kuma.yml
    ```
 
    Confira os avisos ligados (o banco, só leitura):
@@ -190,8 +191,9 @@ Para uma instalação que ainda envia pelo Proton, uma vez só. Rode de
 
 4. **Teste:** em *Settings → Notifications → E-mail → Test*. Tem que chegar,
    no formato **● AVISO**. É manual porque o botão só existe na interface.
-   Com o e-mail chegando, apague do vault `vault_uptime_kuma_smtp_username` e
-   `vault_uptime_kuma_smtp_password`.
+   Com o e-mail chegando, apague as variáveis do Proton
+   (`vault_uptime_kuma_smtp_username` e `vault_uptime_kuma_smtp_password`),
+   se ainda existirem.
 
 Não há volta ao Proton: o token dele já era recusado (`535`). Problema
 depois daqui se corrige para a frente. Um `git revert` sozinho deixaria o
@@ -268,8 +270,8 @@ mora no gerenciador. Rode de `ansible/`.
    salas do bot que ele continua lá) e recusa sala com cifra ligada.
 
    ```bash
-   ansible-playbook playbooks/uptime-kuma.yml --ask-vault-pass --check --diff
-   ansible-playbook playbooks/uptime-kuma.yml --ask-vault-pass
+   ansible-playbook playbooks/uptime-kuma.yml --check --diff
+   ansible-playbook playbooks/uptime-kuma.yml
    ```
 
    Confira os avisos ligados (o banco, só leitura):
@@ -417,7 +419,7 @@ aplicação. O AutoKuma então **apaga** o aviso Matrix, e a próxima aplicaçã
 normal o recria:
 
 ```bash
-ansible-playbook playbooks/uptime-kuma.yml --ask-vault-pass -e '{"uptime_kuma_avisos": ["email"]}'
+ansible-playbook playbooks/uptime-kuma.yml -e '{"uptime_kuma_avisos": ["email"]}'
 ```
 
 **Trocar o token:** repita os passos 3 e 4 de "Ligar o aviso pelo Matrix" e
@@ -560,8 +562,8 @@ pelo curinga `*.nextlevelcode.pro`, que aponta para o IP público da VPS.
 2. **Aplicar o Caddy da VPS:**
 
    ```bash
-   ansible-playbook playbooks/caddy-vps.yml --ask-vault-pass --check --diff
-   ansible-playbook playbooks/caddy-vps.yml --ask-vault-pass
+   ansible-playbook playbooks/caddy-vps.yml --check --diff
+   ansible-playbook playbooks/caddy-vps.yml
    ```
 
    Confira (de qualquer lugar; o nome resolve para o IP público):

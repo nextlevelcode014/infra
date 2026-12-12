@@ -5,7 +5,7 @@ O Proxmox roda num notebook (Lenovo IdeaPad 3 15ALC6) ligado na tomada 24/7.
 física. Os containers são do `lxc.yml`; criá-los é do `../terraform/`.
 
 ```bash
-ansible-playbook playbooks/proxmox.yml --ask-vault-pass
+ansible-playbook playbooks/proxmox.yml
 ```
 
 ## Bateria
@@ -95,7 +95,7 @@ depois o `tofu apply`, depois o `lxc.yml`.
 3. **Aplicar:**
 
    ```bash
-   ansible-playbook playbooks/proxmox.yml --ask-vault-pass
+   ansible-playbook playbooks/proxmox.yml
    ```
 
    Confira:
@@ -111,7 +111,7 @@ depois o `tofu apply`, depois o `lxc.yml`.
    coleta (ADR 0042); sem ele, a *Alvo sem coleta* dispara para `proxmox`:
 
    ```bash
-   ansible-playbook playbooks/node-exporter.yml --ask-vault-pass --limit proxmox
+   ansible-playbook playbooks/node-exporter.yml --limit proxmox
    ```
 
 4. **SSH da sua máquina para os LXCs.** O `~/.ssh/config` é da sua máquina,
@@ -154,7 +154,7 @@ mudar no outro.
 1. **Aplicar** (é o mesmo playbook do host):
 
    ```bash
-   ansible-playbook playbooks/proxmox.yml --ask-vault-pass
+   ansible-playbook playbooks/proxmox.yml
    ```
 
 2. **Conferir que o timer roda e que nada falta:**
@@ -193,7 +193,7 @@ faixa está no `defaults` do role e no `modules/proxmox-vm` do lab; mudar num
 1. **Aplicar** (é o mesmo playbook do host):
 
    ```bash
-   ansible-playbook playbooks/proxmox.yml --ask-vault-pass
+   ansible-playbook playbooks/proxmox.yml
    ```
 
    Confira:
@@ -245,15 +245,15 @@ Feito uma vez, na ordem, depois do merge da #19. Na pasta `ansible/`.
    os quatro LXCs):
 
    ```bash
-   ansible-playbook playbooks/uptime-kuma.yml --ask-vault-pass --limit vps
+   ansible-playbook playbooks/uptime-kuma.yml --limit vps
    ```
 
    Confira em `uptime.lab`: os cinco aparecem, ainda sem push.
 3. **Host:**
 
    ```bash
-   ansible-playbook playbooks/proxmox.yml --ask-vault-pass --check --diff
-   ansible-playbook playbooks/proxmox.yml --ask-vault-pass
+   ansible-playbook playbooks/proxmox.yml --check --diff
+   ansible-playbook playbooks/proxmox.yml
    ```
 
    O `--check` deve mostrar só o `unattended-upgrades`, o
@@ -270,7 +270,7 @@ Feito uma vez, na ordem, depois do merge da #19. Na pasta `ansible/`.
 
    ```bash
    ansible 'proxmox,lxc,!pi_hosts' --list-hosts
-   ansible-playbook playbooks/lxc.yml --ask-vault-pass --limit 'proxmox,lxc,!pi_hosts'
+   ansible-playbook playbooks/lxc.yml --limit 'proxmox,lxc,!pi_hosts'
    ```
 
    O `--list-hosts` deve listar o `pve` e os quatro LXCs. O padrão leva só
@@ -294,8 +294,8 @@ Feito uma vez, na ordem, depois do merge da #19. Na pasta `ansible/`.
    imagem vêm do `group_vars/forgejo_runners` (ADR 0034), então não há `-e`:
 
    ```bash
-   ansible-playbook playbooks/forgejo-runner.yml --ask-vault-pass --limit forgejo-runner --check --diff
-   ansible-playbook playbooks/forgejo-runner.yml --ask-vault-pass --limit forgejo-runner
+   ansible-playbook playbooks/forgejo-runner.yml --limit forgejo-runner --check --diff
+   ansible-playbook playbooks/forgejo-runner.yml --limit forgejo-runner
    ```
 
    O `--check` deve mostrar o `qemu-guest-agent` e o que faltar da
@@ -315,20 +315,7 @@ Feito uma vez, na ordem, depois do merge da #19. Na pasta `ansible/`.
    estava conectado, o errado é o `group_vars`: ponha
    `forgejo_runner_lab_ativar: false` num PR.
 
-   Depois, apague do vault a variável que saiu (o UUID do lab passou para o
-   `group_vars`, ADR 0034). Passo manual porque o vault é editado à mão:
-
-   ```bash
-   ansible-vault edit inventory/group_vars/all/vault.yml
-   ```
-
-   Tire a linha `vault_forgejo_runner_lab_uuid`. Confira:
-
-   ```bash
-   ansible-vault view inventory/group_vars/all/vault.yml | grep -c vault_forgejo_runner_lab_uuid
-   ```
-
-   Deve imprimir `0`. Depois, o agent: `docs/forgejo-runner.md`, "QEMU
+   Depois, o agent: `docs/forgejo-runner.md`, "QEMU
    guest agent".
 6. **A primeira atualização**, como na rotina abaixo. Forgejo e Vaultwarden
    trazem dois meses de pacotes.
@@ -336,7 +323,7 @@ Feito uma vez, na ordem, depois do merge da #19. Na pasta `ansible/`.
 ### Rotina
 
 ```bash
-ansible-playbook playbooks/proxmox-atualizar.yml --ask-vault-pass
+ansible-playbook playbooks/proxmox-atualizar.yml
 ```
 
 Sem `--limit`, atualiza os LXCs e a VM do runner e depois o host. Para
@@ -396,7 +383,7 @@ Não reinicia. Se falta reboot, o playbook avisa no fim:
   Confira a rede e religue:
 
   ```bash
-  ansible-playbook playbooks/forgejo-runner-conferir.yml --ask-vault-pass
+  ansible-playbook playbooks/forgejo-runner-conferir.yml
   ssh -J root@<proxmox_host> ubuntu@10.70.0.2 sudo systemctl enable --now forgejo-runner
   ```
 - **Host:** kernel novo. O reboot derruba **todos** os LXCs e a VM. Escolha

@@ -45,10 +45,10 @@ domínio, e no pi-lab o ensaio não diria muito.
    rota):
 
    ```bash
-   ansible-playbook playbooks/nextcloud.yml --ask-vault-pass --check --diff
-   ansible-playbook playbooks/nextcloud.yml --ask-vault-pass
-   ansible-playbook playbooks/caddy.yml --ask-vault-pass
-   ansible-playbook playbooks/caddy-pi.yml --ask-vault-pass
+   ansible-playbook playbooks/nextcloud.yml --check --diff
+   ansible-playbook playbooks/nextcloud.yml
+   ansible-playbook playbooks/caddy.yml
+   ansible-playbook playbooks/caddy-pi.yml
    ```
 
    Confira: `ssh ubuntu@nextlevelcode.<tailnet>.ts.net sudo tailscale serve status`

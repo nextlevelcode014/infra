@@ -26,8 +26,8 @@ durante uma contingência, e sem o filtro o mais recente podia ser um deles.
    containers parados, sem backup:
 
    ```bash
-   ansible-playbook playbooks/pi-recuperacao.yml --ask-vault-pass --limit rpi --check --diff
-   ansible-playbook playbooks/pi-recuperacao.yml --ask-vault-pass --limit rpi
+   ansible-playbook playbooks/pi-recuperacao.yml --limit rpi --check --diff
+   ansible-playbook playbooks/pi-recuperacao.yml --limit rpi
    ```
 
    Confira: `ssh ubuntu@nextlevelcode docker ps -a --filter name=forgejo --filter name=vaultwarden`
@@ -40,8 +40,8 @@ durante uma contingência, e sem o filtro o mais recente podia ser um deles.
    Zone:DNS:Edit em `nextlevelcode.pro`):
 
    ```bash
-   ansible-playbook playbooks/caddy-pi.yml --ask-vault-pass --limit rpi --check --diff
-   ansible-playbook playbooks/caddy-pi.yml --ask-vault-pass --limit rpi
+   ansible-playbook playbooks/caddy-pi.yml --limit rpi --check --diff
+   ansible-playbook playbooks/caddy-pi.yml --limit rpi
    ```
 
    Confira, sem mexer no DNS (força o nome para o IP do Pi):
@@ -63,8 +63,8 @@ Forgejo ou Vaultwarden mais antigo que o do dump pode não abrir o banco
 migrado (ADR 0004).
 
 ```bash
-ansible-playbook playbooks/pi-recuperacao.yml --ask-vault-pass --limit rpi --check --diff
-ansible-playbook playbooks/pi-recuperacao.yml --ask-vault-pass --limit rpi
+ansible-playbook playbooks/pi-recuperacao.yml --limit rpi --check --diff
+ansible-playbook playbooks/pi-recuperacao.yml --limit rpi
 ```
 
 Confira que o Pi baixou as versões novas e que os containers continuam
@@ -112,7 +112,7 @@ tudo e que nada escreva neles depois.
    manda `forgejo-lxc` para a porta 2222 do Git):
 
    ```bash
-   ansible forgejo,vaultwarden --ask-vault-pass -m command -a 'systemctl start borgmatic.service'
+   ansible forgejo,vaultwarden -m command -a 'systemctl start borgmatic.service'
    ```
 
    O comando só volta quando o backup termina. Confira: os monitores
@@ -124,12 +124,12 @@ tudo e que nada escreva neles depois.
    velhos:
 
    ```bash
-   ansible forgejo --ask-vault-pass -m command -a 'docker compose -f /opt/forgejo/compose.yml down'
-   ansible vaultwarden --ask-vault-pass -m command -a 'docker compose -f /opt/vaultwarden/compose.yml down'
-   ansible forgejo,vaultwarden --ask-vault-pass -m command -a 'systemctl disable --now borgmatic.timer'
+   ansible forgejo -m command -a 'docker compose -f /opt/forgejo/compose.yml down'
+   ansible vaultwarden -m command -a 'docker compose -f /opt/vaultwarden/compose.yml down'
+   ansible forgejo,vaultwarden -m command -a 'systemctl disable --now borgmatic.timer'
    ```
 
-   Confira: `ansible forgejo,vaultwarden --ask-vault-pass -m command -a 'docker ps -q'`
+   Confira: `ansible forgejo,vaultwarden -m command -a 'docker ps -q'`
    não lista nada.
 
 Depois siga a lista abaixo a partir do passo 3 (o LUKS já está aberto). O
@@ -143,9 +143,9 @@ Proxmox pode ser desligado no fim.
 3. **Restaurar e subir** cada serviço com o archive mais recente dos LXCs:
 
    ```bash
-   ansible-playbook playbooks/vaultwarden-restore.yml --ask-vault-pass \
+   ansible-playbook playbooks/vaultwarden-restore.yml \
      --limit rpi -e restore_on_pi=true -e vaultwarden_restore_confirmation=RESTORE_VAULTWARDEN
-   ansible-playbook playbooks/forgejo-restore.yml --ask-vault-pass \
+   ansible-playbook playbooks/forgejo-restore.yml \
      --limit rpi -e restore_on_pi=true -e forgejo_restore_confirmation=RESTORE_FORGEJO
    ```
 
@@ -159,8 +159,8 @@ Proxmox pode ser desligado no fim.
 5. **Backup do Pi** para os dois serviços:
 
    ```bash
-   ansible-playbook playbooks/pi-recuperacao.yml --ask-vault-pass --limit rpi --check --diff
-   ansible-playbook playbooks/pi-recuperacao.yml --ask-vault-pass --limit rpi
+   ansible-playbook playbooks/pi-recuperacao.yml --limit rpi --check --diff
+   ansible-playbook playbooks/pi-recuperacao.yml --limit rpi
    ```
 
    Confira: `ssh ubuntu@nextlevelcode.<tailnet>.ts.net ls /etc/borgmatic` lista
@@ -180,8 +180,8 @@ Proxmox pode ser desligado no fim.
    monitor do SSH do Git também:
 
    ```bash
-   ansible-playbook playbooks/anubis.yml --ask-vault-pass
-   ansible-playbook playbooks/uptime-kuma.yml --ask-vault-pass
+   ansible-playbook playbooks/anubis.yml
+   ansible-playbook playbooks/uptime-kuma.yml
    ```
 
    Confira: `curl -s https://forge.nextlevelcode.pro/api/healthz` devolve
@@ -249,7 +249,7 @@ push espera o passo 9. O merge dela fica para o fim, no passo 10: com
 Vaultwarden do Pi enquanto ele ainda é a produção.
 
 1. **Proxmox ligado**, com os LXCs sem serviço (parados no passo 3 da parada
-   planejada). Confira: `ansible forgejo,vaultwarden --ask-vault-pass -m command -a 'docker ps -q'`
+   planejada). Confira: `ansible forgejo,vaultwarden -m command -a 'docker ps -q'`
    não lista nada, e `tailscale status` mostra `caddy-lxc`, `forgejo-lxc` e
    `vaultwarden-lxc` online. Depois de um desastre eles sobem com os dados
    velhos: pare a stack deles como no passo 3 antes de seguir.
@@ -260,8 +260,8 @@ Vaultwarden do Pi enquanto ele ainda é a produção.
    Ele volta a atender no passo 8:
 
    ```bash
-   ansible-playbook playbooks/caddy.yml --ask-vault-pass --limit caddy --check --diff
-   ansible-playbook playbooks/caddy.yml --ask-vault-pass --limit caddy
+   ansible-playbook playbooks/caddy.yml --limit caddy --check --diff
+   ansible-playbook playbooks/caddy.yml --limit caddy
    ```
 
    Confira, sem mexer no DNS (força o nome para o IP do Caddy do Proxmox):
@@ -280,34 +280,34 @@ Vaultwarden do Pi enquanto ele ainda é a produção.
    que ele não conhece. Com o Pi ainda no ar, o pull não conta como parada:
 
    ```bash
-   ansible-playbook playbooks/forgejo.yml --ask-vault-pass -e forgejo_standby=true --check --diff
-   ansible-playbook playbooks/forgejo.yml --ask-vault-pass -e forgejo_standby=true
-   ansible-playbook playbooks/vaultwarden.yml --ask-vault-pass -e vaultwarden_standby=true --check --diff
-   ansible-playbook playbooks/vaultwarden.yml --ask-vault-pass -e vaultwarden_standby=true
+   ansible-playbook playbooks/forgejo.yml -e forgejo_standby=true --check --diff
+   ansible-playbook playbooks/forgejo.yml -e forgejo_standby=true
+   ansible-playbook playbooks/vaultwarden.yml -e vaultwarden_standby=true --check --diff
+   ansible-playbook playbooks/vaultwarden.yml -e vaultwarden_standby=true
    ```
 
-   Confira: `ansible forgejo,vaultwarden --ask-vault-pass -m command -a 'docker ps -q'`
+   Confira: `ansible forgejo,vaultwarden -m command -a 'docker ps -q'`
    continua sem nada, e
-   `ansible forgejo,vaultwarden --ask-vault-pass -m command -a 'ls /etc/borgmatic'`
+   `ansible forgejo,vaultwarden -m command -a 'ls /etc/borgmatic'`
    não lista `forgejo.yaml` nem `vaultwarden.yaml`.
 
 4. **Último backup do Pi** e parar os dois, para nada escrever depois dele:
 
    ```bash
-   ansible rpi --ask-vault-pass -m command -a 'borgmatic -c /etc/borgmatic/forgejo.yaml --verbosity 1 --stats'
-   ansible rpi --ask-vault-pass -m command -a 'borgmatic -c /etc/borgmatic/vaultwarden.yaml --verbosity 1 --stats'
-   ansible rpi --ask-vault-pass -m command -a 'docker compose -f /mnt/secure/appdata/forgejo/compose.yml down'
-   ansible rpi --ask-vault-pass -m command -a 'docker compose -f /mnt/secure/appdata/vaultwarden/compose.yml down'
+   ansible rpi -m command -a 'borgmatic -c /etc/borgmatic/forgejo.yaml --verbosity 1 --stats'
+   ansible rpi -m command -a 'borgmatic -c /etc/borgmatic/vaultwarden.yaml --verbosity 1 --stats'
+   ansible rpi -m command -a 'docker compose -f /mnt/secure/appdata/forgejo/compose.yml down'
+   ansible rpi -m command -a 'docker compose -f /mnt/secure/appdata/vaultwarden/compose.yml down'
    ```
 
 5. **Restaurar nos LXCs** a partir do archive do Pi:
 
    ```bash
-   ansible-playbook playbooks/vaultwarden-restore.yml --ask-vault-pass \
+   ansible-playbook playbooks/vaultwarden-restore.yml \
      -e vaultwarden_restore_confirmation=RESTORE_VAULTWARDEN \
      -e vaultwarden_restore_source_host=ubuntu \
      -e vaultwarden_restore_data_archive_path=mnt/secure/appdata/vaultwarden/vw-data
-   ansible-playbook playbooks/forgejo-restore.yml --ask-vault-pass \
+   ansible-playbook playbooks/forgejo-restore.yml \
      -e forgejo_restore_confirmation=RESTORE_FORGEJO \
      -e forgejo_restore_source_host=ubuntu \
      -e forgejo_restore_data_archive_path=mnt/secure/appdata/forgejo/forgejo
@@ -325,16 +325,16 @@ Vaultwarden do Pi enquanto ele ainda é a produção.
 7. **Reaplicar**, nesta ordem:
 
    ```bash
-   ansible-playbook playbooks/forgejo.yml --ask-vault-pass
-   ansible-playbook playbooks/vaultwarden.yml --ask-vault-pass
-   ansible-playbook playbooks/pi-recuperacao.yml --ask-vault-pass --limit rpi
-   ansible-playbook playbooks/anubis.yml --ask-vault-pass
-   ansible-playbook playbooks/uptime-kuma.yml --ask-vault-pass
+   ansible-playbook playbooks/forgejo.yml
+   ansible-playbook playbooks/vaultwarden.yml
+   ansible-playbook playbooks/pi-recuperacao.yml --limit rpi
+   ansible-playbook playbooks/anubis.yml
+   ansible-playbook playbooks/uptime-kuma.yml
    ```
 
    Os dois primeiros tiram os LXCs do standby e religam o backup deles; o
    `pi-recuperacao.yml` devolve o Pi ao standby e tira o backup dele.
-   Confira: `ansible forgejo,vaultwarden --ask-vault-pass -m command -a 'systemctl is-active borgmatic.timer'`
+   Confira: `ansible forgejo,vaultwarden -m command -a 'systemctl is-active borgmatic.timer'`
    responde `active`, `ls /etc/borgmatic` no Pi não tem mais `forgejo.yaml`
    nem `vaultwarden.yaml`, e `curl -s https://forge.nextlevelcode.pro/api/healthz`
    devolve `"status": "pass"`.
@@ -362,11 +362,11 @@ Restaura os archives reais da produção no pi-lab, que não tem LUKS de verdade
 os repositórios e o cofre ficam num volume sem criptografia. Limpe no fim.
 
 ```bash
-ansible-playbook playbooks/lxc.yml --ask-vault-pass --limit proxmox,pi_staging
-ansible-playbook playbooks/pi-recuperacao.yml --ask-vault-pass --limit pi_staging
-ansible-playbook playbooks/vaultwarden-restore.yml --ask-vault-pass --limit pi_staging \
+ansible-playbook playbooks/lxc.yml --limit proxmox,pi_staging
+ansible-playbook playbooks/pi-recuperacao.yml --limit pi_staging
+ansible-playbook playbooks/vaultwarden-restore.yml --limit pi_staging \
   -e restore_on_pi=true -e vaultwarden_restore_confirmation=RESTORE_VAULTWARDEN
-ansible-playbook playbooks/forgejo-restore.yml --ask-vault-pass --limit pi_staging \
+ansible-playbook playbooks/forgejo-restore.yml --limit pi_staging \
   -e restore_on_pi=true -e forgejo_restore_confirmation=RESTORE_FORGEJO
 ```
 
@@ -381,7 +381,7 @@ Confira:
 Anote a duração de cada restore. Para limpar:
 
 ```bash
-ansible-playbook playbooks/pi-lab-limpar.yml --ask-vault-pass
+ansible-playbook playbooks/pi-lab-limpar.yml
 ```
 
 Derruba todas as stacks, apaga os dados restaurados e tira a chave e a senha

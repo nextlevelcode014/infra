@@ -1,5 +1,5 @@
 ---
-# Sem inventário real, vault, Docker ou dados de produção.
+# Sem inventário real, SOPS, Docker ou dados de produção.
 - name: Validar a configuração DNS com arquivos fictícios
   hosts: localhost
   connection: local

@@ -48,15 +48,14 @@ Os comandos rodam da raiz do clone, salvo quando o passo diz outro lugar.
 
    Confira: só `fim`.
 
-3. **Entrada `infra` do KeePass em dia.** Salve os anexos `vault.yml`,
+3. **Entrada `infra` do KeePass em dia.** Salve os anexos
    `terraform.tfvars`, `hetzner.tfvars` e `id_ed25519` em `/tmp` e compare:
 
    ```bash
-   cmp ansible/inventory/group_vars/all/vault.yml /tmp/vault.yml && echo igual
    cmp terraform/terraform.tfvars /tmp/terraform.tfvars && echo igual
    cmp terraform/hetzner/terraform.tfvars /tmp/hetzner.tfvars && echo igual
    ssh-keygen -y -f /tmp/id_ed25519 | cmp - <(cut -d' ' -f1,2 ~/.ssh/id_ed25519.pub) && echo par
-   rm /tmp/vault.yml /tmp/*.tfvars /tmp/id_ed25519
+   rm /tmp/*.tfvars /tmp/id_ed25519
    ```
 
    ```bash
@@ -283,14 +282,14 @@ pelo gerenciador dela.
    não decifra o state, a passphrase está errada: confira o campo antes de
    apagar o state para refazê-lo.
 
-9. **Ansible**, de dentro de `ansible/`. Antes, a chave age que abre o
-   `all.sops.yaml`: o caminho rápido é a chave de backup
+9. **Ansible**, de dentro de `ansible/`. Antes, a chave age que abre os
+   arquivos SOPS: o caminho rápido é a chave de backup
    ([`segredos.md`](segredos.md), "Preparar uma máquina"). Sem
    ela, todo comando para com `Failed to get the data key`.
 
    ```bash
-   ansible-inventory --graph --ask-vault-pass
-   ansible all -m ansible.builtin.ping --ask-vault-pass --limit 'all:!pi_staging'
+   ansible-inventory --graph
+   ansible all -m ansible.builtin.ping --limit 'all:!pi_staging'
    ```
 
    Confira: o grafo tem `proxmox`, `lxc` (com `caddy`, `forgejo`,
@@ -395,15 +394,11 @@ comum. Troque os passos 3 a 6 acima por:
 
    | Anexo | Caminho |
    |---|---|
-   | `vault.yml` | `ansible/inventory/group_vars/all/vault.yml` |
    | `terraform.tfvars` | `terraform/terraform.tfvars` |
    | `hetzner.tfvars` | `terraform/hetzner/terraform.tfvars` |
    | `gitconfig` | `~/.config/git/config` |
 
    O state não é anexo: ele volta pelo Nextcloud, cifrado, ou o passo 8 o
    refaz por import.
-
-   Confira: `ansible-vault view ansible/inventory/group_vars/all/vault.yml`
-   abre com a senha do campo da entrada.
 
 Depois, siga do passo 7.

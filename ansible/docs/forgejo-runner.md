@@ -24,7 +24,7 @@ Com autorização de aplicação e a revisão mergeada:
 2. Da pasta `ansible/`, aplicar e conferir a rede dedicada:
 
    ```bash
-   ansible-playbook playbooks/forgejo-runner-rede.yml --ask-vault-pass --limit proxmox
+   ansible-playbook playbooks/forgejo-runner-rede.yml --limit proxmox
    ssh root@<proxmox_host> 'ip -br addr show vmbr3; nft list table inet forgejo_runner'
    ```
 
@@ -47,7 +47,7 @@ Com autorização de aplicação e a revisão mergeada:
 5. Da pasta `ansible/`, prepare o Docker, o filtro local e o serviço:
 
    ```bash
-   ansible-playbook playbooks/forgejo-runner.yml --ask-vault-pass --limit forgejo-runner \
+   ansible-playbook playbooks/forgejo-runner.yml --limit forgejo-runner \
      -e forgejo_runner_ativar=false -e forgejo_runner_lab_ativar=false
    ssh -J root@<proxmox_host> ubuntu@10.70.0.2 'systemctl is-active docker forgejo-runner-firewall; systemctl is-active forgejo-runner'
    ```
@@ -67,7 +67,7 @@ Com autorização de aplicação e a revisão mergeada:
 Da pasta `ansible/`, com o runner parado ou ocioso:
 
 ```bash
-ansible-playbook playbooks/forgejo-runner-conferir.yml --ask-vault-pass
+ansible-playbook playbooks/forgejo-runner-conferir.yml
 ```
 
 Ele só confere: não instala nada e não liga o runner. Em ordem:
@@ -118,7 +118,7 @@ troca em janela autorizada, porque ela afeta a resolução dos jobs.
 2. Da pasta `ansible/`, libere os resolvedores novos no filtro do Proxmox:
 
    ```bash
-   ansible-playbook playbooks/forgejo-runner-rede.yml --ask-vault-pass --limit proxmox
+   ansible-playbook playbooks/forgejo-runner-rede.yml --limit proxmox
    ```
 
    Confira com `ssh root@<proxmox_host> 'nft list table inet forgejo_runner'`
@@ -126,7 +126,7 @@ troca em janela autorizada, porque ela afeta a resolução dos jobs.
 3. Grave o DNS na VM, com o runner ainda desligado:
 
    ```bash
-   ansible-playbook playbooks/forgejo-runner.yml --ask-vault-pass --limit forgejo-runner \
+   ansible-playbook playbooks/forgejo-runner.yml --limit forgejo-runner \
      -e forgejo_runner_ativar=false
    ```
 
@@ -166,7 +166,7 @@ o runner desligado, numa janela:
 2. Aplique, sem religar:
 
    ```bash
-   ansible-playbook playbooks/forgejo-runner.yml --ask-vault-pass --limit forgejo-runner \
+   ansible-playbook playbooks/forgejo-runner.yml --limit forgejo-runner \
      -e forgejo_runner_ativar=false
    ```
 
@@ -300,7 +300,7 @@ que faz o cliente voltar ao GET com autenticação Basic.
    o `-e forgejo_runner_ativar=false`:
 
    ```bash
-   ansible-playbook playbooks/forgejo-runner.yml --ask-vault-pass --limit forgejo-runner
+   ansible-playbook playbooks/forgejo-runner.yml --limit forgejo-runner
    ```
 
    Confira que o registro específico ficou online e anunciou a label
@@ -312,7 +312,7 @@ que faz o cliente voltar ao GET com autenticação Basic.
 Com autorização para a aplicação e o registro:
 
 1. Na pasta `ansible/`, execute
-   `ansible-playbook playbooks/anubis.yml --ask-vault-pass --limit vps`.
+   `ansible-playbook playbooks/anubis.yml --limit vps`.
    Confira a leitura Git dos dois repositórios pelos comandos acima.
 2. No repositório `nextlevelcode/lab`, abra **Settings → Actions →
    Runners → Create new runner**. Na pasta `ansible/`, rode
@@ -324,7 +324,7 @@ Com autorização para a aplicação e o registro:
 3. Depois do merge, com o runner ocioso, rode da pasta `ansible/`:
 
    ```bash
-   ansible-playbook playbooks/forgejo-runner.yml --ask-vault-pass --limit forgejo-runner
+   ansible-playbook playbooks/forgejo-runner.yml --limit forgejo-runner
    ```
 
    A mudança reinicia o controlador. Confira em **Settings → Actions →
@@ -394,7 +394,7 @@ VM desliga e liga de novo. Um reboot de dentro do guest não basta. Feito uma
 vez, nesta ordem:
 
 1. Reaplique o `forgejo-runner.yml`
-   (`ansible-playbook playbooks/forgejo-runner.yml --ask-vault-pass --limit forgejo-runner`).
+   (`ansible-playbook playbooks/forgejo-runner.yml --limit forgejo-runner`).
    Confira na VM:
    `ssh -J root@<proxmox_host> ubuntu@10.70.0.2 dpkg -s qemu-guest-agent | grep Status`
    mostra `install ok installed`.

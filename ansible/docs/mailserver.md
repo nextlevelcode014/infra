@@ -36,12 +36,14 @@ no Proton.
   ```bash
   openssl passwd -6
   openssl passwd -6
-  ansible-vault edit inventory/group_vars/all/vault.yml
+  sops vars/mailserver.sops.yaml
   ```
 
-  Preencha `vault_mailserver_contas` conforme o exemplo. Confira que o vault
-  contém os hashes com prefixo `$6$`. A entrada de senha e o vault são manuais
-  porque exigem acesso ao gerenciador e à senha do vault.
+  Preencha o texto de `vault_mailserver_contas` como no
+  [catálogo](../vars/segredos.example.yml) (cada mapa é um bloco `|`,
+  [`docs/segredos.md`](../../docs/segredos.md), "Os mapas do Mailserver").
+  Confira que os hashes têm prefixo `$6$`. A entrada de senha e a edição são
+  manuais porque passam pelo gerenciador e pelo editor do `sops`.
 
 ## Instalação
 
@@ -54,7 +56,7 @@ no Proton.
    filtrado pela ACL.
 
    ```bash
-   ansible-playbook playbooks/mailserver-dns.yml --limit hetzner --ask-vault-pass -e mailserver_dns_etapa=enderecos
+   ansible-playbook playbooks/mailserver-dns.yml --limit hetzner -e mailserver_dns_etapa=enderecos
    dig +short A mx-piloto.nextlevelcode.pro
    dig +short A cliente-piloto.nextlevelcode.pro
    ```
@@ -63,8 +65,8 @@ no Proton.
 3. De `ansible/`, suba a stack e o monitor de backup.
 
    ```bash
-   ansible-playbook playbooks/mailserver.yml --limit hetzner --ask-vault-pass
-   ansible-playbook playbooks/uptime-kuma.yml --limit hetzner --ask-vault-pass
+   ansible-playbook playbooks/mailserver.yml --limit hetzner
+   ansible-playbook playbooks/uptime-kuma.yml --limit hetzner
    ssh hetzner@hetzner 'sudo docker compose -f /opt/mailserver/compose.yml ps'
    ssh hetzner@hetzner 'sudo tailscale serve status'
    ```
@@ -140,7 +142,7 @@ no Proton.
    verificações anteriores.
 
    ```bash
-   ansible-playbook playbooks/mailserver-dns.yml --limit hetzner --ask-vault-pass -e mailserver_dns_etapa=entrega
+   ansible-playbook playbooks/mailserver-dns.yml --limit hetzner -e mailserver_dns_etapa=entrega
    dig +short MX piloto-mail.nextlevelcode.pro
    dig +short TXT piloto-mail.nextlevelcode.pro
    dig +short TXT mail._domainkey.piloto-mail.nextlevelcode.pro
@@ -201,14 +203,14 @@ como `work@nextlevelcode.pro` e `support@nextlevelcode.pro`.
 
    Confira os MX do Proton e do piloto e os registros de autenticação em uso.
 2. Crie a senha de `admin@mail.nextlevelcode.pro` no gerenciador. De
-   `ansible/`, gere o hash interativamente e adicione-o como `admin` em
-   `vault_mailserver_contas_adocao`. O vault atual do piloto já contém o
-   mapa `vault_mailserver_contas`. A criação da senha e a edição do vault
-   são manuais porque exigem acesso ao gerenciador e a senha do vault.
+   `ansible/`, gere o hash interativamente e adicione-o como `admin` no
+   texto de `vault_mailserver_contas_adocao`. O arquivo já contém o mapa
+   `vault_mailserver_contas` do piloto. A criação da senha e a edição são
+   manuais porque passam pelo gerenciador e pelo editor do `sops`.
 
    ```bash
    openssl passwd -6
-   ansible-vault edit inventory/group_vars/all/vault.yml
+   sops vars/mailserver.sops.yaml
    ```
 
    Confira que a entrada `admin` contém o hash com prefixo `$6$`.
@@ -216,7 +218,7 @@ como `work@nextlevelcode.pro` e `support@nextlevelcode.pro`.
    recria o container com os mesmos volumes e mantém a chave do piloto.
 
    ```bash
-   ansible-playbook playbooks/mailserver.yml --limit hetzner --ask-vault-pass
+   ansible-playbook playbooks/mailserver.yml --limit hetzner
    ssh hetzner@hetzner 'sudo docker compose -f /opt/mailserver/compose.yml ps'
    ssh hetzner@hetzner 'sudo docker compose -f /opt/mailserver/compose.yml exec -T mailserver doveadm user admin@mail.nextlevelcode.pro'
    ```
@@ -228,7 +230,7 @@ como `work@nextlevelcode.pro` e `support@nextlevelcode.pro`.
 4. De `ansible/`, publique SPF, DKIM e DMARC e, por último, o MX.
 
    ```bash
-   ansible-playbook playbooks/mailserver-dns.yml --limit hetzner --ask-vault-pass -e mailserver_dns_etapa=entrega -e mailserver_dns_dominio=mail.nextlevelcode.pro
+   ansible-playbook playbooks/mailserver-dns.yml --limit hetzner -e mailserver_dns_etapa=entrega -e mailserver_dns_dominio=mail.nextlevelcode.pro
    dig +short MX mail.nextlevelcode.pro
    dig +short TXT mail.nextlevelcode.pro
    dig +short TXT mail._domainkey.mail.nextlevelcode.pro
@@ -254,7 +256,7 @@ como `work@nextlevelcode.pro` e `support@nextlevelcode.pro`.
 Para suspender a entrega no novo subdomínio, de `ansible/`:
 
 ```bash
-ansible-playbook playbooks/mailserver-dns.yml --limit hetzner --ask-vault-pass -e mailserver_dns_etapa=retirar-mx -e mailserver_dns_dominio=mail.nextlevelcode.pro
+ansible-playbook playbooks/mailserver-dns.yml --limit hetzner -e mailserver_dns_etapa=retirar-mx -e mailserver_dns_dominio=mail.nextlevelcode.pro
 dig +short MX mail.nextlevelcode.pro
 dig +short A mail.nextlevelcode.pro
 dig +short AAAA mail.nextlevelcode.pro
@@ -270,7 +272,8 @@ encaminhadas com o MX em cache.
 
 ## Preparar as caixas do domínio principal
 
-O domínio principal declara as contas e rotas em `vault_mailserver_principal`.
+O domínio principal declara as contas e rotas no texto de
+`vault_mailserver_principal`, no `vars/mailserver.sops.yaml`.
 Os campos `pessoal` e `trabalho` identificam as caixas conferidas pela prévia
 de migração. Na configuração atual, os aliases pessoais apontam para a
 caixa pessoal e `support@nextlevelcode.pro` aponta para `work@nextlevelcode.pro`,
@@ -283,16 +286,16 @@ O Uptime Kuma, na mesma VPS, envia pela rede Docker `mailserver_envio`,
 onde o Mailserver atende pelo nome do cliente.
 
 1. Para caixas novas, crie uma senha para cada caixa no gerenciador. Gere
-   os hashes e preencha `vault_mailserver_principal` seguindo o
-   [exemplo do vault](../inventory/group_vars/all/vault.yml.example).
+   os hashes e preencha o texto de `vault_mailserver_principal` seguindo o
+   [catálogo](../vars/segredos.example.yml).
    Use a parte antes de `@` para a conta e para os aliases pessoais. A
-   geração da senha e a edição do vault são manuais porque exigem acesso ao
-   gerenciador e a senha do vault. De `ansible/`:
+   geração da senha e a edição são manuais porque passam pelo gerenciador e
+   pelo editor do `sops`. De `ansible/`:
 
    ```bash
    openssl passwd -6
    openssl passwd -6
-   ansible-vault edit inventory/group_vars/all/vault.yml
+   sops vars/mailserver.sops.yaml
    ```
 
    Confira que os hashes têm prefixo `$6$`, que `pessoal` e `trabalho`
@@ -313,47 +316,6 @@ Nos domínios com catch-all, o Postfix consulta o mapa de aliases antes da
 lista de contas. O role escreve cada conta como destino de si mesma,
 depois os aliases explícitos e por último o curinga. Essa ordem preserva
 a entrega direta a cada caixa. [Ensaio no lab](https://forge.nextlevelcode.pro/nextlevelcode/lab/pulls/22)
-
-### Converter um vault existente
-
-Converta o vault ao atualizar para a revisão que usa `aliases` e `catch_all`.
-Execute de `ansible/` com o SHA aprovado, antes de aplicar a stack.
-
-1. Guarde uma cópia cifrada para reversão e abra o editor do Ansible Vault.
-   A edição exige a senha do vault e acesso ao cadastro atual.
-
-   ```bash
-   vault_anterior=$(mktemp)
-   cp -- inventory/group_vars/all/vault.yml "$vault_anterior"
-   ansible-vault edit inventory/group_vars/all/vault.yml
-   ```
-
-   Em `vault_mailserver_principal`, preserve `pessoal` e todas as entradas e
-   hashes de `contas`. Adicione `trabalho: work`, renomeie `aliases_pessoais`
-   para `aliases` preservando cada par e acrescente `support: work` a esse
-   mapa. Adicione `catch_all: work` no mesmo nível de `contas`. Confira a
-   estrutura no [exemplo do vault](../inventory/group_vars/all/vault.yml.example)
-   e revise os valores no editor antes de salvar. Mantenha os mapas do
-   piloto e do subdomínio de adoção como estavam.
-2. Na janela autorizada, rode a prévia abaixo. Ela consulta a VPS e a
-   Cloudflare e compara as duas caixas, os aliases e o catch-all declarados
-   com o serviço ativo. Use a etapa de finalizar SPF para verificar o
-   domínio com o MX já no Mailserver.
-
-   ```bash
-   ansible-playbook -i inventory/vps.yml playbooks/mailserver-migracao.yml --limit hetzner --ask-vault-pass -e mailserver_migracao_etapa=finalizar-spf --check
-   ```
-
-   Confira que as verificações do Dovecot e do Postfix passaram. Se uma
-   rota divergir, revise a conversão no editor antes de aplicar.
-3. Na aplicação autorizada, use `playbooks/mailserver.yml` conforme o passo 1
-   de [Ativar as caixas e trocar o MX](#ativar-as-caixas-e-trocar-o-mx).
-   Repita a prévia e verifique a entrega direta às duas caixas, a entrega
-   aos aliases pessoal e de suporte e a entrega de um endereço sem cadastro
-   à caixa de trabalho. Se for preciso reverter, volte à revisão anterior,
-   restaure o vault com `cp -- "$vault_anterior" inventory/group_vars/all/vault.yml`
-   na mesma sessão e confira a configuração antes de reaplicar a revisão
-   anterior na janela autorizada.
 
 ## Migrar o MX do domínio principal
 
@@ -386,7 +348,7 @@ seletores do Proton continuam válidos em seus próprios nomes. A consulta
 pela API distingue o seletor explícito da resposta do curinga.
 
 ```bash
-ansible-playbook -i inventory/vps.yml playbooks/mailserver-migracao.yml --limit hetzner --ask-vault-pass -e mailserver_migracao_etapa=autenticacao
+ansible-playbook -i inventory/vps.yml playbooks/mailserver-migracao.yml --limit hetzner -e mailserver_migracao_etapa=autenticacao
 dig +short TXT nextlevelcode.pro | awk '/v=spf1/'
 dig +short TXT mail._domainkey.nextlevelcode.pro
 dig +short TXT '_dmarc.nextlevelcode.pro'
@@ -401,13 +363,13 @@ requer que a chave privada já exista.
 
 ### Ativar as caixas e trocar o MX
 
-1. Confirme que o vault contém as duas contas e os aliases acordados.
+1. Confirme que o `vars/mailserver.sops.yaml` contém as duas contas e os aliases acordados.
    Confira `mailserver_principal_ativo: true` no arquivo versionado e use o
    [fluxo de revisão e aplicação](../../docs/fluxo-de-mudanca.md#revisão-merge-e-aplicação)
    antes de rodar o playbook da stack.
 
    ```bash
-   ansible-playbook -i inventory/vps.yml playbooks/mailserver.yml --limit hetzner --ask-vault-pass
+   ansible-playbook -i inventory/vps.yml playbooks/mailserver.yml --limit hetzner
    ssh hetzner@hetzner 'sudo docker compose -f /opt/mailserver/compose.yml ps'
    ```
 
@@ -421,14 +383,14 @@ requer que a chave privada já exista.
    rotas no Postfix, a chave DKIM e o SPF de transição.
 
    ```bash
-   ansible-playbook -i inventory/vps.yml playbooks/mailserver-migracao.yml --limit hetzner --ask-vault-pass -e mailserver_migracao_etapa=cortar-mx --check
+   ansible-playbook -i inventory/vps.yml playbooks/mailserver-migracao.yml --limit hetzner -e mailserver_migracao_etapa=cortar-mx --check
    ```
 
    Confira a previsão de atualização do MX primário e remoção do
    secundário. Execute a escrita autorizada.
 
    ```bash
-   ansible-playbook -i inventory/vps.yml playbooks/mailserver-migracao.yml --limit hetzner --ask-vault-pass -e mailserver_migracao_etapa=cortar-mx
+   ansible-playbook -i inventory/vps.yml playbooks/mailserver-migracao.yml --limit hetzner -e mailserver_migracao_etapa=cortar-mx
    for ns in $(dig +short NS nextlevelcode.pro); do
        dig @"$ns" +norecurse +noall +answer nextlevelcode.pro MX
    done
@@ -457,8 +419,8 @@ o IPv4, o MX e a chave DKIM publicada. Confira que a prévia mostra
 `patches` ou informa que o DNS já converge.
 
 ```bash
-ansible-playbook -i inventory/vps.yml playbooks/mailserver-migracao.yml --limit hetzner --ask-vault-pass -e mailserver_migracao_etapa=finalizar-spf --check
-ansible-playbook -i inventory/vps.yml playbooks/mailserver-migracao.yml --limit hetzner --ask-vault-pass -e mailserver_migracao_etapa=finalizar-spf
+ansible-playbook -i inventory/vps.yml playbooks/mailserver-migracao.yml --limit hetzner -e mailserver_migracao_etapa=finalizar-spf --check
+ansible-playbook -i inventory/vps.yml playbooks/mailserver-migracao.yml --limit hetzner -e mailserver_migracao_etapa=finalizar-spf
 for ns in $(dig +short NS nextlevelcode.pro); do
     dig @"$ns" +norecurse +noall +answer nextlevelcode.pro TXT | awk '/v=spf1/'
 done
@@ -482,7 +444,7 @@ indisponível. Se o SPF já for exclusivo da VPS, o mesmo lote restaura
 o SPF de transição.
 
 ```bash
-ansible-playbook -i inventory/vps.yml playbooks/mailserver-migracao.yml --limit hetzner --ask-vault-pass -e mailserver_migracao_etapa=voltar-mx
+ansible-playbook -i inventory/vps.yml playbooks/mailserver-migracao.yml --limit hetzner -e mailserver_migracao_etapa=voltar-mx
 for ns in $(dig +short NS nextlevelcode.pro); do
     dig @"$ns" +norecurse +noall +answer nextlevelcode.pro MX
     dig @"$ns" +norecurse +noall +answer nextlevelcode.pro TXT | awk '/v=spf1/'
@@ -592,7 +554,7 @@ O Uptime Kuma envia os avisos por aqui. Antes de começar, troque o SMTP dele
 1. De `ansible/`, retire o MX. Aguarde ao menos seu TTL e confira a fila.
 
    ```bash
-   ansible-playbook playbooks/mailserver-dns.yml --limit hetzner --ask-vault-pass -e mailserver_dns_etapa=retirar-mx
+   ansible-playbook playbooks/mailserver-dns.yml --limit hetzner -e mailserver_dns_etapa=retirar-mx
    dig +short MX piloto-mail.nextlevelcode.pro
    ssh hetzner@hetzner 'sudo docker compose -f /opt/mailserver/compose.yml exec -T mailserver postqueue -p'
    ```

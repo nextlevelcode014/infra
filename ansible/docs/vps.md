@@ -45,7 +45,7 @@ pacotes que não são de segurança (os do `-updates` do Ubuntu e os dos
 repositórios de terceiros, como o do Docker) e as imagens das stacks.
 
 ```bash
-ansible-playbook playbooks/vps-atualizar.yml --ask-vault-pass
+ansible-playbook playbooks/vps-atualizar.yml
 ```
 
 Faz, nesta ordem: `apt dist-upgrade`, `pull` das imagens de cada stack
@@ -137,14 +137,14 @@ O que vem antes de o Ansible conseguir entrar, mais o DNS público:
 
    ```bash
    sops inventory/group_vars/all.sops.yaml   # vault_vps_tailscale_ip
-   ansible-playbook playbooks/observabilidade.yml --ask-vault-pass
+   ansible-playbook playbooks/observabilidade.yml
    ```
 
    Confira que bate com o da VPS (o valor sai mascarado, por isso a
    comparação em vez de um `debug`):
 
    ```bash
-   ansible localhost --ask-vault-pass -m assert -e "ip=$(ssh hetzner@hetzner 'tailscale ip -4')" -a "that='vps_tailscale_ip == ip'"
+   ansible localhost -m assert -e "ip=$(ssh hetzner@hetzner 'tailscale ip -4')" -a "that='vps_tailscale_ip == ip'"
    ```
 
 3. **Cloudflare** (zona `nextlevelcode.pro`, DNS only):
@@ -161,7 +161,7 @@ O que vem antes de o Ansible conseguir entrar, mais o DNS público:
    e o resto da base:
 
    ```bash
-   ansible-playbook playbooks/vps.yml --ask-vault-pass
+   ansible-playbook playbooks/vps.yml
    ```
 
    Confira na VPS: `sudo ufw status verbose` mostra `deny (incoming)`, 80,
@@ -171,10 +171,10 @@ O que vem antes de o Ansible conseguir entrar, mais o DNS público:
 5. **Aplicar os serviços:**
 
    ```bash
-   ansible-playbook playbooks/anubis.yml --ask-vault-pass
-   ansible-playbook playbooks/caddy-vps.yml --ask-vault-pass
-   ansible-playbook playbooks/uptime-kuma.yml --ask-vault-pass
-   ansible-playbook playbooks/node-exporter.yml --ask-vault-pass --limit vps
+   ansible-playbook playbooks/anubis.yml
+   ansible-playbook playbooks/caddy-vps.yml
+   ansible-playbook playbooks/uptime-kuma.yml
+   ansible-playbook playbooks/node-exporter.yml --limit vps
    ```
 
    O Uptime Kuma sobe sem o Mailserver, mas só avisa por e-mail depois dele

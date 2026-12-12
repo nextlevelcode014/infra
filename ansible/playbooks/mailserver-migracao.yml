@@ -5,6 +5,11 @@
   vars_files:
     - ../vars/mailserver.yml
     - ../vars/mailserver-migracao.yml
+  pre_tasks:
+    - name: Ler do SOPS as contas e os aliases do Mailserver
+      ansible.builtin.include_role:
+        name: mailserver
+        tasks_from: segredos
   tasks:
     - name: Exigir a etapa explícita em uma única VPS
       ansible.builtin.assert:

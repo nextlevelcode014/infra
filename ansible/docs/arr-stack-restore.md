@@ -23,7 +23,7 @@ archive.** O `arr-stack.yml` nunca restaura.
 **No Pi:**
 
 ```bash
-ansible-playbook playbooks/arr-stack-restore.yml --ask-vault-pass --limit rpi \
+ansible-playbook playbooks/arr-stack-restore.yml --limit rpi \
   -e arr_restore_confirmation=RESTORE_ARR
 ```
 
@@ -65,7 +65,7 @@ false`): subir tudo faria o qBittorrent baixar de novo os torrents e os
 1. Restaurar:
 
    ```bash
-   ansible-playbook playbooks/arr-stack-restore.yml --ask-vault-pass --limit pi_staging \
+   ansible-playbook playbooks/arr-stack-restore.yml --limit pi_staging \
      -e arr_restore_confirmation=RESTORE_ARR
    ```
 
@@ -86,7 +86,7 @@ false`): subir tudo faria o qBittorrent baixar de novo os torrents e os
 4. Limpar:
 
    ```bash
-   ansible-playbook playbooks/pi-lab-limpar.yml --ask-vault-pass
+   ansible-playbook playbooks/pi-lab-limpar.yml
    ```
 
    **Não rode `arr-stack.yml` no pi-lab antes de limpar**: ele sobe a stack

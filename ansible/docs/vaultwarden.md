@@ -50,7 +50,7 @@ some na próxima aplicação**. Mudança de config é no defaults e reaplicar.
 2. **Base do LXC** (flags, Tailscale, Docker):
 
    ```bash
-   ansible-playbook playbooks/lxc.yml --ask-vault-pass --limit proxmox,vaultwarden
+   ansible-playbook playbooks/lxc.yml --limit proxmox,vaultwarden
    ```
 
    Confira: o nó `vaultwarden-lxc` aparece no console do Tailscale.
@@ -66,7 +66,7 @@ some na próxima aplicação**. Mudança de config é no defaults e reaplicar.
 4. **Vaultwarden:**
 
    ```bash
-   ansible-playbook playbooks/vaultwarden.yml --ask-vault-pass
+   ansible-playbook playbooks/vaultwarden.yml
    ```
 
    Confira: `ssh root@10.50.0.202 curl -s localhost:8080/alive` devolve
@@ -104,23 +104,23 @@ Execute os comandos de `ansible/`.
 
 1. Gere uma senha exclusiva para `vaultwarden@nextlevelcode.pro`. Guarde-a
    num gerenciador acessível mesmo com o Vaultwarden fora do ar. Estes
-   comandos pedem a senha interativamente e abrem o vault e o SOPS.
+   comandos pedem a senha interativamente e abrem os dois arquivos SOPS.
 
    ```bash
    openssl passwd -6
-   ansible-vault edit inventory/group_vars/all/vault.yml
+   sops vars/mailserver.sops.yaml
    sops inventory/group_vars/all.sops.yaml
    ```
 
-   Confira no vault que `vault_mailserver_principal.contas.vaultwarden`
-   contém o hash com prefixo `$6$`, e no SOPS que
-   `vault_vaultwarden_mailserver_smtp_password` contém a senha que gerou esse
-   hash.
+   Confira nos mapas do Mailserver que `contas.vaultwarden`, no texto de
+   `vault_mailserver_principal`, contém o hash com prefixo `$6$`, e no
+   `all.sops.yaml` que `vault_vaultwarden_mailserver_smtp_password` contém a
+   senha que gerou esse hash.
 2. Cadastre a conta na VPS pelo playbook do Mailserver e confirme que o
    Dovecot reconhece o endereço.
 
    ```bash
-   ansible-playbook playbooks/mailserver.yml --limit hetzner --ask-vault-pass
+   ansible-playbook playbooks/mailserver.yml --limit hetzner
    ssh hetzner@hetzner 'sudo docker compose -f /opt/mailserver/compose.yml exec -T mailserver doveadm user vaultwarden@nextlevelcode.pro'
    ```
 
@@ -133,7 +133,7 @@ Execute os comandos de `ansible/`.
    host deve mostrar a verificação TLS bem-sucedida.
 
    ```bash
-   ansible 'vaultwarden,rpi' --ask-vault-pass -m shell -a 'timeout 15 openssl s_client -starttls smtp -connect cliente-piloto.nextlevelcode.pro:587 -verify_hostname cliente-piloto.nextlevelcode.pro -verify_return_error -brief </dev/null'
+   ansible 'vaultwarden,rpi' -m shell -a 'timeout 15 openssl s_client -starttls smtp -connect cliente-piloto.nextlevelcode.pro:587 -verify_hostname cliente-piloto.nextlevelcode.pro -verify_return_error -brief </dev/null'
    ```
 
 4. Atualize o LXC. O Compose recria o container para carregar as variáveis
@@ -141,7 +141,7 @@ Execute os comandos de `ansible/`.
    a verificação TLS de dentro do container para conferir o caminho do Docker.
 
    ```bash
-   ansible-playbook playbooks/vaultwarden.yml --limit vaultwarden --ask-vault-pass
+   ansible-playbook playbooks/vaultwarden.yml --limit vaultwarden
    curl -fsS https://vault.lab.nextlevelcode.pro/alive
    ssh root@10.50.0.202 'timeout 15 docker exec vaultwarden openssl s_client -starttls smtp -connect cliente-piloto.nextlevelcode.pro:587 -verify_hostname cliente-piloto.nextlevelcode.pro -verify_return_error -brief'
    ```
@@ -156,7 +156,7 @@ Execute os comandos de `ansible/`.
    [contingência](pi-recuperacao.md).
 
    ```bash
-   ansible-playbook playbooks/pi-recuperacao.yml --limit rpi --ask-vault-pass
+   ansible-playbook playbooks/pi-recuperacao.yml --limit rpi
    ssh ubuntu@nextlevelcode 'sudo docker ps -q --filter name=vaultwarden'
    ```
 

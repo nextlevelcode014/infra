@@ -51,7 +51,7 @@ que teria precedência sobre a lista declarada. Decisão: ADR 0022.
    instalação e não responde DNS; o teste é o container e as portas):
 
    ```bash
-   ansible-playbook playbooks/adguard.yml --ask-vault-pass --limit pi_staging
+   ansible-playbook playbooks/adguard.yml --limit pi_staging
    ssh root@10.50.0.203 'docker logs adguardhome 2>&1 | tail -3; ss -lun | grep ":53 "'
    ```
 
@@ -65,8 +65,8 @@ que teria precedência sobre a lista declarada. Decisão: ADR 0022.
 3. **Aplicar no Pi:**
 
    ```bash
-   ansible-playbook playbooks/adguard.yml --ask-vault-pass --limit rpi --check --diff
-   ansible-playbook playbooks/adguard.yml --ask-vault-pass --limit rpi
+   ansible-playbook playbooks/adguard.yml --limit rpi --check --diff
+   ansible-playbook playbooks/adguard.yml --limit rpi
    ```
 
    Confira, de um computador da tailnet (com a config já no lugar):
@@ -95,7 +95,7 @@ que teria precedência sobre a lista declarada. Decisão: ADR 0022.
    Depois do assistente, reaplique os valores declarados:
 
    ```bash
-   ansible-playbook playbooks/adguard.yml --ask-vault-pass --limit rpi
+   ansible-playbook playbooks/adguard.yml --limit rpi
    ```
 
    O assistente inicial continua manual porque cria a credencial de admin.
@@ -106,8 +106,8 @@ que teria precedência sobre a lista declarada. Decisão: ADR 0022.
 5. **Caddy** (o do Proxmox e o reserva do Pi leem a mesma rota):
 
    ```bash
-   ansible-playbook playbooks/caddy.yml --ask-vault-pass
-   ansible-playbook playbooks/caddy-pi.yml --ask-vault-pass
+   ansible-playbook playbooks/caddy.yml
+   ansible-playbook playbooks/caddy-pi.yml
    ```
 
    Confira: `https://adguard.lab.nextlevelcode.pro` abre o login do AdGuard, e
@@ -202,7 +202,7 @@ merge, confira que o monitor *Backup AdGuard* está verde (o archive é a
 volta se a migração do yaml der errado) e reaplique só no Pi:
 
 ```bash
-ansible-playbook playbooks/adguard.yml --ask-vault-pass --limit rpi
+ansible-playbook playbooks/adguard.yml --limit rpi
 ```
 
 Sem o `--limit rpi`, o playbook roda também no pi-lab. O DNS da casa cai por
@@ -228,7 +228,7 @@ sumir. Até reaplicar, a tailnet segue pela reserva pública da tailnet.
 2. **Reaplicar o AdGuard**, que lê o IP novo dos fatos:
 
    ```bash
-   ansible-playbook playbooks/adguard.yml --ask-vault-pass --limit rpi
+   ansible-playbook playbooks/adguard.yml --limit rpi
    ```
 
    Confira: `dig +short @<IP novo> doubleclick.net` devolve `0.0.0.0`.

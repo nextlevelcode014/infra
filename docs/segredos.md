@@ -1,16 +1,17 @@
 # Segredos de máquina: SOPS com age
 
-O que o Ansible lê para configurar os serviços (senhas, tokens, chaves) está
-migrando do `vault.yml`, que fica fora do git, para o
-`ansible/inventory/group_vars/all.sops.yaml`, que fica **no git e
-cifrado** (ADR 0052). O Vaultwarden continua para o que se digita: senha de
-gente não entra aqui.
+O que o Ansible lê para configurar os serviços (senhas, tokens, chaves) fica
+**no git e cifrado** com SOPS: no
+`ansible/inventory/group_vars/all.sops.yaml` (ADR 0052) e, os mapas de
+contas do Mailserver, no `ansible/vars/mailserver.sops.yaml` (ADR 0053). O
+Ansible Vault saiu de vez. O Vaultwarden continua para o que se digita:
+senha de gente não entra aqui.
 
 ```
 git (público)                              cada máquina
  ├─ .sops.yaml           chaves públicas    ~/.config/sops/age/keys.txt
- └─ all.sops.yaml        nomes legíveis,     (a chave privada dela)
-                         valores ENC[…]            │
+ ├─ all.sops.yaml        nomes legíveis,     (a chave privada dela)
+ └─ mailserver.sops.yaml valores ENC[…]            │
                                 │                  │
                                 └──► sops -d ◄─────┘
                                        │
@@ -22,12 +23,10 @@ git (público)                              cada máquina
 - **Os nomes ficam legíveis**, os valores não: o diff do PR mostra *qual*
   segredo mudou, nunca o valor. Nome de variável não pode ter o nome da
   tailnet nem um IP Tailscale.
-- **As variáveis têm o mesmo nome que tinham no vault** (`vault_*`). O
-  `vars.yml` e os `defaults` dos roles não mudam.
-- **O SOPS ganha do vault.** Com a mesma variável nos dois, vale a do SOPS (a
-  ordem de `vars_plugins_enabled` no `ansible.cfg`). É isso que deixa
-  migrar um segredo e conferir antes de apagá-lo do vault.
-- **Todo comando Ansible decifra o arquivo**, como faz hoje com o vault: sem
+- **As variáveis guardam o prefixo da época do Ansible Vault** (`vault_*`),
+  e o `vars.yml` e os `defaults` dos roles as expõem sem o prefixo
+  (`docs/padrao-de-role.md`). Segredo novo segue o mesmo padrão.
+- **Todo comando Ansible decifra o `all.sops.yaml`**, sem pedir senha: sem
   uma das chaves a execução para com `Failed to get the data key`. A CI não
   é afetada: o `verificar.py` roda o `--syntax-check` com um `ansible.cfg`
   vazio e o inventário `localhost,`, sem o `group_vars`.
@@ -37,33 +36,53 @@ git (público)                              cada máquina
   coleção `community.sops`, a variável fica indefinida e o comando falha, em
   vez de o Ansible usar o texto `ENC[…]` como senha.
 - **Os valores saem mascarados** (`$REDACTED$`) no `debug`, no `-v` e nas
-  mensagens de erro, como os do vault (`register_values_as_secrets` no
-  `ansible.cfg`). A máscara troca **qualquer trecho** igual a uma string do
+  mensagens de erro (`register_values_as_secrets` no `ansible.cfg`). A máscara troca **qualquer trecho** igual a uma string do
   arquivo, sem tamanho mínimo, nomes de chave inclusive. Um valor curto e
   comum (`admin`, um nome de caixa de e-mail) apaga essa palavra de toda a
   saída e deixa o `--diff` ilegível. O que não é segredo (usuário, nome de
-  caixa) fica fora do SOPS. O nome da tailnet e os IPs Tailscale ficam,
+  caixa) fica fora do SOPS; os nomes das caixas do Mailserver, que são
+  privados, ficam num arquivo à parte, sem máscara (abaixo). O nome da tailnet e os IPs Tailscale ficam,
   para não aparecerem no repo: por isso um `UNREACHABLE`, o `-vvv` do SSH e
   o `--diff` de arquivo que os contém mostram `$REDACTED$` no lugar do host.
   Só a saída muda; conexão, template e comparação usam o valor real. Para
   conferir um deles, compare com `assert` em vez de imprimir.
 - **Agente não decifra.** A chave age abre o arquivo sem pedir nada, para
   qualquer processo deste usuário. Os comandos que mostram valor (`sops`,
-  `sops -d`, `--extract`) são só seus; o agente usa o
-  `mover-para-sops.py`, o Ansible (que mascara) e o `grep` dos nomes.
+  `sops -d`, `--extract`) são só seus; o agente usa o Ansible (que mascara)
+  e o `grep` dos nomes.
 - **A trava do `verificar.py`** recusa um `*.sops.yaml` com valor em texto
   puro, inclusive linha ou comentário acrescentados à mão. Ela roda junto
   com a conferência de privacidade, em todo perfil: no hook do Claude Code,
   antes de cada commit e push, e na CI.
 
-Enquanto o `vault.yml` existir, a senha do vault continua sendo pedida
-(`--ask-vault-pass`). Ela some quando o último segredo sair de lá.
+## Os mapas do Mailserver
 
-**Mapa com chaves legíveis não vai ao SOPS como está.** A máscara pega as
-chaves de mapa também: os mapas do Mailserver (`vault_mailserver_*`)
-esconderiam palavras como `contas`, `aliases` e os nomes das caixas em toda
-a saída. Antes de mover, a estrutura (que não é segredo) sai do mapa, e só
-os valores secretos vão ao SOPS, como variáveis simples.
+Contas, aliases e hashes das caixas ficam no `ansible/vars/mailserver.sops.yaml`
+(ADR 0053), por dois motivos:
+
+- **O SOPS cifra valores, nunca chaves.** Nos mapas do Mailserver as chaves
+  são os nomes das caixas (`contas: {<caixa>: <hash>}`), que são privados.
+  Por isso cada mapa (`vault_mailserver_principal`, `vault_mailserver_contas`,
+  `vault_mailserver_contas_adocao`) é **um texto YAML num valor só**, e o
+  arquivo cifrado mostra só os três nomes.
+- **Sem máscara.** Nomes curtos de caixa apagariam palavras comuns de toda a
+  saída. O arquivo fica fora do `group_vars`, então o vars plugin não o lê:
+  só os três playbooks do Mailserver, pelo `roles/mailserver/tasks/segredos.yml`,
+  com `load_vars` sem `register_values_as_secrets`, que devolve os mapas com
+  `from_yaml`. Toda task que usa esses valores leva `no_log`.
+
+Para mudar uma conta ou um alias:
+
+```bash
+openssl passwd -6
+sops ansible/vars/mailserver.sops.yaml
+```
+
+O `openssl` pede a senha e imprime o hash (`$6$…`). No editor, cada mapa é
+um bloco de texto (`|`) com o mesmo YAML de sempre: acrescente a caixa e o
+hash dentro dele, mantendo a indentação. Confira com o `--check --diff` do
+`playbooks/mailserver.yml` (`ansible/docs/mailserver.md`): ele valida nomes,
+destinos dos aliases e formato dos hashes antes de tocar na VPS.
 
 ## As chaves
 
@@ -135,7 +154,7 @@ pelo agente nem pelo git.
 Confira, de dentro do clone:
 
 ```bash
-sops -d ansible/inventory/group_vars/all.sops.yaml > /dev/null && echo abre
+for f in ansible/inventory/group_vars/all.sops.yaml ansible/vars/mailserver.sops.yaml; do sops -d "$f" > /dev/null && echo "abre: $f"; done
 ```
 
 ### Conferir a cópia da chave de backup
@@ -148,51 +167,37 @@ em `/tmp/backup.txt` e compare a pública dela com a linha logo abaixo do coment
 [ "$(age-keygen -y /tmp/backup.txt)" = "$(awk '/^ +# backup/ {getline; print $2}' .sops.yaml)" ] && echo confere; shred -u /tmp/backup.txt
 ```
 
-## Mover um segredo do vault
+## Acrescentar um segredo
 
-Passo manual: o `ansible-vault` pede a senha do vault. Um serviço por vez,
-de dentro de `ansible/`.
+Passo manual: o valor é seu e entra pelo editor do `sops`, nunca pelo chat
+ou por argumento de comando. De dentro de `ansible/`.
 
-**Exceção:** um playbook que roda com `-i localhost,` não passa pelo
-`group_vars`, então o vars plugin não lê o SOPS. Ele carrega o
-`all.sops.yaml` por conta própria, com `community.sops.load_vars` e
-`register_values_as_secrets`, como o `playbooks/forgejo-repositorios.yml`.
-
-1. Copie as variáveis do serviço. O script não mostra valor nenhum:
+1. Grave a variável com o prefixo `vault_` (`vault_<serviço>_<segredo>`):
 
    ```bash
-   ./mover-para-sops.py vault_<nome> [vault_<outro> ...]
+   sops inventory/group_vars/all.sops.yaml
    ```
 
-   Confira: cada variável sai como `copiada` e depois `conferida`. O script
-   decifra o arquivo SOPS na memória e compara com o vault, sem mostrar
-   valor; um `DIFERENTE` para tudo, e nada sai do vault. Para comparar de
-   novo sem copiar: `./mover-para-sops.py --conferir vault_<nome> ...`.
+2. Exponha-a no role sem o prefixo, como manda o
+   [padrão de role](../ansible/docs/padrao-de-role.md):
+   `<serviço>_<segredo>: "{{ vault_<serviço>_<segredo> }}"`.
 
-2. Rode o playbook do serviço em `--check --diff`. Como o SOPS ganha do
-   vault, ele já usa o valor copiado:
+3. Rode o playbook do serviço em `--check --diff`:
 
    ```bash
-   ansible-playbook playbooks/<serviço>.yml --ask-vault-pass --limit <host> --check --diff
+   ansible-playbook playbooks/<serviço>.yml --limit <host> --check --diff
    ```
 
-   Confira: `changed=0` no host. Um diff no arquivo que usa o segredo quer
-   dizer que a cópia saiu diferente: pare e confira antes de aplicar.
+   Confira: o diff mostra o arquivo que usa o segredo, com o valor como
+   `$REDACTED$`.
 
-3. Apague as variáveis do `vault.yml` (`ansible-vault edit
-   inventory/group_vars/all/vault.yml`) e atualize a cópia dele fora da
-   infra ([`fora-da-infra.md`](fora-da-infra.md), "Quando refazer").
+4. Registre a variável no
+   [catálogo](../ansible/vars/segredos.example.yml), com o que ela é e como
+   gerar. Nada lê o catálogo: ele é o que diz, numa máquina nova ou num
+   segredo trocado, de onde vem cada valor.
 
-4. No guia do serviço (`ansible/docs/<serviço>.md`), troque "vault" por
-   SOPS onde ele fala da variável. Com o SOPS ganhando do vault, quem
-   seguir o guia antigo e editar o `vault.yml` muda um valor que ninguém lê.
-
-5. No `vault.yml.example`, troque a variável pela nota
-   `# Mora no all.sops.yaml (ADR 0052): vault_<nome>.`, mantendo o
-   comentário que diz o que ela é e como gerar.
-
-6. Commit do `all.sops.yaml`, do guia e do `vault.yml.example`, no fluxo de
-   sempre (branch, PR). Antes do push, de dentro do clone:
+5. Commit do `all.sops.yaml`, do role e do catálogo, no fluxo de sempre (branch, PR).
+   Antes do push, de dentro do clone:
 
    ```bash
    python3 verificar.py privacidade origin/main HEAD
@@ -200,6 +205,11 @@ de dentro de `ansible/`.
 
    Confira: sai sem mensagem. Fora do Claude Code não há hook, e a CI só
    roda depois do push, com o arquivo já publicado.
+
+**Exceção:** um playbook que roda com `-i localhost,` não passa pelo
+`group_vars`, então o vars plugin não lê o SOPS. Ele carrega o
+`all.sops.yaml` por conta própria, com `community.sops.load_vars` e
+`register_values_as_secrets`, como o `playbooks/forgejo-repositorios.yml`.
 
 ## Ver ou mudar um segredo
 
@@ -221,10 +231,10 @@ Máquina nova, máquina perdida ou chave trocada: edite a lista do
 `.sops.yaml` e recifre cada arquivo, a partir de uma máquina que já abre:
 
 ```bash
-sops updatekeys -y ansible/inventory/group_vars/all.sops.yaml
+for f in ansible/inventory/group_vars/all.sops.yaml ansible/vars/mailserver.sops.yaml; do sops updatekeys -y "$f"; done
 ```
 
-Confira: `grep -c 'recipient: age1pq1' ansible/inventory/group_vars/all.sops.yaml` dá o número de chaves da lista.
+Confira: `grep -c 'recipient: age1pq1' <arquivo>` dá, nos dois, o número de chaves da lista.
 
 **Chave perdida ou vazada não se resolve só com o `updatekeys`.** O
 histórico do git guarda as versões antigas do arquivo, que a chave antiga
