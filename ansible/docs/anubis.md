@@ -92,6 +92,7 @@ Brasil. Cada serviço acrescenta o que precisa passar sem JavaScript:
 |---|---|---|
 | Forgejo | buscadores verificados por IP | sem isso o forge some das buscas |
 | Forgejo | clientes git (`(data)/clients/git.yaml`) | `git clone` por HTTPS |
+| Forgejo | envio do git (`git-receive-pack`) ao `infra` e ao `lab`, o `POST` só **com** `Authorization` | a conta `agent` empurra do sandbox sbx por HTTPS (ADR 0058); o Forgejo confere o token |
 | Forgejo | `*.rss`, `*.atom` | leitores de feed |
 | Forgejo | `/api/*` **com** header `Authorization` | o `gt` e scripts com token; API anônima segue desafiada |
 | Forgejo | `/api/healthz` | monitor do Uptime Kuma |
@@ -148,10 +149,15 @@ liberados ao runner e ao Git. Depois de aplicar na VPS:
 curl -fsS https://forge.nextlevelcode.pro/api/healthz >/dev/null && echo healthz ok
 GIT_TERMINAL_PROMPT=0 git -c credential.helper= ls-remote https://forge.nextlevelcode.pro/nextlevelcode/infra.git refs/heads/main
 curl -sS -o /dev/null -w '%{http_code}\n' https://forge.nextlevelcode.pro/v2/
+curl -sS -o /dev/null -w '%{http_code}\n' 'https://forge.nextlevelcode.pro/nextlevelcode/infra.git/info/refs?service=git-receive-pack'
+curl -sS -o /dev/null -w '%{http_code}\n' -X POST -u x:x -H 'Content-Type: application/x-git-receive-pack-request' --data-binary '' https://forge.nextlevelcode.pro/nextlevelcode/infra.git/git-receive-pack
 ```
 
-O `healthz` passa, o Git imprime a ref e o registry responde `401` (o do
-registry, não o desafio). Depois, rode de novo um job de CI de um PR: ele
+O `healthz` passa, o Git imprime a ref, o registry responde `401` (o do
+registry, não o desafio) e as duas etapas do envio do git (a descoberta e o
+`POST` com credencial falsa) também respondem `401`, do Forgejo recusando
+a credencial; `200` ali é a página de desafio. A prova final é um envio da
+conta `agent` pelo sandbox. Depois, rode de novo um job de CI de um PR: ele
 cobre o RPC do runner e o pull da imagem do job. No FMD, a conferência é a
 sincronização do app no celular.
 

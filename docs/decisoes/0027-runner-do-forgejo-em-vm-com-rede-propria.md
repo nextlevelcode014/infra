@@ -1,6 +1,6 @@
 # 0027. O runner do Forgejo usa VM e bridge próprias
 
-- **Status:** Aceita
+- **Status:** Aceita, complementada pela 0058
 - **Data:** 2026-11-14
 
 ## Contexto

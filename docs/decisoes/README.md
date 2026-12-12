@@ -61,7 +61,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0024](0024-contrato-de-evidencias-compartilhado-com-o-lab.md) | Contrato de evidências compartilhado com o lab | Aceita |
 | [0025](0025-permissoes-do-forgejo-aplicadas-por-playbook-local.md) | Permissões do Forgejo aplicadas por playbook local | Aceita |
 | [0026](0026-bread-of-life-com-https-no-caddy.md) | Bread of Life usa HTTPS no Caddy do Proxmox | Proposta |
-| [0027](0027-runner-do-forgejo-em-vm-com-rede-propria.md) | Runner do Forgejo em VM e bridge próprias | Aceita |
+| [0027](0027-runner-do-forgejo-em-vm-com-rede-propria.md) | Runner do Forgejo em VM e bridge próprias | Aceita, complementada pela 0058 |
 | [0028](0028-isolar-o-acesso-dos-clientes-de-correio-na-tailnet.md) | Só o SMTP entre servidores é público no piloto de correio | Proposta |
 | [0029](0029-separar-caixas-pessoal-e-de-trabalho.md) | Caixas pessoal e de trabalho separadas no domínio principal | Proposta |
 | [0030](0030-trocar-o-mx-em-lote-depois-da-autenticacao.md) | Autenticação antes do corte e troca dos MX em lote | Proposta |
@@ -90,7 +90,8 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0053](0053-mapas-do-mailserver-em-sops-proprio-como-texto.md) | Os mapas do Mailserver vão num SOPS próprio, cada um como texto, e o Ansible Vault sai | Aceita |
 | [0054](0054-relatorios-dmarc-numa-conta-propria.md) | Os relatórios DMARC vão para uma conta própria, e o DMARC dos três domínios vem do código | Aceita |
 | [0055](0055-passphrase-do-state-num-sops-proprio-no-terraform.md) | A passphrase do state vai num SOPS próprio do terraform/, lida pelo key provider external | Aceita |
-| [0056](0056-agente-barrado-de-decifrar-o-sops-por-regra-e-hook.md) | O agente é barrado de decifrar o SOPS por regra `deny` e hook, sem trancar a chave | Aceita |
+| [0056](0056-agente-barrado-de-decifrar-o-sops-por-regra-e-hook.md) | O agente é barrado de decifrar o SOPS por regra `deny` e hook, sem trancar a chave | Aceita, complementada pela 0058 |
+| [0058](0058-agente-trabalha-no-infra-num-sandbox-sbx-pela-conta-agent.md) | O agente trabalha no infra num sandbox sbx, pela conta `agent`, sem modo clone | Aceita |
 
 ## Modelo
 

@@ -72,6 +72,28 @@ anubis_instances:
               - path.matches("^/nextlevelcode/(infra|lab)[.]git/git-upload-pack$")
               - '"Content-Type" in headers'
               - headers["Content-Type"] == "application/x-git-upload-pack-request"
+        # Envio por HTTPS da conta agent, do sandbox sbx (ADR 0058). A
+        # descoberta vai sem credencial: o git só a manda depois do 401 do
+        # Forgejo. O envio exige Authorization, e o Forgejo confere o token e
+        # a permissão de escrita; a branch protegida continua recusando envio direto.
+        - name: forgejo-git-push-discovery
+          action: ALLOW
+          expression:
+            all:
+              - host == "forge.nextlevelcode.pro"
+              - method == "GET"
+              - path.matches("^/nextlevelcode/(infra|lab)[.]git/info/refs$")
+              - '"service" in query && query["service"] == "git-receive-pack"'
+        - name: forgejo-git-push
+          action: ALLOW
+          expression:
+            all:
+              - host == "forge.nextlevelcode.pro"
+              - method == "POST"
+              - path.matches("^/nextlevelcode/(infra|lab)[.]git/git-receive-pack$")
+              - '"Authorization" in headers'
+              - '"Content-Type" in headers'
+              - headers["Content-Type"] == "application/x-git-receive-pack-request"
         # OCI do CI. Forgejo valida o token e as permissões do pacote.
         - name: forgejo-ci-oci-login
           action: ALLOW
