@@ -120,7 +120,7 @@ Execute os comandos de `ansible/`.
    Dovecot reconhece o endereço.
 
    ```bash
-   ansible-playbook playbooks/mailserver.yml --limit hetzner --ask-vault-pass -e mailserver_ativar=true
+   ansible-playbook playbooks/mailserver.yml --limit hetzner --ask-vault-pass
    ssh hetzner@hetzner 'sudo docker compose -f /opt/mailserver/compose.yml exec -T mailserver doveadm user vaultwarden@nextlevelcode.pro'
    ```
 

@@ -99,7 +99,7 @@ usadas depois.
 | `playbooks/caddy-pi.yml` | `pi_hosts` | Caddy reserva do `*.lab` no Pi: sempre no ar, só no IP Tailscale; atende quando o `*.lab` da Cloudflare aponta para o Pi |
 | `playbooks/caddy-vps.yml` | `vps` | Caddy da VPS: domínios públicos (forge, status page do Uptime Kuma) + sites privados em `*.lab` que moram nela |
 | `playbooks/anubis.yml` | `vps` | Anubis (prova de trabalho anti-bot) na frente dos domínios públicos da VPS; aplicar antes do `caddy-vps.yml` |
-| `playbooks/mailserver.yml`, `playbooks/mailserver-dns.yml` | `vps` | piloto de correio e etapas de DNS, com execução explícita ([guia](docs/mailserver.md)) |
+| `playbooks/mailserver.yml`, `playbooks/mailserver-dns.yml`, `playbooks/mailserver-migracao.yml` | `vps` | Docker Mailserver (envio do Vaultwarden e do Uptime Kuma; adoção do domínio em etapas, #115), etapas de DNS dos subdomínios e migração dos registros do domínio principal; fora do `site.yml`, então rodar é sempre escolha explícita ([guia](docs/mailserver.md)) |
 | `playbooks/uptime-kuma.yml` | `vps` | Uptime Kuma na VPS (fora de casa), em `uptime.lab` pelo Caddy da VPS |
 | `playbooks/alloy-vps.yml` | `vps` | Alloy da VPS: journal do Caddy e log do Uptime Kuma (driver `journald`, ADR 0049) ao Loki da observabilidade, pela tailnet; aplicar depois do `observabilidade.yml` |
 | `playbooks/alloy-pi.yml` | `rpi` | Alloy do Pi: kernel e systemd do journal ao Loki, no tenant `pi` (nunca no pi-lab); aplicar depois do `observabilidade.yml` |

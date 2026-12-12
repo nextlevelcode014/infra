@@ -1,14 +1,21 @@
 ---
+# O dkim/ fica sem dono declarado: o setup-stack.sh da imagem faz
+# chown -R _rspamd:_rspamd nele a cada start, e um root:root aqui
+# virava mudança em toda aplicação. O UID do _rspamd é da imagem e pode
+# mudar com ela, então não se fixa aqui.
 - name: Preparar os diretórios DKIM do Rspamd
   ansible.builtin.file:
-    path: "{{ item }}"
+    path: "{{ item.caminho }}"
     state: directory
-    owner: root
-    group: root
+    owner: "{{ item.dono | default(omit) }}"
+    group: "{{ item.dono | default(omit) }}"
     mode: "0755"
   loop:
-    - "{{ mailserver_dkim_dir }}"
-    - "{{ mailserver_rspamd_dir }}/override.d"
+    - caminho: "{{ mailserver_dkim_dir }}"
+    - caminho: "{{ mailserver_rspamd_dir }}/override.d"
+      dono: root
+  loop_control:
+    label: "{{ item.caminho }}"
   register: mailserver_dkim_diretorios
 
 - name: Gerar uma chave RSA por domínio sem substituir chaves existentes

@@ -63,7 +63,7 @@ no Proton.
 3. De `ansible/`, suba a stack e o monitor de backup.
 
    ```bash
-   ansible-playbook playbooks/mailserver.yml --limit hetzner --ask-vault-pass -e mailserver_ativar=true
+   ansible-playbook playbooks/mailserver.yml --limit hetzner --ask-vault-pass
    ansible-playbook playbooks/uptime-kuma.yml --limit hetzner --ask-vault-pass
    ssh hetzner@hetzner 'sudo docker compose -f /opt/mailserver/compose.yml ps'
    ssh hetzner@hetzner 'sudo tailscale serve status'
@@ -216,7 +216,7 @@ como `work@nextlevelcode.pro` e `support@nextlevelcode.pro`.
    recria o container com os mesmos volumes e mantém a chave do piloto.
 
    ```bash
-   ansible-playbook playbooks/mailserver.yml --limit hetzner --ask-vault-pass -e mailserver_ativar=true
+   ansible-playbook playbooks/mailserver.yml --limit hetzner --ask-vault-pass
    ssh hetzner@hetzner 'sudo docker compose -f /opt/mailserver/compose.yml ps'
    ssh hetzner@hetzner 'sudo docker compose -f /opt/mailserver/compose.yml exec -T mailserver doveadm user admin@mail.nextlevelcode.pro'
    ```
@@ -407,7 +407,7 @@ requer que a chave privada já exista.
    antes de rodar o playbook da stack.
 
    ```bash
-   ansible-playbook -i inventory/vps.yml playbooks/mailserver.yml --limit hetzner --ask-vault-pass -e mailserver_ativar=true
+   ansible-playbook -i inventory/vps.yml playbooks/mailserver.yml --limit hetzner --ask-vault-pass
    ssh hetzner@hetzner 'sudo docker compose -f /opt/mailserver/compose.yml ps'
    ```
 

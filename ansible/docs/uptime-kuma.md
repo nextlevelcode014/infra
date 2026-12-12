@@ -157,8 +157,8 @@ Para uma instalação que ainda envia pelo Proton, uma vez só. Rode de
    recriado (a rede nova), e o SMTP e o IMAP piscam alguns segundos.
 
    ```bash
-   ansible-playbook playbooks/mailserver.yml --limit hetzner --ask-vault-pass -e mailserver_ativar=true --check --diff
-   ansible-playbook playbooks/mailserver.yml --limit hetzner --ask-vault-pass -e mailserver_ativar=true
+   ansible-playbook playbooks/mailserver.yml --limit hetzner --ask-vault-pass --check --diff
+   ansible-playbook playbooks/mailserver.yml --limit hetzner --ask-vault-pass
    ssh hetzner@hetzner 'sudo docker compose -f /opt/mailserver/compose.yml exec -T mailserver doveadm user monitor@nextlevelcode.pro; sudo docker network inspect mailserver_envio --format "{{range .Containers}}{{.Name}} {{end}}"'
    ```
 
