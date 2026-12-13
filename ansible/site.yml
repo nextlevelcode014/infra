@@ -43,4 +43,5 @@
 - import_playbook: playbooks/alloy-vps.yml
 - import_playbook: playbooks/alloy-pi.yml
 - import_playbook: playbooks/alloy-caddy.yml
+- import_playbook: playbooks/alloy-proxmox.yml
 - import_playbook: playbooks/node-exporter.yml

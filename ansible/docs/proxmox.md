@@ -114,6 +114,13 @@ depois o `tofu apply`, depois o `lxc.yml`.
    ansible-playbook playbooks/node-exporter.yml --limit proxmox
    ```
 
+   E o Alloy, que manda o kernel e o systemd do host ao Loki (ADR 0061), com
+   a observabilidade já no ar:
+
+   ```bash
+   ansible-playbook playbooks/alloy-proxmox.yml
+   ```
+
 4. **SSH da sua máquina para os LXCs.** O `~/.ssh/config` é da sua máquina,
    fora do repo. Acrescente:
 
@@ -336,7 +343,9 @@ de `/opt/*/compose.yml` (recria só o container cuja imagem mudou), registro
 das versões e `prune`. Imagem com versão exata (Forgejo, Vaultwarden) não muda
 aqui; sobe trocando a variável (`docs/forgejo.md`, `docs/vaultwarden.md`). O
 Caddy também não: `playbooks/caddy.yml -e caddy_upgrade=true`
-(`docs/caddy.md`).
+(`docs/caddy.md`). Nem o Alloy do host, que não vem de repositório do apt:
+sobe com `alloy_versao` e `alloy_pacote_sha256` (`roles/alloy/defaults/main.yml`)
+e o `playbooks/alloy-proxmox.yml`.
 
 Quando o pacote do Docker atualiza, o `dockerd` reinicia e os containers do
 LXC caem por alguns segundos: Forgejo, Vaultwarden e Bread of Life podem

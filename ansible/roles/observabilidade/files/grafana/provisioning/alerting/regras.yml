@@ -323,3 +323,36 @@ groups:
         annotations:
           summary: >-
             {{ if $values.A }}Nenhuma linha de {{ $labels.servico }} no Loki em 15 min{{ else }}sem valor para avaliar os logs{{ end }}
+
+      # A do host do Proxmox (ADR 0061). O sinal de vida é o systemd: o
+      # lab-acl.timer roda de minuto em minuto, e em 72 h o maior intervalo
+      # foi 70 s. O Loki roda neste host, e com ele fora nada dispara: a regra
+      # só acusa o Alloy ou o caminho até o Loki. Por isso é aviso.
+      - uid: infra-logs-proxmox
+        title: Fonte sem logs (proxmox)
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 900, to: 0 }
+            datasourceUid: loki-proxmox
+            model:
+              refId: A
+              expr: absent_over_time({servico="systemd-proxmox"}[15m])
+              queryType: instant
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              datasource: { type: __expr__, uid: __expr__ }
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels:
+          severidade: aviso
+        annotations:
+          summary: >-
+            {{ if $values.A }}Nenhuma linha de {{ $labels.servico }} no Loki em 15 min{{ else }}sem valor para avaliar os logs{{ end }}

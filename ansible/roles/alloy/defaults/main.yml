@@ -1,7 +1,14 @@
 ---
 alloy_dir: /opt/alloy
-# Versão do ensaio no lab (lab#31), exata (ADR 0005).
-alloy_image: "grafana/alloy:v1.22.0"
+# Versão do ensaio no lab (lab#31), exata (ADR 0005). Vale para a imagem e
+# para o pacote do tasks_from: pacote (ADR 0061). Ao trocar, troque junto o
+# SHA-256 do .deb, que está no SHA256SUMS do release:
+# https://github.com/grafana/alloy/releases
+alloy_versao: "1.22.0"
+alloy_image: "grafana/alloy:v{{ alloy_versao }}"
+alloy_pacote_sha256: 29ca37327c02e30ff7cc3a1e0ff3779217f26092a1adc29ff4738f6a9e4370e3
+# Teto do serviço no pacote. Parado, o 1.22.0 ocupa ~210 MB.
+alloy_pacote_memoria_max: 512M
 
 # Rótulos só servico e ambiente (ADR 0037). O servico vem da unidade do
 # systemd; só as unidades listadas vão ao Loki.

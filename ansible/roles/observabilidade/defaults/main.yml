@@ -109,6 +109,9 @@ observabilidade_loki_fontes:
   - tenant: pi
     ip: "{{ pi_tailscale_ip }}"
     descricao: kernel e systemd do Pi
+  - tenant: proxmox
+    ip: "{{ proxmox_host }}"
+    descricao: kernel e systemd do host do Proxmox, onde rodam os LXCs
   - tenant: caddy-proxmox
     ip: "{{ caddy_proxmox_tailscale_ip }}"
     descricao: >-

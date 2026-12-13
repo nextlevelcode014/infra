@@ -1,0 +1,20 @@
+# Gerido pelo Ansible (role alloy, tasks/pacote.yml). Os argumentos são os do
+# container (compose.yml.j2), e as restrições fazem aqui o papel dele: o
+# Alloy só lê o journal, escreve no diretório dele e fala com a rede.
+[Service]
+ExecStart=
+ExecStart=/usr/bin/alloy run --server.http.listen-addr=127.0.0.1:12345 --storage.path=/var/lib/alloy/data --disable-reporting /etc/alloy/config.alloy
+# O host é de todos os LXCs: um vazamento de memória derruba só o Alloy.
+MemoryMax={{ alloy_pacote_memoria_max }}
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/alloy
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK

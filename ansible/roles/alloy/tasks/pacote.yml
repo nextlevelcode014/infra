@@ -1,0 +1,106 @@
+---
+# Alloy pelo .deb oficial, para host sem Docker (o do Proxmox, ADR 0061).
+# Mesma versão e mesma configuração do caminho em container (main.yml).
+- name: Exigir amd64, a arquitetura do checksum
+  ansible.builtin.assert:
+    that: ansible_facts.architecture == 'x86_64'
+    fail_msg: O alloy_pacote_sha256 é o do .deb amd64.
+
+- name: Ver a versão instalada
+  ansible.builtin.command: dpkg-query -W -f '${db:Status-Status} ${Version}' alloy
+  register: alloy_pacote_atual
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+# O postinst não sobe o serviço na primeira instalação: ele só começa no fim
+# deste arquivo, com a configuração no lugar.
+- name: Instalar o pacote com versão e checksum fixos
+  when: alloy_pacote_atual.stdout != 'installed ' ~ alloy_versao ~ '-1'
+  block:
+    - name: Baixar o pacote
+      ansible.builtin.get_url:
+        url: "https://github.com/grafana/alloy/releases/download/v{{ alloy_versao }}/alloy-{{ alloy_versao }}-1.amd64.deb"
+        checksum: "sha256:{{ alloy_pacote_sha256 }}"
+        dest: "/var/cache/alloy-{{ alloy_versao }}.deb"
+        owner: root
+        group: root
+        mode: "0644"
+
+    # No --check o get_url não baixa, e o apt não teria o que ler. O
+    # allow_downgrade deixa um revert do alloy_versao voltar a versão.
+    - name: Instalar o pacote
+      ansible.builtin.apt:
+        deb: "/var/cache/alloy-{{ alloy_versao }}.deb"
+        allow_downgrade: true
+      register: alloy_pacote_apt
+      until: alloy_pacote_apt is succeeded
+      retries: 10
+      delay: 5
+      when: not ansible_check_mode
+
+    - name: Apagar o arquivo baixado
+      ansible.builtin.file:
+        path: "/var/cache/alloy-{{ alloy_versao }}.deb"
+        state: absent
+      when: not ansible_check_mode
+
+# No --check de um host novo, o usuário e os diretórios do pacote ainda não
+# existem.
+- name: Configurar e subir o serviço
+  when: not (ansible_check_mode and alloy_pacote_atual.stdout is not match('installed '))
+  block:
+    # O pacote põe o alloy também no adm, que lê o /var/log inteiro. Para o
+    # journal basta o systemd-journal, como no container.
+    - name: Deixar o usuário alloy só no grupo do journal
+      ansible.builtin.user:
+        name: alloy
+        groups: [systemd-journal]
+        append: false
+      register: alloy_pacote_usuario
+
+    - name: Renderizar a configuração do Alloy
+      ansible.builtin.template:
+        src: config.alloy.j2
+        dest: /etc/alloy/config.alloy
+        owner: root
+        group: root
+        mode: "0644"
+        validate: /usr/bin/alloy validate %s
+      register: alloy_pacote_config
+
+    - name: Criar o diretório de drop-in
+      ansible.builtin.file:
+        path: /etc/systemd/system/alloy.service.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Restringir o serviço
+      ansible.builtin.template:
+        src: alloy.service.conf.j2
+        dest: /etc/systemd/system/alloy.service.d/infra.conf
+        owner: root
+        group: root
+        mode: "0644"
+      register: alloy_pacote_unidade
+
+    - name: Subir o Alloy
+      ansible.builtin.systemd_service:
+        name: alloy
+        enabled: true
+        daemon_reload: true
+        state: >-
+          {{ 'restarted' if alloy_pacote_usuario is changed or alloy_pacote_config is changed
+             or alloy_pacote_unidade is changed else 'started' }}
+
+    # O systemd dá o start por feito antes de o Alloy ler a configuração.
+    - name: Esperar o Alloy ficar pronto
+      ansible.builtin.uri:
+        url: http://127.0.0.1:12345/-/ready
+      register: alloy_pacote_pronto
+      until: alloy_pacote_pronto is succeeded
+      retries: 12
+      delay: 5
+      when: not ansible_check_mode
