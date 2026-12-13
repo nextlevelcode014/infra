@@ -1,0 +1,136 @@
+---
+# Sem inventário real, SOPS nem Docker: um diretório descartável e um dockerd
+# de mentira, que recusa a opção "invalida".
+- name: Conferir o dono único do daemon.json
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars:
+    docker_daemon_reiniciar: false
+    docker_daemon_arquivo: "{{ docker_daemon_teste.path }}/docker/daemon.json"
+    docker_daemon_binario: "{{ docker_daemon_teste.path }}/dockerd"
+    docker_daemon_config:
+      data-root: /dados
+      log-opts: {max-size: 10m}
+  tasks:
+    - name: Criar diretório descartável
+      ansible.builtin.tempfile:
+        state: directory
+        prefix: docker-daemon-test-
+      register: docker_daemon_teste
+
+    - name: Exercitar o role
+      block:
+        - name: Host novo em --check, sem diretório nem binário
+          ansible.builtin.include_role:
+            name: docker_daemon
+            apply:
+              check_mode: true
+
+        - name: Host novo
+          ansible.builtin.include_role:
+            name: docker_daemon
+
+        - name: Exigir o arquivo gravado
+          ansible.builtin.assert:
+            that:
+              - docker_daemon_gravacao is changed
+              - lookup('file', docker_daemon_arquivo) | from_json == docker_daemon_config
+
+        - name: Reaplicar
+          ansible.builtin.include_role:
+            name: docker_daemon
+
+        - name: Exigir ausência de mudança
+          ansible.builtin.assert:
+            that: docker_daemon_gravacao is not changed
+
+        - name: Instalar o dockerd de mentira
+          ansible.builtin.copy:
+            dest: "{{ docker_daemon_binario }}"
+            mode: "0755"
+            content: |
+              #!/bin/sh
+              [ "$1" = --validate ] || exit 2
+              ! grep -q invalida "${2#--config-file=}"
+
+        - name: Mesmo conteúdo noutra formatação
+          ansible.builtin.copy:
+            dest: "{{ docker_daemon_arquivo }}"
+            mode: "0644"
+            content: '{"log-opts":{"max-size":"10m"},   "data-root":"/dados"}'
+
+        - name: Aplicar sobre a outra formatação
+          ansible.builtin.include_role:
+            name: docker_daemon
+
+        - name: Exigir que a formatação não conte como mudança
+          ansible.builtin.assert:
+            that: docker_daemon_gravacao is not changed
+
+        - name: Opções que o código não declara
+          ansible.builtin.copy:
+            dest: "{{ docker_daemon_arquivo }}"
+            mode: "0644"
+            content: '{"data-root":"/dados","log-opts":{"max-size":"10m","max-file":"3"},"debug":true}'
+
+        - name: Recusar as opções não declaradas
+          block:
+            - name: Aplicar sobre elas
+              ansible.builtin.include_role:
+                name: docker_daemon
+
+            - name: Não pode chegar aqui
+              ansible.builtin.set_fact:
+                docker_daemon_teste_passou: true
+          rescue:
+            - name: Exigir as duas na mensagem e o arquivo intacto
+              ansible.builtin.assert:
+                that:
+                  - "'debug, log-opts.max-file' in ansible_failed_result.msg"
+                  - (lookup('file', docker_daemon_arquivo) | from_json).debug
+
+        - name: Exigir que a recusa aconteceu
+          ansible.builtin.assert:
+            that: docker_daemon_teste_passou is not defined
+
+        - name: Autorizar a remoção
+          ansible.builtin.include_role:
+            name: docker_daemon
+          vars:
+            docker_daemon_remover: [debug, log-opts.max-file]
+
+        - name: Exigir só o que o código declara
+          ansible.builtin.assert:
+            that:
+              - docker_daemon_gravacao is changed
+              - docker_daemon_gravacao.backup_file is defined
+              - lookup('file', docker_daemon_arquivo) | from_json == docker_daemon_config
+
+        - name: Recusar o que o dockerd não aceita
+          block:
+            - name: Aplicar uma opção inválida
+              ansible.builtin.include_role:
+                name: docker_daemon
+              vars:
+                docker_daemon_config: {data-root: /dados, log-opts: {max-size: 10m}, invalida: 1}
+
+            - name: Não pode chegar aqui
+              ansible.builtin.set_fact:
+                docker_daemon_teste_passou: true
+          rescue:
+            - name: Exigir a falha na validação e o arquivo intacto
+              ansible.builtin.assert:
+                that:
+                  - "'failed to validate' in ansible_failed_result.msg"
+                  - "'invalida' not in lookup('file', docker_daemon_arquivo)"
+
+        - name: Exigir que a validação barrou
+          ansible.builtin.assert:
+            that: docker_daemon_teste_passou is not defined
+      always:
+        - name: Remover os arquivos fictícios
+          ansible.builtin.file:
+            path: "{{ docker_daemon_teste.path }}"
+            state: absent

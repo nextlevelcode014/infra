@@ -5,6 +5,18 @@
 secure_mount_dir: /mnt/secure
 appdata_dir: "{{ secure_mount_dir }}/appdata"
 
+# /etc/docker/daemon.json (docs/docker-daemon.md). O data-root no volume
+# cifrado cifra também os volumes nomeados e as imagens.
+# containerd-snapshotter:false é ESSENCIAL: o Docker >=25 guarda as imagens em
+# /var/lib/containerd (na raiz!) ignorando o data-root; com o snapshotter
+# desligado (overlay2) elas também vão para o volume cifrado. A chave é uma
+# válvula de escape temporária do Docker: rever em upgrades.
+pi_docker_daemon_config:
+  data-root: "{{ secure_mount_dir }}/docker"
+  features:
+    containerd-snapshotter: false
+docker_daemon_config: "{{ pi_docker_daemon_config }}"
+
 # Dono dos arquivos dos containers (usuário ubuntu do Pi).
 puid: 1000
 pgid: 1000

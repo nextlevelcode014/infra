@@ -25,3 +25,12 @@ forgejo_runner_imagem: forge.nextlevelcode.pro/nextlevelcode/infra-ci@sha256:9dc
 
 forgejo_runner_lab_ativar: true
 forgejo_runner_lab_uuid: 1c4cf3ff-5dcd-4436-a984-9964e4180a88
+
+# /etc/docker/daemon.json (docs/docker-daemon.md): jobs descartáveis, sem
+# IPv6 e com o log limitado.
+docker_daemon_config:
+  ipv6: false
+  log-driver: local
+  log-opts:
+    max-size: 10m
+    max-file: "3"

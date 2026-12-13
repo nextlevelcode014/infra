@@ -167,6 +167,7 @@ linha.
 | `artis3n.tailscale.machine` | instala e sobe na tailnet, com `--ssh` |
 | `proxmox_host` | base do notebook do Proxmox (com `atualizacao_seguranca` e `reboot_watch` no `meta`): bateria em `Long_Life` (conservation mode); `vmbr1` dos LXCs com `ip_forward` e NAT, sem tocar a `vmbr0`; `lab-acl.timer`, que repõe a ACL do `lab@pve` nos VMIDs 900–999 (ADR 0017); `vmbr2` do lab, que só sai para a internet (ADR 0021) |
 | `lxc_flags` | exceção: aplica flags do container (ver abaixo) |
+| `docker_daemon` | o único que escreve o `/etc/docker/daemon.json`, com o `docker_daemon_config` do grupo (ADR 0062, `docs/docker-daemon.md`); para se o host tem opção não declarada e só reinicia o Docker se o conteúdo mudou; chamado por `lxc_dns`, `pi_host`, `vps_host` e `forgejo_runner`, antes de instalar o Docker |
 | `caddy` | binário custom (DNS-01) + Caddyfile + systemd drop-in; `caddy_caddyfile_template` escolhe o Caddyfile do host (Proxmox, VPS ou Pi); binário amd64 ou arm64 pela arquitetura |
 | `compose_stack` | ciclo do compose de todo role de serviço: diretório (`tasks_from: dir`), render do `compose.yml.j2` de quem chamou, `up` com `pull: missing` ou standby (`docs/padrao-de-role.md`, "Compose") |
 | `forgejo` | compose do Forgejo + Postgres |

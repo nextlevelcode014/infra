@@ -96,6 +96,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0059](0059-trava-do-sops-mora-no-plugin-do-claude-config.md) | A trava do sops mora no plugin do claude-config e vale no Codex | Aceita |
 | [0060](0060-log-do-caddy-do-proxmox-so-com-o-comeco-do-caminho.md) | O log do Caddy do Proxmox guarda só o começo do caminho e vai num tenant próprio | Aceita |
 | [0061](0061-alloy-no-host-do-proxmox-pelo-pacote.md) | O Alloy do host do Proxmox vem do .deb oficial, sem Docker | Aceita |
+| [0062](0062-daemon-json-do-docker-com-um-dono-so.md) | O daemon.json do Docker tem um dono só e é declarado inteiro | Aceita |
 
 ## Modelo
 

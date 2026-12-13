@@ -83,3 +83,10 @@
     name: fail2ban
     state: started
     enabled: true
+
+# --- Docker --------------------------------------------------------------------
+# Quem instala o Docker são os roles de serviço (anubis, uptime_kuma,
+# mailserver). Aqui, antes de todos, só as opções dele.
+- name: Configurar o daemon do Docker
+  ansible.builtin.include_role:
+    name: docker_daemon

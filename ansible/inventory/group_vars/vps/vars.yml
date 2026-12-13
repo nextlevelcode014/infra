@@ -1,8 +1,9 @@
 ---
 # Log dos containers com rotação (o padrão do json-file cresce sem limite e
 # lota o disco pequeno da VPS). Vale para container criado depois da mudança:
-# os que já existem mantêm o log antigo até serem recriados.
-docker_daemon_options:
+# os que já existem mantêm o log antigo até serem recriados. É o
+# /etc/docker/daemon.json inteiro (docs/docker-daemon.md).
+docker_daemon_config:
   log-driver: json-file
   log-opts:
     max-size: 10m

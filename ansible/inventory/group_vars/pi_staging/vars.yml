@@ -6,6 +6,10 @@
 ts_ip: "{{ ansible_host }}"
 lan_ip: "{{ ansible_host }}"
 
+# LXC que se passa pelo Pi: o DNS de um e o data-root do outro
+# (docs/docker-daemon.md).
+docker_daemon_config: "{{ lxc_docker_daemon_config | combine(pi_docker_daemon_config) }}"
+
 # Sem backup: cairia no repositório de produção (ver vars.yml). O
 # borg_client continua instalando o acesso, para ensaiar restore aqui.
 borg_backup_enabled: false

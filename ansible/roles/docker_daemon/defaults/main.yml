@@ -1,0 +1,14 @@
+---
+# As opções do host ficam em docker_daemon_config, no group_vars do grupo
+# (docs/docker-daemon.md). Sem valor aqui de propósito: host novo sem a
+# variável falha, em vez de ficar com o padrão do Docker.
+
+# Opções que o host tem, o código não declara e podem sair. Nome da chave, ou
+# chave.subchave (log-opts.max-size). Vazio, qualquer sobra para o playbook.
+docker_daemon_remover: []
+
+# false: quem chama reinicia, lendo docker_daemon_gravacao.
+docker_daemon_reiniciar: true
+
+docker_daemon_arquivo: /etc/docker/daemon.json
+docker_daemon_binario: /usr/bin/dockerd

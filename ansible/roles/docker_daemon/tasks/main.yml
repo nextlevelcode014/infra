@@ -1,0 +1,98 @@
+---
+# O único que escreve o /etc/docker/daemon.json (ADR 0062). Roda antes de o
+# Docker ser instalado: no Pi, ele subiria com o data-root fora do LUKS.
+- name: Exigir as opções declaradas e uma fonte só
+  ansible.builtin.assert:
+    that:
+      - docker_daemon_config is defined
+      - docker_daemon_config is mapping
+      - docker_daemon_options | default({}) | length == 0
+    fail_msg: >-
+      Declare docker_daemon_config no group_vars do grupo e não use o
+      docker_daemon_options, que faria o geerlingguy.docker escrever o mesmo
+      arquivo (docs/docker-daemon.md).
+
+- name: Procurar o daemon.json
+  ansible.builtin.stat:
+    path: "{{ docker_daemon_arquivo }}"
+  register: docker_daemon_stat
+
+- name: Ler as opções que o host tem
+  ansible.builtin.slurp:
+    src: "{{ docker_daemon_arquivo }}"
+  register: docker_daemon_lido
+  when: docker_daemon_stat.stat.exists
+
+# Compara o conteúdo, não o texto: só a formatação diferente reiniciaria o
+# Docker, e todos os containers do host com ele.
+- name: Guardar as opções que o host tem
+  ansible.builtin.set_fact:
+    docker_daemon_atual: "{{ docker_daemon_lido.content | b64decode | from_json if docker_daemon_stat.stat.exists else {} }}"
+
+- name: Recusar opção do host que o código não declara
+  ansible.builtin.assert:
+    that: docker_daemon_sobras | from_json | difference(docker_daemon_remover) | length == 0
+    fail_msg: >-
+      {{ docker_daemon_arquivo }} tem opção que o docker_daemon_config não declara:
+      {{ docker_daemon_sobras | from_json | difference(docker_daemon_remover) | sort | join(', ') }}.
+      Declare-a no group_vars ou autorize a remoção com docker_daemon_remover
+      (docs/docker-daemon.md).
+  vars:
+    docker_daemon_sobras: >-
+      {%- set r = [] -%}
+      {%- for k, v in docker_daemon_atual.items() -%}
+      {%- if k not in docker_daemon_config -%}
+      {%- set _ = r.append(k) -%}
+      {%- elif v is mapping and docker_daemon_config[k] is mapping -%}
+      {%- for s in v if s not in docker_daemon_config[k] -%}
+      {%- set _ = r.append(k ~ '.' ~ s) -%}
+      {%- endfor -%}
+      {%- endif -%}
+      {%- endfor -%}
+      {{ r | to_json }}
+
+- name: Criar o diretório de configuração do Docker
+  ansible.builtin.file:
+    path: "{{ docker_daemon_arquivo | dirname }}"
+    state: directory
+    mode: "0755"
+  register: docker_daemon_dir
+
+- name: Ver se o Docker já está instalado
+  ansible.builtin.stat:
+    path: "{{ docker_daemon_binario }}"
+  register: docker_daemon_instalado
+
+# O dockerd recusa opção desconhecida ao subir: validar antes de gravar evita
+# descobrir isso com ele parado. Host novo ainda não tem o binário. No --check
+# de um host novo, o diretório acima não chega a ser criado.
+- name: Gravar o daemon.json
+  ansible.builtin.copy:
+    dest: "{{ docker_daemon_arquivo }}"
+    content: "{{ docker_daemon_config | to_nice_json }}\n"
+    mode: "0644"
+    backup: true
+    validate: "{{ docker_daemon_binario ~ ' --validate --config-file=%s' if docker_daemon_instalado.stat.exists else omit }}"
+  register: docker_daemon_gravacao
+  when:
+    - docker_daemon_atual != docker_daemon_config
+    - not (ansible_check_mode and docker_daemon_dir is changed)
+
+- name: Reiniciar o Docker que estava rodando
+  when:
+    - docker_daemon_reiniciar | bool
+    - docker_daemon_gravacao is changed
+  block:
+    - name: Ver se o Docker está rodando
+      ansible.builtin.command: systemctl is-active docker
+      register: docker_daemon_servico
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    # Não sobe um Docker que estava parado: pode ser de propósito.
+    - name: Reiniciar o Docker para ler as opções novas
+      ansible.builtin.systemd_service:
+        name: docker
+        state: restarted
+      when: docker_daemon_servico.rc == 0

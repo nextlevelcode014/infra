@@ -102,15 +102,13 @@
 
 - name: Configurar o Docker para jobs descartáveis
   ansible.builtin.include_role:
+    name: docker_daemon
+
+- name: Instalar o Docker
+  ansible.builtin.include_role:
     name: geerlingguy.docker
   vars:
     docker_install_compose_plugin: false
-    docker_daemon_options:
-      ipv6: false
-      log-driver: local
-      log-opts:
-        max-size: 10m
-        max-file: "3"
   when: not ansible_check_mode
 
 - name: Criar a conta de serviço

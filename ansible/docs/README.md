@@ -15,6 +15,7 @@ modelo.
 | `pi-recuperacao.md` | Pi no lugar do Proxmox (contingência) e a volta |
 | `proxmox.md` | host do Proxmox (notebook): bateria, a rede dos LXCs e a atualização do host, dos LXCs e da VM do runner |
 | `lxc-dns.md` | DNS por TLS dos LXCs, MagicDNS, Docker, aplicação e rollback |
+| `docker-daemon.md` | opções do Docker de cada host (`daemon.json`): mudar, opção não declarada e rollback |
 | `vps.md` | base da VPS, atualização e VPS nova |
 | `caddy.md` | os três Caddys (Proxmox, VPS, Pi) e a troca do token da Cloudflare |
 | `backup.md` | borgmatic, monitor push e serviço novo com backup |

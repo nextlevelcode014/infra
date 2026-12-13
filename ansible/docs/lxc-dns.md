@@ -103,9 +103,10 @@ não executar apenas para testar a existência da referência.
   receber consultas sem correspondência. Falha de provedores não remove `~.`.
 
 O listener usa `docker0.ipv4.address`, ou `172.17.0.1` antes do Docker existir.
-Declare `lxc_dns_docker_address` se usar outra ponte. Ele não ocupa a porta LAN
-usada pelo AdGuard no pi-lab. Outras opções do daemon, como `data-root`, são
-preservadas; DNS explícito nos composes mantém sua política.
+Troque o `lxc_dns_docker_address` no `group_vars/lxc` se usar outra ponte. Ele não ocupa a porta LAN
+usada pelo AdGuard no pi-lab. O `daemon.json` é declarado inteiro
+([`docker-daemon.md`](docker-daemon.md)): opção que o host tenha a mais para
+o playbook em vez de se perder; DNS explícito nos composes mantém sua política.
 
 ## Testes locais
 
@@ -278,44 +279,11 @@ reiniciou o daemon. Os containers de aplicações estavam parados e continuam
 parados; somente os containers temporários de consulta foram criados e
 removidos com `--rm`. Nenhum pacote ou imagem foi instalado.
 
-O ensaio usou inventário temporário isolado para não carregar o vault inteiro:
-o role DNS de staging não precisa de segredos. Para reproduzir essa seleção,
-de dentro de `ansible/`:
-
-```bash
-mkdir -p /tmp/pr69-staging
-cat > /tmp/pr69-staging/inventory.yml <<'EOF'
-all:
-  children:
-    lxc:
-      hosts:
-        pi-lab:
-          ansible_host: 10.50.0.203
-          ansible_user: root
-          ansible_ssh_private_key_file: ~/.ssh/id_ed25519.pub
-          ansible_ssh_common_args: '-J root@<proxmox_host>'
-          lxc_vmid: 203
-    staging:
-      hosts:
-        pi-lab: {}
-    pi_staging:
-      hosts:
-        pi-lab: {}
-EOF
-ansible-playbook -i /tmp/pr69-staging/inventory.yml playbooks/lxc-dns.yml --limit pi_staging --list-hosts
-ansible-playbook -i /tmp/pr69-staging/inventory.yml playbooks/lxc-dns.yml --limit pi_staging --check --diff
-```
-
-Confira: substitua `<proxmox_host>` pelo host do salto; somente `pi-lab` deve
-aparecer. Esse inventário valida o playbook DNS isolado, não os playbooks
-completos do Pi. A criação é manual porque exige confirmar o alvo e seu acesso.
-Após o snapshot e com janela autorizada, rode o mesmo comando sem `--check
---diff` e repita para conferir `changed=0`:
-
-```bash
-ansible-playbook -i /tmp/pr69-staging/inventory.yml playbooks/lxc-dns.yml --limit pi_staging
-ansible-playbook -i /tmp/pr69-staging/inventory.yml playbooks/lxc-dns.yml --limit pi_staging
-```
+O ensaio usou um inventário temporário isolado, sem o `group_vars` do repo.
+Isso não funciona mais: o endereço da ponte e o `daemon.json` inteiro vêm de
+lá ([`docker-daemon.md`](docker-daemon.md)). Para repetir no pi-lab, use o
+inventário do repo com `--limit pi_staging`, como no passo 2 da aplicação,
+abaixo.
 
 O teste Docker executado antes e depois de cada reinício foi:
 

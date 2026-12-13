@@ -149,34 +149,15 @@
     mode: "0775"
 
 # --- Docker -----------------------------------------------------------------
-# data-root no volume cifrado cifra também os volumes nomeados e as
-# imagens. containerd-snapshotter:false é ESSENCIAL: o Docker >=25 guarda as
-# imagens em /var/lib/containerd (na raiz!) ignorando o data-root; com o
-# snapshotter desligado (overlay2) elas também vão para o volume cifrado.
-# A chave é uma válvula de escape temporária do Docker — rever em upgrades.
-# Não é o docker_daemon_options do geerlingguy.docker de propósito: ele grava
-# o daemon.json depois de instalar o pacote, e o docker-ce sobe na instalação
-# — num host novo, o Docker criaria /var/lib/docker na raiz, fora do LUKS.
-
-- name: Criar diretório de config do Docker
-  ansible.builtin.file:
-    path: /etc/docker
-    state: directory
-    mode: "0755"
+# As opções estão no group_vars/pi_hosts. Antes de instalar o pacote: o
+# docker-ce sobe na instalação e, num host novo sem o daemon.json, criaria
+# /var/lib/docker na raiz, fora do LUKS.
 
 - name: Configurar o data-root do Docker no volume cifrado
-  ansible.builtin.copy:
-    dest: /etc/docker/daemon.json
-    mode: "0644"
-    content: |
-      {
-      {% if 'lxc' in group_names %}
-        "dns": ["{{ lxc_dns_docker_address | default(ansible_facts.docker0.ipv4.address | default('172.17.0.1')) }}"],
-      {% endif %}
-        "data-root": "{{ secure_mount_dir }}/docker",
-        "features": { "containerd-snapshotter": false }
-      }
-  register: pi_docker_daemon_json
+  ansible.builtin.include_role:
+    name: docker_daemon
+  vars:
+    docker_daemon_reiniciar: false
 
 - name: Criar diretório de drop-in do Docker
   ansible.builtin.file:
@@ -221,7 +202,7 @@
     name: docker
     state: restarted
     daemon_reload: true
-  when: pi_docker_daemon_json is changed or pi_docker_dropin is changed
+  when: docker_daemon_gravacao is changed or pi_docker_dropin is changed
 
 - name: Criar as redes Docker compartilhadas
   community.docker.docker_network:

@@ -106,4 +106,5 @@
     group: root
 
 - name: Apontar o Docker ao resolvedor local
-  ansible.builtin.include_tasks: docker.yml
+  ansible.builtin.include_role:
+    name: docker_daemon
