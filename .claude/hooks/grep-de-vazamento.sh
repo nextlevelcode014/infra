@@ -15,8 +15,9 @@
 #             `git add x && git commit` e `-a`, que o índice sozinho não mostra
 #             quando o hook roda. Arquivo novo adicionado no mesmo comando
 #             escapa daqui, e por isso o push existe.
-#   push   -> tudo que a branch tem a mais que a default do origin. É o push
-#             que publica, então esse é o portão que garante a regra.
+#   push   -> cada commit que a branch tem a mais que a default do origin,
+#             porque o push publica o histórico, e não só o resultado. Esse é
+#             o portão que garante a regra.
 #
 # Contrato: o Claude Code manda um JSON no stdin. Saída 0 libera; saída 2
 # bloqueia e o stderr volta ao modelo como motivo. Falha inesperada libera:
@@ -67,5 +68,7 @@ saida="$(python3 "$raiz/verificar.py" privacidade "${revisoes[@]}" 2>&1)"
 {
   echo "Bloqueado pelo hook grep-de-vazamento ($acao): $saida"
   echo "O repo é público. Use variável no código e placeholder nos docs (<tailnet>.ts.net, <ts_ip>); veja AGENTS.md."
+  [[ "$acao" == push ]] &&
+    echo "Tire o valor dos commits apontados, reescrevendo a branch: um commit por cima não o apaga do histórico."
 } >&2
 exit 2

@@ -36,7 +36,34 @@ def git(*args):
 
 
 def conferir_privacidade(base, head=None):
-    """Sem head, compara a base com a árvore de trabalho (arquivos rastreados)."""
+    """Sem head, compara a base com a árvore de trabalho (arquivos rastreados).
+
+    Com head, confere cada commit de base..head, e não só o resultado: o push
+    publica o histórico, então o valor posto num commit e tirado no seguinte
+    já vazou, mesmo com squash merge. Merge é comparado com o primeiro pai, e
+    por isso o resultado também é conferido: um merge que mantém o valor que a
+    base já tirou não acrescenta linha nenhuma em relação a esse pai.
+    """
+    if head is None:
+        conferir_diff(base)
+        return
+    erros = []
+    for commit in git("rev-list", "--reverse", f"{base}..{head}", "--").decode().split():
+        try:
+            conferir_diff(f"{commit}^", commit)
+        except ValueError as erro:
+            # Só o SHA: o título do commit pode trazer o valor, e o log da CI
+            # é público.
+            erros.append(f"commit {commit[:12]}: {erro}")
+    try:
+        conferir_diff(git("merge-base", base, head).decode().strip(), head)
+    except ValueError as erro:
+        erros.append(f"resultado da branch: {erro}")
+    if erros:
+        raise ValueError("\n".join(erros))
+
+
+def conferir_diff(base, head=None):
     arquivo = ""
     suspeitos = set()
     revisoes = [base] if head is None else [base, head]
