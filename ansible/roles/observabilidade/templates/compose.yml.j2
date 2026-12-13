@@ -71,6 +71,9 @@ services:
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
       GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
       GF_NEWS_NEWS_FEED_ENABLED: "false"
+      # Sem avatar do Gravatar: o servidor mandaria para lá o hash do e-mail
+      # de quem usa a interface.
+      GF_SECURITY_DISABLE_GRAVATAR: "true"
       # Plugins só pela imagem (ADR 0039): sem baixar nada do grafana.com ao
       # subir, sem instalar pela interface. A tag fixa o que roda.
       GF_PLUGINS_PREINSTALL_DISABLED: "true"
