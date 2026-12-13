@@ -115,6 +115,12 @@ def terraform(copia, roots, formatar, ambiente, espelho):
     else:
         config.touch()
     ambiente = {**ambiente, "TF_CLI_CONFIG_FILE": str(config), "TF_IN_AUTOMATION": "1"}
+    # O init baixa os providers. No sandbox do agente, a rede só libera o
+    # registry pelo proxy; sem proxy no ambiente, nada é repassado.
+    for nome in ("HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY"):
+        for chave in (nome, nome.lower()):
+            if chave in os.environ:
+                ambiente[chave] = os.environ[chave]
     executar(["tofu", "version"], copia, ambiente)
     for pasta in sorted(formatar):
         executar(["tofu", "fmt", "-check", "-diff", "-no-color"], copia / pasta, ambiente)

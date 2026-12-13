@@ -117,8 +117,11 @@ com os providers sob `registry.opentofu.org/`, o registry do lock: uma
 árvore em `registry.terraform.io/` não serve.
 Se faltar uma versão do lock, a inicialização falha. O root Proxmox
 recebe uma chave pública fictícia no diretório temporário. O ambiente
-descarta configurações e variáveis da sessão, incluindo credenciais,
-inventário operacional e configurações de proxy. O teste Forgejo precisa
+descarta configurações e variáveis da sessão, incluindo credenciais e
+inventário operacional. A exceção é o proxy: `HTTP_PROXY`, `HTTPS_PROXY` e
+`NO_PROXY` (maiúsculas ou minúsculas), se existirem, chegam aos comandos do
+OpenTofu, porque o `init` baixa os providers. O Ansible e o Go não os
+recebem. O teste Forgejo precisa
 conseguir abrir um socket em `127.0.0.1`. Se o ambiente negar a abertura
 desse socket, registre a limitação e repita onde o loopback local seja
 permitido.
