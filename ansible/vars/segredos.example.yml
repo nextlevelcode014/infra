@@ -8,7 +8,7 @@
 
 # Tailnet e IPs Tailscale. Não são segredo: ficam cifrados só para não aparecerem
 # no repo público. vars.yml os expõe como tailnet, proxmox_host,
-# pi_tailscale_ip, forgejo_tailscale_ip e vps_tailscale_ip. O IP de cada nó é o de
+# pi_tailscale_ip, forgejo_tailscale_ip, vps_tailscale_ip e caddy_proxmox_tailscale_ip. O IP de cada nó é o de
 # `tailscale ip -4` nele, ou a coluna da esquerda de `tailscale status`.
 # Mora no all.sops.yaml (ADR 0052): vault_tailnet.
 # Mora no all.sops.yaml (ADR 0052): vault_proxmox_tailscale_ip.
@@ -16,6 +16,7 @@
 # Mora no all.sops.yaml (ADR 0052): vault_forgejo_lxc_tailscale_ip.
 # Mora no all.sops.yaml (ADR 0052): vault_observabilidade_tailscale_ip.
 # Mora no all.sops.yaml (ADR 0052): vault_vps_tailscale_ip.
+# Mora no all.sops.yaml (ADR 0052): vault_caddy_proxmox_tailscale_ip.
 
 # Token da API do Proxmox (ansible@pve / ansible-token), usado pelos módulos
 # community.proxmox.*

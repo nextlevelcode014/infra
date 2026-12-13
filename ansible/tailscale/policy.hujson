@@ -148,11 +148,12 @@
         },
 
         // --- Observabilidade ---------------------------------------------------
-        // O Alloy da VPS e o do Pi enviam o journal ao Loki (3100), e o
+        // O Alloy da VPS, o do Pi e o do LXC do Caddy do Proxmox enviam o
+        // journal ao Loki (3100), e o
         // Prometheus coleta as métricas do Caddy da VPS (2020). O Grafana
         // (3000) passa pelo grant do Caddy do Proxmox acima.
         {
-            "src": ["tag:vps", "tag:pi"],
+            "src": ["tag:vps", "tag:pi", "tag:caddy"],
             "dst": ["tag:observabilidade"],
             "ip":  ["tcp:3100"],
         },
@@ -372,11 +373,12 @@
             "src":  "tag:public",
             "deny": ["tag:pi:22", "tag:pi:53", "tag:caddy:443"],
         },
-        // O Caddy do Proxmox alcança os backends e o Uptime Kuma, e só eles.
+        // O Caddy do Proxmox alcança os backends, o Uptime Kuma e a entrada
+        // do Loki, e só eles.
         {
             "src":    "tag:caddy",
-            "accept": ["tag:pi:6868", "tag:pi:11000", "tag:proxmox-lxc:3000", "tag:proxmox-lxc:8080", "tag:proxmox-lxc:4000", "tag:observabilidade:2586", "tag:caddy-vps:443"],
-            "deny":   ["tag:pi:22", "tag:pi:53", "tag:proxmox:8006", "tag:vps:22", "tag:observabilidade:3100"],
+            "accept": ["tag:pi:6868", "tag:pi:11000", "tag:proxmox-lxc:3000", "tag:proxmox-lxc:8080", "tag:proxmox-lxc:4000", "tag:observabilidade:2586", "tag:observabilidade:3100", "tag:caddy-vps:443"],
+            "deny":   ["tag:pi:22", "tag:pi:53", "tag:proxmox:8006", "tag:vps:22", "tag:observabilidade:22", "tag:observabilidade:9090"],
         },
         // O host do Proxmox só avisa o Uptime Kuma; não administra a VPS.
         {

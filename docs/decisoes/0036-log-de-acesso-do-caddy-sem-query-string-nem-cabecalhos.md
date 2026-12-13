@@ -1,6 +1,6 @@
 # 0036. O log de acesso do Caddy sai sem query string nem cabeçalhos
 
-- **Status:** Aceita
+- **Status:** Aceita, complementada pela 0060
 - **Data:** 2026-12-04
 
 ## Contexto

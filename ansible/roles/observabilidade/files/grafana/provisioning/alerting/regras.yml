@@ -290,3 +290,36 @@ groups:
         annotations:
           summary: >-
             {{ if $values.A }}Nenhuma linha de {{ $labels.servico }} no Loki em 15 min{{ else }}sem valor para avaliar os logs{{ end }}
+
+      # A do Caddy do Proxmox (ADR 0060). O sinal de vida são os monitores do
+      # Uptime Kuma nos sites do *.lab, um pedido por minuto cada. Com o Kuma
+      # ou a VPS fora, dispara também, com o Caddy saudável: por isso é aviso.
+      # Se o LXC do Caddy cai, quem diz é a Alvo sem coleta.
+      - uid: infra-logs-caddy-proxmox
+        title: Fonte sem logs (caddy-proxmox)
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 900, to: 0 }
+            datasourceUid: loki-caddy-proxmox
+            model:
+              refId: A
+              expr: absent_over_time({servico="caddy-proxmox"}[15m])
+              queryType: instant
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              datasource: { type: __expr__, uid: __expr__ }
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels:
+          severidade: aviso
+        annotations:
+          summary: >-
+            {{ if $values.A }}Nenhuma linha de {{ $labels.servico }} no Loki em 15 min{{ else }}sem valor para avaliar os logs{{ end }}

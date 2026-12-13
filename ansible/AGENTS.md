@@ -102,6 +102,7 @@ usadas depois.
 | `playbooks/uptime-kuma.yml` | `vps` | Uptime Kuma na VPS (fora de casa), em `uptime.lab` pelo Caddy da VPS |
 | `playbooks/alloy-vps.yml` | `vps` | Alloy da VPS: journal do Caddy e log do Uptime Kuma (driver `journald`, ADR 0049) ao Loki da observabilidade, pela tailnet; aplicar depois do `observabilidade.yml` |
 | `playbooks/alloy-pi.yml` | `rpi` | Alloy do Pi: kernel e systemd do journal ao Loki, no tenant `pi` (nunca no pi-lab); aplicar depois do `observabilidade.yml` |
+| `playbooks/alloy-caddy.yml` | `caddy` | Alloy do LXC do Caddy do Proxmox: journal do Caddy ao Loki, no tenant `caddy-proxmox` (ADR 0060); aplicar depois do `observabilidade.yml` e do `caddy.yml` |
 | `playbooks/node-exporter.yml` | `proxmox`, `rpi`, `vps` | `node_exporter` do apt, só no IP Tailscale, para o Prometheus da observabilidade (ADR 0042) |
 | `playbooks/immich.yml` | `pi_hosts` | Immich do Pi + backup Borg |
 | `playbooks/pi-completo.yml` | `pi_hosts` | Pi inteiro na ordem certa; com `-e pi_restaurar_tudo=RESTAURAR_PI` traz os dados do Borg antes (`docs/pi-reconstrucao.md`) |

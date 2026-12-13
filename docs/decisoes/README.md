@@ -70,7 +70,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0033](0033-proxmox-e-convidados-atualizados-por-um-playbook-generico.md) | Proxmox e convidados atualizados por um playbook genérico, com segurança automática | Aceita |
 | [0034](0034-registro-do-runner-declarado-no-group-vars.md) | Os registros do runner ficam declarados no group_vars, não em `-e` | Aceita |
 | [0035](0035-cloud-init-do-runner-so-no-primeiro-boot.md) | O cloud-init da VM do runner só roda no primeiro boot | Aceita |
-| [0036](0036-log-de-acesso-do-caddy-sem-query-string-nem-cabecalhos.md) | O log de acesso do Caddy sai sem query string nem cabeçalhos | Aceita |
+| [0036](0036-log-de-acesso-do-caddy-sem-query-string-nem-cabecalhos.md) | O log de acesso do Caddy sai sem query string nem cabeçalhos | Aceita, complementada pela 0060 |
 | [0037](0037-observabilidade-com-o-que-o-ensaio-fixou.md) | A observabilidade leva ao infra o que o ensaio fixou | Aceita |
 | [0038](0038-alertas-da-observabilidade-pelo-ntfy-do-proprio-lxc.md) | Os alertas da observabilidade avisam pelo ntfy do próprio LXC | Aceita, complementada pela 0043 e pela 0047 |
 | [0039](0039-plugins-do-grafana-so-pela-imagem.md) | Os plugins do Grafana vêm só da imagem | Aceita, complementada pela 0057 |
@@ -94,6 +94,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0057](0057-grafana-confere-plugins-so-com-a-chave-embutida.md) | O Grafana confere os plugins só com a chave embutida no binário | Aceita |
 | [0058](0058-agente-trabalha-no-infra-num-sandbox-sbx-pela-conta-agent.md) | O agente trabalha no infra num sandbox sbx, pela conta `agent`, sem modo clone | Aceita |
 | [0059](0059-trava-do-sops-mora-no-plugin-do-claude-config.md) | A trava do sops mora no plugin do claude-config e vale no Codex | Aceita |
+| [0060](0060-log-do-caddy-do-proxmox-so-com-o-comeco-do-caminho.md) | O log do Caddy do Proxmox guarda só o começo do caminho e vai num tenant próprio | Aceita |
 
 ## Modelo
 

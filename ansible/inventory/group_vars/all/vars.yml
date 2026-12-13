@@ -74,6 +74,8 @@ observabilidade_loki_porta: 3100
 observabilidade_tailscale_ip: "{{ vault_observabilidade_tailscale_ip }}"
 # A loki-entrada reconhece a VPS por ele (ADR 0041).
 vps_tailscale_ip: "{{ vault_vps_tailscale_ip }}"
+# O mesmo para o LXC do Caddy do Proxmox (ADR 0060).
+caddy_proxmox_tailscale_ip: "{{ vault_caddy_proxmox_tailscale_ip }}"
 
 # Sites do *.lab que moram no Pi: <host>.lab -> porta publicada no IP
 # Tailscale dele. O Caddy do Proxmox e o reserva do Pi leem daqui, e cada

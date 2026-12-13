@@ -109,6 +109,11 @@ observabilidade_loki_fontes:
   - tenant: pi
     ip: "{{ pi_tailscale_ip }}"
     descricao: kernel e systemd do Pi
+  - tenant: caddy-proxmox
+    ip: "{{ caddy_proxmox_tailscale_ip }}"
+    descricao: >-
+      o journal do Caddy do Proxmox (*.lab); do caminho pedido, o uri traz só
+      o primeiro trecho
 
 # Sites do Caddy do Proxmox (Caddyfile.j2 do role caddy), sob caddy_domain.
 # Com per_host, todo nome que chega ao curinga *.lab vira um valor do rótulo

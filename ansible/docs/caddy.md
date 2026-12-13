@@ -26,7 +26,8 @@ no SOPS com o nome da tabela (`inventory/group_vars/all.sops.yaml`,
 
 ## Log de acesso
 
-Só o Caddy da VPS grava log de acesso, no bloco dos domínios públicos. Ele
+O Caddy da VPS grava log de acesso no bloco dos domínios públicos, e o do
+Proxmox, no `*.lab` (abaixo). O do Pi não grava. O da VPS
 vai ao journal, junto do log do serviço, em JSON. A query string sai trocada
 por `?REDACTED` e os cabeçalhos são apagados; o `User-Agent` fica no campo
 `user_agent`. O log padrão, onde sai o de erro, leva o mesmo filtro
@@ -55,6 +56,22 @@ ssh hetzner@hetzner 'sudo journalctl -u caddy --since "<hora da aplicação>" -o
 
 Deve dar `0`. O `admin.api` fica de fora porque registra o próprio reload, um
 `POST /load` de `127.0.0.1` com cabeçalhos do cliente local, sem segredo.
+
+### No Proxmox
+
+O `*.lab` leva o mesmo filtro com uma diferença: do caminho fica só o
+primeiro trecho, porque os links de compartilhamento do Immich e do
+Nextcloud levam o segredo no caminho
+([ADR 0060](../../docs/decisoes/0060-log-do-caddy-do-proxmox-so-com-o-comeco-do-caminho.md)).
+Confira depois de aplicar, com uma chave inventada:
+
+```bash
+curl -s -o /dev/null -A conferir-log-caddy "https://immich.lab.nextlevelcode.pro/share/segredo?key=segredo"
+ssh root@proxmox 'pct exec 200 -- journalctl -u caddy --since "-2 min" -o cat' | grep conferir-log-caddy
+```
+
+Deve aparecer uma linha com `"uri":"/share"`, `status`, `duration` e
+`"user_agent":"conferir-log-caddy"`, sem `segredo` e sem `headers`.
 
 ## Operação
 

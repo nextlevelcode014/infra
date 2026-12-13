@@ -13,6 +13,19 @@
     servers :{{ caddy_metricas_porta }} {
         name metricas
     }
+
+    # O log de erro (http.log.error) grava a requisição que falhou: o mesmo
+    # filtro do log de acesso, abaixo (ADR 0036 e 0060).
+    log default {
+        output stderr
+        format filter {
+            wrap json
+            fields {
+                request>uri regexp "^(/[A-Za-z0-9._-]*)?.*" "$1"
+                request>headers delete
+            }
+        }
+    }
 }
 
 # Domínio wildcard privado. Só acessível de dentro da tailnet via
@@ -21,6 +34,25 @@
     tls {
         dns cloudflare {env.{{ caddy_cloudflare_env_var }}}
     }
+
+    # Log de acesso no stderr, que o systemd leva ao journal e o Alloy ao
+    # Loki. Do caminho fica só o primeiro trecho: o link de compartilhamento
+    # do Immich (/share/<chave>) e o do Nextcloud (/s/<token>) levam o
+    # segredo no próprio caminho (ADR 0060). Os cabeçalhos saem, e o
+    # User-Agent volta como campo próprio (ADR 0036). Sem trusted_proxies:
+    # o cliente chega direto pela tailnet.
+    log {
+        output stderr
+        format filter {
+            wrap json
+            fields {
+                request>uri regexp "^(/[A-Za-z0-9._-]*)?.*" "$1"
+                request>headers delete
+                resp_headers delete
+            }
+        }
+    }
+    log_append user_agent {http.request.header.User-Agent}
 
     # Serviço novo do Pi entra em caddy_lab_pi_routes (group_vars/all), que
     # o Caddy reserva do Pi também lê. O resto, handle aqui, e o nome também

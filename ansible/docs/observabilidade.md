@@ -2,14 +2,14 @@
 
 `playbooks/observabilidade.yml` sobe Prometheus, Loki, Grafana, o ntfy dos
 avisos e o investigador de incidentes no LXC `observabilidade` (VMID 205). `playbooks/alloy-vps.yml` põe na VPS o Alloy,
-que envia o journal do Caddy e o log do Uptime Kuma ao Loki, e `playbooks/alloy-pi.yml` põe no Pi o
-que envia o kernel e o systemd. O primeiro alvo é o Caddy da VPS, no
+que envia o journal do Caddy e o log do Uptime Kuma ao Loki, `playbooks/alloy-pi.yml` põe no Pi o
+que envia o kernel e o systemd, e `playbooks/alloy-caddy.yml` põe no LXC do Caddy do Proxmox o que envia o journal do Caddy. O primeiro alvo é o Caddy da VPS, no
 caminho do Forgejo ([plano](../../docs/planos/observabilidade.md), etapa 5).
 
 | O quê | Onde |
 |---|---|
 | Interface | `https://grafana.lab.nextlevelcode.pro` (Caddy → `observabilidade-lxc:3000`), usuário `admin` |
-| Logs | Loki atrás da `loki-entrada` em `<ts_ip do LXC>:3100`, só na tailnet e só para o envio; o Alloy da VPS (tenant `vps`: `caddy-vps` e `uptime-kuma`) e o do Pi (tenant `pi`) enviam para lá |
+| Logs | Loki atrás da `loki-entrada` em `<ts_ip do LXC>:3100`, só na tailnet e só para o envio; o Alloy da VPS (tenant `vps`: `caddy-vps` e `uptime-kuma`), o do Pi (tenant `pi`) e o do LXC do Caddy do Proxmox (tenant `caddy-proxmox`) enviam para lá |
 | Métricas | Prometheus no `127.0.0.1:9090` do LXC; coleta os alvos de `observabilidade_alvos`: os dois Caddys (`:2020`), o Anubis do forge (pelo Caddy da VPS), o Forgejo (`forgejo-lxc:3000`, com token) e o `node_exporter` do Proxmox, do Pi e da VPS (`:9100`) |
 | Dados | volumes `observabilidade_*` do Docker, em `/opt/observabilidade` |
 | Painéis | *Infra → Caddy da VPS*, *Caminho do forge*, *Hosts* e *Caddy do Proxmox*, versionados em `roles/observabilidade/files/grafana/paineis/` |
@@ -37,14 +37,17 @@ As decisões estão nos ADRs
 (o investigador, as redes dele e a saída pelo proxy) e
 [0049](../../docs/decisoes/0049-log-de-container-pelo-driver-journald.md)
 (log de container pelo driver `journald` e regra que não vai ao
-investigador).
+investigador) e
+[0060](../../docs/decisoes/0060-log-do-caddy-do-proxmox-so-com-o-comeco-do-caminho.md)
+(o log do Caddy do Proxmox, no tenant dele).
 
 ## Antes de aplicar
 
 - **No SOPS** (`inventory/group_vars/all.sops.yaml`,
   [`docs/segredos.md`](../../docs/segredos.md)): `vault_observabilidade_tailscale_ip`,
-  `vault_vps_tailscale_ip` e `vault_pi_tailscale_ip`, pelos quais a entrada
-  do Loki reconhece a VPS e o Pi,
+  `vault_vps_tailscale_ip`, `vault_pi_tailscale_ip` e
+  `vault_caddy_proxmox_tailscale_ip`, pelos quais a entrada do Loki
+  reconhece a VPS, o Pi e o LXC do Caddy,
   `vault_forgejo_metricas_token`, que o Prometheus manda ao `/metrics` do
   Forgejo (`openssl rand -hex 32`), `vault_observabilidade_grafana_senha`,
   `vault_observabilidade_ntfy_leitor_senha`,
@@ -56,7 +59,7 @@ investigador).
   investigador fica fora do `up` (ver "Ligar o investigador").
   O IP do LXC só existe depois do passo 2 da instalação.
 - **Na ACL** (`tailscale/policy.hujson`): a tag `tag:observabilidade` e os
-  grants VPS e Pi → `tcp:3100`, Caddy do Proxmox → `tcp:2586` (ntfy) e, da
+  grants VPS, Pi e Caddy do Proxmox → `tcp:3100`, Caddy do Proxmox → `tcp:2586` (ntfy) e, da
   observabilidade, para os alvos de métricas: Caddy da VPS e do Proxmox
   `tcp:2020`, Forgejo `tcp:3000` e Proxmox, Pi e VPS `tcp:9100`. O Grafana usa o grant já existente do Caddy
   do Proxmox para a `tcp:3000` dos LXCs.
@@ -111,6 +114,7 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
    ssh root@proxmox 'pct exec 205 -- tailscale ip -4'
    ssh hetzner@hetzner 'tailscale ip -4'                 # vault_vps_tailscale_ip
    ssh ubuntu@nextlevelcode 'tailscale ip -4'            # vault_pi_tailscale_ip
+   ssh root@proxmox 'pct exec 200 -- tailscale ip -4'    # vault_caddy_proxmox_tailscale_ip
    openssl rand -base64 32                                # senha do Grafana
    openssl rand -hex 16                                   # senha do leitor
    printf 'tk_%s\n' "$(openssl rand -hex 15 | cut -c1-29)"  # token do Grafana no ntfy
@@ -120,13 +124,14 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
    Guarde também a senha do `leitor` no gerenciador de senhas: é ela que
    entra no app do celular (passo 12).
 
-   Confira que os três batem com o host (o valor sai mascarado, por isso a
+   Confira que os quatro batem com o host (o valor sai mascarado, por isso a
    comparação em vez de um `debug`):
 
    ```bash
    ansible localhost -m assert -e "ip=$(ssh root@proxmox 'pct exec 205 -- tailscale ip -4')" -a "that='observabilidade_tailscale_ip == ip'"
    ansible localhost -m assert -e "ip=$(ssh hetzner@hetzner 'tailscale ip -4')" -a "that='vps_tailscale_ip == ip'"
    ansible localhost -m assert -e "ip=$(ssh ubuntu@nextlevelcode 'tailscale ip -4')" -a "that='pi_tailscale_ip == ip'"
+   ansible localhost -m assert -e "ip=$(ssh root@proxmox 'pct exec 200 -- tailscale ip -4')" -a "that='caddy_proxmox_tailscale_ip == ip'"
    ```
 
 6. **A stack:**
@@ -137,7 +142,7 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
 
    Confira: `ssh root@proxmox 'pct exec 205 -- docker ps --format "{{.Names}} {{.Status}}"'`
    mostra os cinco containers `Up`. No Grafana, *Alerting → Alert rules*
-   lista as cinco regras da pasta *Infra*. Até o passo 8 é normal as duas
+   lista as oito regras da pasta *Infra*. Até o passo 8 é normal as
    *Fonte sem logs* dispararem: os Alloys ainda não enviam a este Loki. Até o
    passo 7, a *Alvo sem coleta* também, para os alvos que ainda não abriram
    as métricas.
@@ -178,8 +183,29 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
    O `alloy-pi.yml` exige o volume cifrado do Pi aberto: o data-root do
    Docker fica nele.
 
+   O do LXC do Caddy vem depois do `caddy.yml` (passo 7), que põe o filtro
+   no log: antes, faça a conferência de [`caddy.md`](caddy.md), "No Proxmox".
+   Na primeira vez, o playbook encurta sozinho a leitura inicial para 1 min.
+   As 12 h do padrão levariam ao Loki as linhas de erro de antes do filtro,
+   com o caminho inteiro e os cabeçalhos (ADR 0060):
+
+   ```bash
+   ansible-playbook playbooks/alloy-caddy.yml --check --diff
+   ansible-playbook playbooks/alloy-caddy.yml
+   ```
+
+   Confira, antes de seguir, que `{servico="caddy-proxmox"}` já mostra linhas
+   no Explore, fonte *Loki (caddy-proxmox)*: daí em diante o Alloy continua do
+   ponto em que parou, e não volta as 12 h. Aí a segunda execução repõe o
+   padrão:
+
+   ```bash
+   ansible-playbook playbooks/alloy-caddy.yml
+   ```
+
    Confira: `ssh hetzner@hetzner 'sudo docker logs --since 5m alloy-alloy-1 2>&1 | grep -c level=error'`
-   dá `0`, e o mesmo no Pi, com `ssh ubuntu@nextlevelcode`. Procure o nível,
+   dá `0`, e o mesmo no Pi, com `ssh ubuntu@nextlevelcode`, e no LXC do Caddy,
+   com `ssh root@proxmox 'pct exec 200 -- docker logs --since 5m alloy-alloy-1 2>&1' | grep -c level=error`. Procure o nível,
    e não a palavra: todo restart do Alloy escreve `node exited without
    error` em `level=info`.
 
@@ -242,7 +268,7 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
     - no Explore, a fonte de dados *Loki (pi)* mostra
       `{servico="systemd-pi"}`, e a *Loki (vps)* não mostra nada com
       `{servico=~".+-pi"}`;
-    - em *Alerting → Alert rules*, as cinco regras em *Normal*.
+    - em *Alerting → Alert rules*, as oito regras em *Normal*.
 
 12. **Assinar os avisos no celular**, à mão: no app do ntfy (Android),
     *Settings → Manage users → Add user* com o servidor
@@ -490,7 +516,8 @@ SOPS, que só você edita.
 
    O primeiro devolve `"ok": true`, a API da Anthropic com `HTTP 4xx` pelo
    proxy, `example.com` com `407` e a conexão direta sem saída. O segundo,
-   `"ok": true` com `prometheus`, `loki-vps` e `loki-pi` em `ok`.
+   `"ok": true` com `prometheus`, `loki-vps`, `loki-pi` e `loki-caddy-proxmox`
+   em `ok`.
 
 4. **Autorizar.** O investigador nasce com zero autorizações: alerta sem
    autorização vira o relatório `nao_autorizado`, sem gastar nada. Cada
@@ -961,6 +988,10 @@ protege o Loki. Depois, nesta ordem:
   (vps: uptime-kuma)* olha 26 h, pelo começo do Kuma que o backup das 03:00
   provoca. Um driver quebrado só aparece no dia seguinte. A *Aviso do Kuma
   falhou* se resolve 5 min depois da última falha, consertado ou não.
+- A *Fonte sem logs (caddy-proxmox)* vive dos monitores do Uptime Kuma, que
+  passam por esse Caddy a cada minuto. Com o Kuma ou a VPS fora, ela dispara
+  sem defeito no Caddy. O log dele traz só o primeiro trecho do caminho
+  (ADR 0060).
 - O `node_exporter` do Proxmox mede o host inteiro: os LXCs entram somados.
   O consumo de cada container não é coletado, nem o uso do thin pool do
   Proxmox, onde ficam os discos dos LXCs.
