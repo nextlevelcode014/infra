@@ -61,12 +61,13 @@ segredos continuam fora do Git.
   registre resultados e limites no PR. O merge é manual, feito pelo responsável.
 - Depois do commit e antes do push, se a mudança não for só documental,
   rode `git fetch origin`, salve `git diff origin/main...HEAD` num
-  arquivo temporário e chame o agente `revisor-infra` (`.claude/agents/`)
-  com o caminho, os SHAs e a intenção da mudança. Antes do commit o diff
+  arquivo temporário e chame o agente `revisor-infra` (`.claude/agents/`;
+  no Codex e no OpenCode, os ponteiros em `.codex/agents/` e
+  `.opencode/agents/`) com o caminho, os SHAs e a intenção da mudança. Antes do commit o diff
   sai vazio, porque a mudança ainda não está no `HEAD`. Ele só aconselha:
   decida cada achado e registre no PR o achado e o que foi feito com ele.
-  Só documental é quando todo arquivo alterado é `.md` fora de `.claude/` e
-  dos `files/` e `templates/` dos roles, e nenhum é `AGENTS.md` ou
+  Só documental é quando todo arquivo alterado é `.md` fora de `.claude/`,
+  de `.opencode/` e dos `files/` e `templates/` dos roles, e nenhum é `AGENTS.md` ou
   `CLAUDE.md`: esses Markdown são instrução para um agente (o Claude Code,
   ou o investigador, que recebe o `prompt.md`) e mudam o que ele faz.
 - Mantenha nos guias as regras e os procedimentos reutilizáveis. Registre

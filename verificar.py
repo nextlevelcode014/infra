@@ -269,6 +269,14 @@ def verificar(copia, caminhos, args, temporario, ambiente):
                 and {"files", "templates"} & set(caminho.parts):
             conferir_ansible = True
             continue
+        # A config dos agentes vem antes do desvio do Markdown: ali o .md é
+        # instrução de agente (AGENTS.md, "só documental"), não documentação.
+        # O hook que barra o sops e as regressões dele moram no plugin do
+        # claude-config (ADR 0059); o que sobra aqui não tem teste.
+        agente = {".claude": "Claude Code", ".codex": "Codex", ".opencode": "OpenCode"}.get(caminho.parts[0])
+        if agente:
+            print(f"Revisão manual da config do {agente}: {caminho}")
+            continue
         if caminho.suffix == ".md" or caminho.name == ".gitignore" or caminho == Path("verificar.py"):
             continue
         if caminho == Path(".sops.yaml"):
@@ -286,12 +294,6 @@ def verificar(copia, caminhos, args, temporario, ambiente):
             roots.add(Path("terraform"))
         elif caminho.is_relative_to("ansible/tailscale"):
             print(f"Revisão manual da política Tailscale: {caminho}")
-        elif caminho.is_relative_to(".claude"):
-            # O hook que barra o sops e as regressões dele moram no plugin
-            # do claude-config (ADR 0059); o que sobra aqui não tem teste.
-            print(f"Revisão manual da config do Claude Code: {caminho}")
-        elif caminho.is_relative_to(".codex"):
-            print(f"Revisão manual da config do Codex: {caminho}")
         elif caminho.is_relative_to(ENTREGA_MATRIX):
             # O Ansible não lê esses arquivos: só o docker_image_build no LXC.
             conferir_go = True
