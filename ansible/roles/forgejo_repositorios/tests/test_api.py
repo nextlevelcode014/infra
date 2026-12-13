@@ -23,6 +23,7 @@ SPEC.loader.exec_module(planejamento)
 REPOSITORIOS = yaml.safe_load((ANSIBLE / 'vars/forgejo-repositorios.yml').read_text())['forgejo_repositorios']
 DESEJADO = next(r for r in REPOSITORIOS if r['name'] == 'infra')
 LAB = next(r for r in REPOSITORIOS if r['name'] == 'lab')
+CLAUDE_CONFIG = next(r for r in REPOSITORIOS if r['name'] == 'claude-config')
 PREFIXO = '/api/v1/repos/nextlevelcode/infra'
 TOKEN = 'token-ficticio-somente-testes'
 
@@ -138,7 +139,9 @@ class PlaybookTest(unittest.TestCase):
                                                  'description': 'preservar'})
         self.infra = novo_estado()
         self.lab = novo_estado()
-        self.api.repositorios = {'infra': self.infra, 'lab': self.lab}
+        self.claude_config = novo_estado()
+        self.api.repositorios = {'infra': self.infra, 'lab': self.lab,
+                                 'claude-config': self.claude_config}
         self.api.chamadas = []
         self.api.backup = self.raiz / 'backup'
         self.api.snapshots_antes_de_escrever = []
@@ -311,14 +314,35 @@ class PlaybookTest(unittest.TestCase):
         self.assertIn('changed=0', self.executar(extras=extras))
         self.assertFalse(self.escritas())
 
-    def test_aplica_dois_repositorios_com_estados_e_snapshots_independentes(self):
+    def test_claude_config_rebaixa_agent_para_leitura_sem_exigir_ci(self):
+        regra = CLAUDE_CONFIG['rules'][0]
+        self.assertEqual(regra, {**DESEJADO['rules'][0], 'enable_status_check': False,
+                                 'status_check_contexts': []})
+        # Regra criada à mão na web, com o contexto nulo que a API devolve.
+        self.claude_config.regras['main'] = {**copy.deepcopy(regra), 'enable_push': True,
+                                             'status_check_contexts': None}
+        self.claude_config.membros['agent'] = 'write'
+        extras = {'forgejo_repositorios_alvos': ['nextlevelcode/claude-config']}
+        self.executar(check=True, extras=extras)
+        self.assertFalse(self.escritas())
+        self.executar(extras=extras)
+        self.assertEqual(self.escritas(), ['PATCH', 'PUT'])
+        self.assertEqual(self.claude_config.regras['main'], regra)
+        self.assertEqual(self.claude_config.membros['agent'], 'read')
+        self.api.chamadas.clear()
+        self.assertIn('changed=0', self.executar(extras=extras))
+        self.assertFalse(self.escritas())
+
+    def test_aplica_todos_os_repositorios_com_estados_e_snapshots_independentes(self):
         extras = {'forgejo_repositorios_alvos': []}
         self.executar(extras=extras)
-        self.assertEqual(self.escritas(), ['POST', 'PUT', 'POST', 'PUT'])
+        self.assertEqual(self.escritas(), ['POST', 'PUT'] * 3)
         self.assertEqual(self.infra.regras['main'], DESEJADO['rules'][0])
         self.assertEqual(self.lab.regras['main'], LAB['rules'][0])
+        self.assertEqual(self.claude_config.regras['main'], CLAUDE_CONFIG['rules'][0])
         arquivos = list((self.raiz / 'backup').glob('*/*.json'))
-        self.assertEqual({p.name for p in arquivos}, {'nextlevelcode_infra.json', 'nextlevelcode_lab.json'})
+        self.assertEqual({p.name for p in arquivos}, {'nextlevelcode_infra.json', 'nextlevelcode_lab.json',
+                                                      'nextlevelcode_claude-config.json'})
         self.assertTrue(all(self.api.snapshots_antes_de_escrever))
         self.api.chamadas.clear()
         self.assertIn('changed=0', self.executar(extras=extras))

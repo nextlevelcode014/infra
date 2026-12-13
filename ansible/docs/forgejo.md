@@ -124,13 +124,29 @@ Roda na estação de operação com inventário local; não faz parte do deploy
 da stack ou do `site.yml`. A decisão está no [ADR 0025](../../docs/decisoes/0025-permissoes-do-forgejo-aplicadas-por-playbook-local.md).
 Os campos e métodos seguem o [contrato da API do Forgejo 17.0.1](https://codeberg.org/forgejo/forgejo/src/tag/v17.0.1/templates/swagger/v1_json.tmpl).
 
-O YAML declara `nextlevelcode/infra` e `nextlevelcode/lab`, compartilhando
-a mesma política por uma âncora YAML: colaborador `agent` com `write`;
-`main` sem push direto, merge restrito a `nextlevelcode`, restrições para
-administradores e commits assinados obrigatórios. Não exige aprovações ou
-checks. Declarar não aplica a regra: a ativação é uma execução autorizada.
+O YAML declara três repositórios, com a mesma política da `main` por uma
+âncora YAML: sem push direto, merge restrito a `nextlevelcode`, restrições
+para administradores, commits assinados e branch atualizada com a base. Não
+exige aprovações. O que varia:
+
+| Repositório | `agent` | Check de CI obrigatório |
+|---|---|---|
+| `nextlevelcode/infra`, `nextlevelcode/lab` | `write` | sim |
+| `nextlevelcode/claude-config` | `read` | não: o repo não tem CI, e a exigência travaria todo merge |
+
+O `claude-config` é só leitura porque guarda os hooks e as instruções que
+limitam o próprio `agent`. Leitura basta para abrir issue e comentar.
+
+**Repositório novo** em que o `agent` for trabalhar entra nesse YAML, não só
+na web, com a menor permissão que o trabalho pede: `read` para issues e
+comentários, `write` para branch e PR. Para clonar e empurrar do sandbox por
+HTTPS, o repositório entra também nas regras do Anubis
+([`anubis.md`](anubis.md)), que hoje só deixam passar o `infra` e o `lab`.
+
+Declarar não aplica a regra: a ativação é uma execução autorizada.
 Antes da primeira proteção de um repositório, execute o ensaio temporário
-abaixo; depois aplique à `main`.
+abaixo; depois aplique à `main`. O `claude-config` é a exceção: ali o `agent`
+só lê, e a conferência é [outra](#conferir-o-claude-config).
 Itens não declarados são preservados; remover um item do YAML não o exclui
 no servidor. As operações não são uma transação: em caso de falha, confira
 o que já foi aplicado e o snapshot antes de repetir.
@@ -224,6 +240,8 @@ o que já foi aplicado e o snapshot antes de repetir.
 Exige autorização própria para criar branches, regra e PR de teste no
 repositório escolhido. Execute depois do merge da configuração. O exemplo
 usa `lab`; para repetir no `infra`, altere somente a variável do passo 1.
+Não serve ao `claude-config`: os passos empurram como `agent`, que lá só lê.
+Para ele, siga [Conferir o claude-config](#conferir-o-claude-config).
 Preserve qualquer regra de `main` já existente. O merge positivo é manual
 pelo responsável. Os comandos não provisionam ambientes do laboratório.
 
@@ -412,7 +430,7 @@ versionada após a operação e reconsulte `branch_protections/main`.
 ### Conferir e aplicar
 
 A seção `settings` do YAML seleciona squash e marca a exclusão da branch
-de origem por padrão no formulário de merge de `infra` e `lab`. O responsável
+de origem por padrão no formulário de merge dos três repositórios. O responsável
 continua fazendo o squash manualmente e pode desmarcar a exclusão no PR.
 O playbook envia ao endpoint do repositório apenas as preferências declaradas
 que divergirem e confirma os valores com uma nova leitura da API. Confira
@@ -422,11 +440,11 @@ a aplicação no repositório escolhido:
 gt api --user nextlevelcode repos/nextlevelcode/lab | python3 -c 'import json,sys; repo=json.load(sys.stdin); print(repo["default_merge_style"], repo["default_delete_branch_after_merge"])'
 ```
 
-O esperado é `squash True`. No outro repositório, substitua `lab` por `infra`.
+O esperado é `squash True`. Nos outros, troque `lab` pelo nome do repositório.
 
 Para aplicar as preferências primeiro, gere um recorte público do YAML.
-O exemplo seleciona o `infra`. Use `lab` na variável para executá-lo
-nesse repositório:
+O exemplo seleciona o `infra`. Para outro repositório declarado, troque o
+nome na variável:
 
 ```bash
 export FORGEJO_MERGE_REPO=infra
@@ -439,7 +457,7 @@ from pathlib import Path
 import yaml
 
 nome = os.environ['FORGEJO_MERGE_REPO']
-assert nome in ('infra', 'lab')
+assert nome in ('infra', 'lab', 'claude-config')
 repos = yaml.safe_load(Path('vars/forgejo-repositorios.yml').read_text())['forgejo_repositorios']
 repo, = [r for r in repos if (r['owner'], r['name']) == ('nextlevelcode', nome)]
 recorte = {**repo, 'rules': [], 'collaborators': {}}
@@ -463,10 +481,11 @@ rm -- "$FORGEJO_MERGE_VARS"
 Confira `changed=0` na segunda simulação e os dois valores pela API.
 
 Os comandos desta seção rodam **dentro de `ansible/`**, depois do merge,
-do ensaio temporário e com autorização para os alvos. Mesmo `--check`
+do ensaio temporário (menos para o `claude-config`) e com autorização para os
+alvos. Mesmo `--check`
 consulta o serviço real. O exemplo seleciona somente `nextlevelcode/lab`.
-Troque pelo identificador completo do `infra` para operá-lo separadamente.
-Sem `forgejo_repositorios_alvos` (ou com lista vazia), os dois são
+Troque pelo identificador completo de outro para operá-lo separadamente.
+Sem `forgejo_repositorios_alvos` (ou com lista vazia), todos os declarados são
 processados; alvo desconhecido ou duplicado falha antes de consultar a API.
 
 1. Confira o YAML público, o SHA do checkout e as diferenças:
@@ -514,6 +533,27 @@ processados; alvo desconhecido ou duplicado falha antes de consultar a API.
    ensaio anterior. Mantenha os snapshots fora do Git e registre no PR o SHA,
    comandos, resultados e limites, sem credenciais.
 
+### Conferir o claude-config
+
+Depois de aplicar com o alvo `nextlevelcode/claude-config`, confira que o
+`agent` lê, mas não escreve, e leia a regra da `main`. O segundo comando tenta
+criar uma branch:
+
+```bash
+gt api --user agent repos/nextlevelcode/claude-config -q .permissions
+gt api -i --user agent -X POST repos/nextlevelcode/claude-config/branches -f new_branch_name=teste-agent-so-le -f old_ref_name=main
+gt api --user nextlevelcode repos/nextlevelcode/claude-config/branch_protections/main
+```
+
+Confira: o primeiro mostra `pull` verdadeiro, `push` e `admin` falsos; o
+segundo é recusado com HTTP 403, e a mensagem fala da permissão no
+repositório, não de escopo do token; o terceiro traz os valores do YAML. Se a
+branch for criada, apague-a na web e revise a permissão.
+
+A recusa vem de o `agent` só ler, então não comprova que a proteção da `main`
+bloqueia: quem comprova isso é o ensaio em branch temporária, que aqui não se
+aplica.
+
 ### Recuperação administrativa
 
 Se uma alteração de proteção bloquear o fluxo esperado, interrompa novas
@@ -523,7 +563,7 @@ autorização do responsável, mudando somente a regra problemática.
 
 Para restaurar os campos gerenciados de uma regra que já existia, a partir
 de `ansible/`, selecione o repositório e o snapshot informado na execução.
-O exemplo usa `lab`; para o `infra`, ajuste a seleção. A asserção impede
+O exemplo usa `lab`; para outro, ajuste a seleção. A asserção impede
 usar o snapshot de um repositório para restaurar o outro:
 
 ```bash
@@ -533,7 +573,7 @@ python - "$FORGEJO_RECUPERACAO_SNAPSHOT" "$FORGEJO_RECUPERACAO_REPO" main <<'PY'
 import json, sys
 from pathlib import Path
 snapshot = json.loads(Path(sys.argv[1]).read_text())
-assert sys.argv[2] in ('infra', 'lab')
+assert sys.argv[2] in ('infra', 'lab', 'claude-config')
 assert snapshot['repository'] == f'nextlevelcode/{sys.argv[2]}'
 regra = next(r for r in snapshot['plan']['rules'] if r['name'] == sys.argv[3])
 assert regra['before'] is not None, 'Regra não existia; avaliar a recuperação manualmente.'
@@ -560,7 +600,7 @@ python3 - "$FORGEJO_RECUPERACAO_SNAPSHOT" "$FORGEJO_RECUPERACAO_REPO" <<'PY_RECU
 import json, sys
 from pathlib import Path
 snapshot = json.loads(Path(sys.argv[1]).read_text())
-assert sys.argv[2] in ('infra', 'lab')
+assert sys.argv[2] in ('infra', 'lab', 'claude-config')
 assert snapshot['repository'] == f'nextlevelcode/{sys.argv[2]}'
 settings = snapshot['plan']['settings']
 assert settings['patch']
@@ -608,7 +648,7 @@ criação, atualização, idempotência, `--check` sem escritas, preservação d
 itens não gerenciados, snapshot, falhas e ocultação do token nos logs.
 Também verificam seleção sem consultar o outro repositório (mesmo com
 divergências nele), rejeição de alvo inexistente e estados/snapshots
-independentes na aplicação dos dois.
+independentes na aplicação de todos.
 Não comprovam a autorização do Forgejo real nem o bloqueio de push/merge.
 Ambiente sem permissão para sockets precisa liberar somente a execução
 local desse teste; falta de dependência ou socket bloqueado é falha/bloqueio,

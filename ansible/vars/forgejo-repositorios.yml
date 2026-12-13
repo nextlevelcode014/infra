@@ -1,4 +1,30 @@
 ---
+# O que toda main protegida tem em comum. O check de CI fica em cada regra:
+# sobrescrever um campo herdado faz o Ansible avisar de chave duplicada.
+forgejo_repositorios_regra_main: &regra_main
+  rule_name: main
+  enable_push: false
+  enable_push_whitelist: false
+  push_whitelist_usernames: []
+  push_whitelist_teams: []
+  push_whitelist_deploy_keys: false
+  enable_merge_whitelist: true
+  merge_whitelist_usernames: [nextlevelcode]
+  merge_whitelist_teams: []
+  required_approvals: 0
+  enable_approvals_whitelist: false
+  approvals_whitelist_username: []
+  approvals_whitelist_teams: []
+  block_on_rejected_reviews: false
+  block_on_official_review_requests: false
+  block_on_outdated_branch: true
+  dismiss_stale_approvals: false
+  ignore_stale_approvals: false
+  require_signed_commits: true
+  protected_file_patterns: ''
+  unprotected_file_patterns: ''
+  apply_to_admins: true
+
 # Preferências e proteção compartilhadas. A aplicação pode selecionar um repositório por vez.
 forgejo_repositorios:
   - owner: nextlevelcode
@@ -9,34 +35,24 @@ forgejo_repositorios:
     collaborators:
       agent: write
     rules: &protecao_main
-      - rule_name: main
-        enable_push: false
-        enable_push_whitelist: false
-        push_whitelist_usernames: []
-        push_whitelist_teams: []
-        push_whitelist_deploy_keys: false
-        enable_merge_whitelist: true
-        merge_whitelist_usernames: [nextlevelcode]
-        merge_whitelist_teams: []
+      - <<: *regra_main
         enable_status_check: true
         status_check_contexts:
           - Verificações do PR / Verificações de PR (pull_request)
-        required_approvals: 0
-        enable_approvals_whitelist: false
-        approvals_whitelist_username: []
-        approvals_whitelist_teams: []
-        block_on_rejected_reviews: false
-        block_on_official_review_requests: false
-        block_on_outdated_branch: true
-        dismiss_stale_approvals: false
-        ignore_stale_approvals: false
-        require_signed_commits: true
-        protected_file_patterns: ''
-        unprotected_file_patterns: ''
-        apply_to_admins: true
   - owner: nextlevelcode
     name: lab
     settings: *padroes_merge
     collaborators:
       agent: write
     rules: *protecao_main
+  # Só leitura: o repo guarda os hooks e as instruções que limitam o agent.
+  - owner: nextlevelcode
+    name: claude-config
+    settings: *padroes_merge
+    collaborators:
+      agent: read
+    rules:
+      # Sem CI: exigir o check travaria todo merge.
+      - <<: *regra_main
+        enable_status_check: false
+        status_check_contexts: []
