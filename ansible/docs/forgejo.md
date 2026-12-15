@@ -144,8 +144,8 @@ na web, com a menor permissão que o trabalho pede: `read` para issues e
 comentários, `write` para branch e PR. O git por HTTPS passa no Anubis para
 qualquer repositório quando manda a credencial já no primeiro pedido
 (`http.proactiveAuth=basic`, ligado pelo playbook do sandbox no
-`claude-config`); sem isso, só o `infra` e o `lab` passam
-([`anubis.md`](anubis.md)). Quem decide o acesso é esta permissão.
+`claude-config`); sem isso, o envio cai no desafio, e sem credencial só o
+fetch do `infra` e do `lab` tem regra própria ([`anubis.md`](anubis.md)). Quem decide o acesso é esta permissão.
 
 Declarar não aplica a regra: a ativação é uma execução autorizada.
 Antes da primeira proteção de um repositório, execute o ensaio temporário

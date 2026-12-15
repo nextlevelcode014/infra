@@ -93,17 +93,6 @@ anubis_instances:
                 (method == "POST" && path.matches("^/[^/]+/[^/]+/git-(upload|receive)-pack$") &&
                 "Content-Type" in headers &&
                 headers["Content-Type"].matches("^application/x-git-(upload|receive)-pack-request$"))
-        # Descoberta do envio sem credencial (ADR 0058): sem o
-        # http.proactiveAuth, o git só manda a credencial depois do 401 do
-        # Forgejo. Sai quando o playbook do sandbox ligar o proactiveAuth.
-        - name: forgejo-git-push-discovery
-          action: ALLOW
-          expression:
-            all:
-              - host == "forge.nextlevelcode.pro"
-              - method == "GET"
-              - path.matches("^/nextlevelcode/(infra|lab)[.]git/info/refs$")
-              - '"service" in query && query["service"] == "git-receive-pack"'
         # OCI do CI. Forgejo valida o token e as permissões do pacote.
         - name: forgejo-ci-oci-login
           action: ALLOW
