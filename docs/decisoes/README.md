@@ -61,7 +61,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0024](0024-contrato-de-evidencias-compartilhado-com-o-lab.md) | Contrato de evidências compartilhado com o lab | Aceita |
 | [0025](0025-permissoes-do-forgejo-aplicadas-por-playbook-local.md) | Permissões do Forgejo aplicadas por playbook local | Aceita |
 | [0026](0026-bread-of-life-com-https-no-caddy.md) | Bread of Life usa HTTPS no Caddy do Proxmox | Proposta |
-| [0027](0027-runner-do-forgejo-em-vm-com-rede-propria.md) | Runner do Forgejo em VM e bridge próprias | Aceita, complementada pela 0058 |
+| [0027](0027-runner-do-forgejo-em-vm-com-rede-propria.md) | Runner do Forgejo em VM e bridge próprias | Aceita, complementada pela 0058 e pela 0063 |
 | [0028](0028-isolar-o-acesso-dos-clientes-de-correio-na-tailnet.md) | Só o SMTP entre servidores é público no piloto de correio | Proposta |
 | [0029](0029-separar-caixas-pessoal-e-de-trabalho.md) | Caixas pessoal e de trabalho separadas no domínio principal | Proposta |
 | [0030](0030-trocar-o-mx-em-lote-depois-da-autenticacao.md) | Autenticação antes do corte e troca dos MX em lote | Proposta |
@@ -92,11 +92,12 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0055](0055-passphrase-do-state-num-sops-proprio-no-terraform.md) | A passphrase do state vai num SOPS próprio do terraform/, lida pelo key provider external | Aceita |
 | [0056](0056-agente-barrado-de-decifrar-o-sops-por-regra-e-hook.md) | O agente é barrado de decifrar o SOPS por regra `deny` e hook, sem trancar a chave | Aceita, complementada pela 0058, substituída em parte pela 0059 (lugar do hook e das regressões) |
 | [0057](0057-grafana-confere-plugins-so-com-a-chave-embutida.md) | O Grafana confere os plugins só com a chave embutida no binário | Aceita |
-| [0058](0058-agente-trabalha-no-infra-num-sandbox-sbx-pela-conta-agent.md) | O agente trabalha no infra num sandbox sbx, pela conta `agent`, sem modo clone | Aceita |
+| [0058](0058-agente-trabalha-no-infra-num-sandbox-sbx-pela-conta-agent.md) | O agente trabalha no infra num sandbox sbx, pela conta `agent`, sem modo clone | Aceita, substituída em parte pela 0063 (`claude-config` e regras de envio no Anubis) |
 | [0059](0059-trava-do-sops-mora-no-plugin-do-claude-config.md) | A trava do sops mora no plugin do claude-config e vale no Codex | Aceita |
 | [0060](0060-log-do-caddy-do-proxmox-so-com-o-comeco-do-caminho.md) | O log do Caddy do Proxmox guarda só o começo do caminho e vai num tenant próprio | Aceita |
 | [0061](0061-alloy-no-host-do-proxmox-pelo-pacote.md) | O Alloy do host do Proxmox vem do .deb oficial, sem Docker | Aceita |
 | [0062](0062-daemon-json-do-docker-com-um-dono-so.md) | O daemon.json do Docker tem um dono só e é declarado inteiro | Aceita |
+| [0063](0063-agent-escreve-no-claude-config-por-branch-e-pr.md) | O `agent` escreve no `claude-config` por branch e PR, e o git autenticado passa no Anubis para qualquer repo | Aceita |
 
 ## Modelo
 

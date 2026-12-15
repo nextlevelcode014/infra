@@ -132,21 +132,25 @@ exige aprovações. O que varia:
 | Repositório | `agent` | Check de CI obrigatório |
 |---|---|---|
 | `nextlevelcode/infra`, `nextlevelcode/lab` | `write` | sim |
-| `nextlevelcode/claude-config` | `read` | não: o repo não tem CI, e a exigência travaria todo merge |
+| `nextlevelcode/claude-config` | `write` | não: o repo não tem CI, e a exigência travaria todo merge |
 
-O `claude-config` é só leitura porque guarda os hooks e as instruções que
-limitam o próprio `agent`. Leitura basta para abrir issue e comentar.
+O `claude-config` guarda os hooks e as instruções que limitam o próprio
+`agent`. Ele escreve ali como nos outros, por branch e PR: a `main`
+protegida e o merge só do `nextlevelcode` são a barreira, não a permissão
+([ADR 0063](../../docs/decisoes/0063-agent-escreve-no-claude-config-por-branch-e-pr.md)).
 
 **Repositório novo** em que o `agent` for trabalhar entra nesse YAML, não só
 na web, com a menor permissão que o trabalho pede: `read` para issues e
-comentários, `write` para branch e PR. Para clonar e empurrar do sandbox por
-HTTPS, o repositório entra também nas regras do Anubis
-([`anubis.md`](anubis.md)), que hoje só deixam passar o `infra` e o `lab`.
+comentários, `write` para branch e PR. O git por HTTPS passa no Anubis para
+qualquer repositório quando manda a credencial já no primeiro pedido
+(`http.proactiveAuth=basic`, ligado pelo playbook do sandbox no
+`claude-config`); sem isso, só o `infra` e o `lab` passam
+([`anubis.md`](anubis.md)). Quem decide o acesso é esta permissão.
 
 Declarar não aplica a regra: a ativação é uma execução autorizada.
 Antes da primeira proteção de um repositório, execute o ensaio temporário
-abaixo; depois aplique à `main`. O `claude-config` é a exceção: ali o `agent`
-só lê, e a conferência é [outra](#conferir-o-claude-config).
+abaixo; depois aplique à `main`. O `claude-config` é a exceção: sem CI, o
+ensaio não se completa, e a conferência é [outra](#conferir-o-claude-config).
 Itens não declarados são preservados; remover um item do YAML não o exclui
 no servidor. As operações não são uma transação: em caso de falha, confira
 o que já foi aplicado e o snapshot antes de repetir.
@@ -240,8 +244,8 @@ o que já foi aplicado e o snapshot antes de repetir.
 Exige autorização própria para criar branches, regra e PR de teste no
 repositório escolhido. Execute depois do merge da configuração. O exemplo
 usa `lab`; para repetir no `infra`, altere somente a variável do passo 1.
-Não serve ao `claude-config`: os passos empurram como `agent`, que lá só lê.
-Para ele, siga [Conferir o claude-config](#conferir-o-claude-config).
+Não serve ao `claude-config`: o passo 4 espera o check da CI, que lá não
+existe. Para ele, siga [Conferir o claude-config](#conferir-o-claude-config).
 Preserve qualquer regra de `main` já existente. O merge positivo é manual
 pelo responsável. Os comandos não provisionam ambientes do laboratório.
 
@@ -536,23 +540,23 @@ processados; alvo desconhecido ou duplicado falha antes de consultar a API.
 ### Conferir o claude-config
 
 Depois de aplicar com o alvo `nextlevelcode/claude-config`, confira que o
-`agent` lê, mas não escreve, e leia a regra da `main`. O segundo comando tenta
-criar uma branch:
+`agent` escreve, mas não administra, e leia a regra da `main`. O segundo
+comando cria uma branch como `agent`, e o terceiro a apaga:
 
 ```bash
 gt api --user agent repos/nextlevelcode/claude-config -q .permissions
-gt api -i --user agent -X POST repos/nextlevelcode/claude-config/branches -f new_branch_name=teste-agent-so-le -f old_ref_name=main
+gt api -i --user agent -X POST repos/nextlevelcode/claude-config/branches -f new_branch_name=teste-agent-escreve -f old_ref_name=main
+gt api -i --user agent -X DELETE repos/nextlevelcode/claude-config/branches/teste-agent-escreve
 gt api --user nextlevelcode repos/nextlevelcode/claude-config/branch_protections/main
 ```
 
-Confira: o primeiro mostra `pull` verdadeiro, `push` e `admin` falsos; o
-segundo é recusado com HTTP 403, e a mensagem fala da permissão no
-repositório, não de escopo do token; o terceiro traz os valores do YAML. Se a
-branch for criada, apague-a na web e revise a permissão.
+Confira: o primeiro mostra `pull` e `push` verdadeiros, `admin` falso; o
+segundo responde HTTP 201 e o terceiro 204; o quarto traz os valores do YAML.
 
-A recusa vem de o `agent` só ler, então não comprova que a proteção da `main`
-bloqueia: quem comprova isso é o ensaio em branch temporária, que aqui não se
-aplica.
+A regra da `main` é a mesma âncora do `infra` e do `lab`, menos o check, e
+o ensaio em branch temporária deles comprova que ela bloqueia o envio direto
+e o merge pelo `agent`. Não teste isso na `main` do `claude-config`: se a
+regra falhar, o commit de teste fica nela.
 
 ### Recuperação administrativa
 

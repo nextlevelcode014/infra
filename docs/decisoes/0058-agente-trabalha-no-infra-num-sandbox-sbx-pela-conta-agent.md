@@ -1,6 +1,6 @@
 # 0058. O agente trabalha no infra num sandbox sbx, pela conta `agent`, sem modo clone
 
-- **Status:** Aceita
+- **Status:** Aceita, substituída em parte pela 0063 (`claude-config` e regras de envio no Anubis)
 - **Data:** 2026-12-12
 - **Fonte:** #188 (plano de 10/12 e ajuste de 11/12), #78
 

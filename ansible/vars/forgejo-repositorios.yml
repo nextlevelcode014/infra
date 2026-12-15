@@ -45,12 +45,14 @@ forgejo_repositorios:
     collaborators:
       agent: write
     rules: *protecao_main
-  # Só leitura: o repo guarda os hooks e as instruções que limitam o agent.
+  # O repo guarda os hooks e as instruções que limitam o agent. Ele escreve
+  # por branch e PR; a main protegida e o merge do nextlevelcode são a
+  # barreira (ADR 0063).
   - owner: nextlevelcode
     name: claude-config
     settings: *padroes_merge
     collaborators:
-      agent: read
+      agent: write
     rules:
       # Sem CI: exigir o check travaria todo merge.
       - <<: *regra_main

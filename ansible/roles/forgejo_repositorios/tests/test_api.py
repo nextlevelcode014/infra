@@ -314,21 +314,21 @@ class PlaybookTest(unittest.TestCase):
         self.assertIn('changed=0', self.executar(extras=extras))
         self.assertFalse(self.escritas())
 
-    def test_claude_config_rebaixa_agent_para_leitura_sem_exigir_ci(self):
+    def test_claude_config_da_escrita_ao_agent_sem_exigir_ci(self):
         regra = CLAUDE_CONFIG['rules'][0]
         self.assertEqual(regra, {**DESEJADO['rules'][0], 'enable_status_check': False,
                                  'status_check_contexts': []})
         # Regra criada à mão na web, com o contexto nulo que a API devolve.
         self.claude_config.regras['main'] = {**copy.deepcopy(regra), 'enable_push': True,
                                              'status_check_contexts': None}
-        self.claude_config.membros['agent'] = 'write'
+        self.claude_config.membros['agent'] = 'read'
         extras = {'forgejo_repositorios_alvos': ['nextlevelcode/claude-config']}
         self.executar(check=True, extras=extras)
         self.assertFalse(self.escritas())
         self.executar(extras=extras)
         self.assertEqual(self.escritas(), ['PATCH', 'PUT'])
         self.assertEqual(self.claude_config.regras['main'], regra)
-        self.assertEqual(self.claude_config.membros['agent'], 'read')
+        self.assertEqual(self.claude_config.membros['agent'], 'write')
         self.api.chamadas.clear()
         self.assertIn('changed=0', self.executar(extras=extras))
         self.assertFalse(self.escritas())

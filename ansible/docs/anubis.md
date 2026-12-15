@@ -92,9 +92,10 @@ Brasil. Cada serviço acrescenta o que precisa passar sem JavaScript:
 |---|---|---|
 | Forgejo | buscadores verificados por IP | sem isso o forge some das buscas |
 | Forgejo | clientes git (`(data)/clients/git.yaml`) | `git clone` por HTTPS |
-| Forgejo | envio do git (`git-receive-pack`) ao `infra` e ao `lab`, o `POST` só **com** `Authorization` | a conta `agent` empurra do sandbox sbx por HTTPS (ADR 0058); o Forgejo confere o token |
+| Forgejo | git por HTTPS (`info/refs`, `git-upload-pack`, `git-receive-pack`) de qualquer repositório, só **com** `Authorization` no formato `Basic`/`Bearer`/`token <valor>` | a conta `agent` clona e empurra do sandbox sbx, com `http.proactiveAuth` (ADR 0063); o Forgejo responde 401 a credencial falsa, mas serve como anônimo um header fora desse formato |
+| Forgejo | descoberta do envio (`info/refs?service=git-receive-pack`) ao `infra` e ao `lab`, **sem** credencial | o git sem `http.proactiveAuth` só manda a credencial depois do 401 (ADR 0058); sai quando o sandbox ligar a opção |
 | Forgejo | `*.rss`, `*.atom` | leitores de feed |
-| Forgejo | `/api/*` **com** header `Authorization` | o `gt` e scripts com token; API anônima segue desafiada |
+| Forgejo | `/api/*` **com** header `Authorization`, no mesmo formato | o `gt` e scripts com token; API anônima segue desafiada (ADR 0063) |
 | Forgejo | `/api/healthz` | monitor do Uptime Kuma |
 | FMD | tudo o que vem da **tailnet** (sem o header `Tailscale-Funnel-Request`) | o app do celular; o `tailscale serve` apaga esse header do cliente e só o põe em requisição do Funnel, então não dá para forjar |
 | FMD | `/api/v1/version` | monitor do Uptime Kuma |

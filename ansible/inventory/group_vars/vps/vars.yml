@@ -73,10 +73,29 @@ anubis_instances:
               - path.matches("^/nextlevelcode/(infra|lab)[.]git/git-upload-pack$")
               - '"Content-Type" in headers'
               - headers["Content-Type"] == "application/x-git-upload-pack-request"
-        # Envio por HTTPS da conta agent, do sandbox sbx (ADR 0058). A
-        # descoberta vai sem credencial: o git só a manda depois do 401 do
-        # Forgejo. O envio exige Authorization, e o Forgejo confere o token e
-        # a permissão de escrita; a branch protegida continua recusando envio direto.
+        # Git por HTTPS com credencial, de qualquer repositório (ADR 0063):
+        # clone, fetch e envio da conta agent, do sandbox sbx, que manda a
+        # credencial já no primeiro pedido (http.proactiveAuth). Quem decide é
+        # o Forgejo: credencial falsa leva 401 até em repositório público, e a
+        # branch protegida continua recusando envio direto. O formato importa:
+        # um Authorization sem esquema ("x") ou sem valor ("Bearer") o
+        # Forgejo ignora e serve como anônimo (testado em 15/12/2026).
+        - name: forgejo-git-autenticado
+          action: ALLOW
+          expression:
+            all:
+              - host == "forge.nextlevelcode.pro"
+              - '"Authorization" in headers'
+              - headers["Authorization"].matches("(?i)^(basic|bearer|token) +[^ ]+$")
+              - >-
+                (method == "GET" && path.matches("^/[^/]+/[^/]+/info/refs$") &&
+                "service" in query && query["service"] in ["git-upload-pack", "git-receive-pack"]) ||
+                (method == "POST" && path.matches("^/[^/]+/[^/]+/git-(upload|receive)-pack$") &&
+                "Content-Type" in headers &&
+                headers["Content-Type"].matches("^application/x-git-(upload|receive)-pack-request$"))
+        # Descoberta do envio sem credencial (ADR 0058): sem o
+        # http.proactiveAuth, o git só manda a credencial depois do 401 do
+        # Forgejo. Sai quando o playbook do sandbox ligar o proactiveAuth.
         - name: forgejo-git-push-discovery
           action: ALLOW
           expression:
@@ -85,16 +104,6 @@ anubis_instances:
               - method == "GET"
               - path.matches("^/nextlevelcode/(infra|lab)[.]git/info/refs$")
               - '"service" in query && query["service"] == "git-receive-pack"'
-        - name: forgejo-git-push
-          action: ALLOW
-          expression:
-            all:
-              - host == "forge.nextlevelcode.pro"
-              - method == "POST"
-              - path.matches("^/nextlevelcode/(infra|lab)[.]git/git-receive-pack$")
-              - '"Authorization" in headers'
-              - '"Content-Type" in headers'
-              - headers["Content-Type"] == "application/x-git-receive-pack-request"
         # OCI do CI. Forgejo valida o token e as permissões do pacote.
         - name: forgejo-ci-oci-login
           action: ALLOW
@@ -138,13 +147,16 @@ anubis_instances:
         # Feeds .rss/.atom dos repositórios, para leitores de feed.
         - import: (data)/apps/gitea-rss-feeds.yaml
         # API com token (o gt usa https://forge.nextlevelcode.pro/api/v1).
-        # A API anônima continua desafiada.
+        # A API anônima continua desafiada; o formato da credencial é o mesmo
+        # da forgejo-git-autenticado, porque um Authorization qualquer ("x")
+        # o Forgejo serve como anônimo (ADR 0063).
         - name: forgejo-api-com-token
           action: ALLOW
           expression:
             all:
               - path.startsWith("/api/")
               - '"Authorization" in headers'
+              - headers["Authorization"].matches("(?i)^(basic|bearer|token) +[^ ]+$")
         # Health check para o monitor do Uptime Kuma: a página de desafio
         # responde 200 e deixaria o monitor verde com o Forgejo fora do ar.
         - name: forgejo-healthz
