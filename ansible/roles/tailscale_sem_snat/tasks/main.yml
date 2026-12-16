@@ -1,0 +1,25 @@
+---
+# Desliga o SNAT que o Tailscale faz no tráfego que ele encaminha (ADR 0064).
+# Porta publicada pelo Docker é tráfego encaminhado para o kernel: sem isto,
+# o container vê o gateway da rede do compose (172.x) como origem, e não o IP
+# Tailscale de quem chamou.
+- name: Ver se o Tailscale está instalado
+  ansible.builtin.stat:
+    path: "{{ tailscale_sem_snat_binario }}"
+  register: tailscale_sem_snat_instalado
+
+# O "set" muda uma preferência só. O "up" exigiria repetir todas as outras.
+- name: Desligar o SNAT do que chega pela tailnet
+  when: tailscale_sem_snat_instalado.stat.exists
+  block:
+    - name: Ler as preferências do Tailscale
+      ansible.builtin.command: "{{ tailscale_sem_snat_binario }} debug prefs"
+      register: tailscale_sem_snat_prefs
+      changed_when: false
+      check_mode: false
+
+    - name: Gravar --snat-subnet-routes=false
+      ansible.builtin.command: "{{ tailscale_sem_snat_binario }} set --snat-subnet-routes=false"
+      when: not (tailscale_sem_snat_prefs.stdout | from_json).NoSNAT | bool
+      register: tailscale_sem_snat_gravacao
+      changed_when: true

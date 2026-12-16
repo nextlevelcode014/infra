@@ -98,6 +98,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0061](0061-alloy-no-host-do-proxmox-pelo-pacote.md) | O Alloy do host do Proxmox vem do .deb oficial, sem Docker | Aceita |
 | [0062](0062-daemon-json-do-docker-com-um-dono-so.md) | O daemon.json do Docker tem um dono só e é declarado inteiro | Aceita |
 | [0063](0063-agent-escreve-no-claude-config-por-branch-e-pr.md) | O `agent` escreve no `claude-config` por branch e PR, e o git autenticado passa no Anubis para qualquer repo | Aceita |
+| [0064](0064-tailscale-sem-snat-nos-lxcs.md) | Tailscale sem SNAT nos LXCs | Aceita |
 
 ## Modelo
 

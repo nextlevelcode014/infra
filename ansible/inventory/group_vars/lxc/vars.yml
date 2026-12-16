@@ -6,8 +6,11 @@
 # dos LXCs").
 ansible_ssh_common_args: "-J root@{{ proxmox_host }}"
 
-# DNS público é do resolved; MagicDNS recebe só os nomes da tailnet.
-tailscale_args: "--ssh --accept-risk=lose-ssh --accept-dns=false --hostname={{ inventory_hostname }}-lxc"
+# DNS público é do resolved; MagicDNS recebe só os nomes da tailnet. Sem
+# SNAT: a porta que o Docker publica vê o IP Tailscale de quem chama, não o
+# gateway do compose (ADR 0064). Fica aqui também porque o "up" do artis3n
+# recusa omitir uma preferência que já não é a padrão.
+tailscale_args: "--ssh --accept-risk=lose-ssh --accept-dns=false --snat-subnet-routes=false --hostname={{ inventory_hostname }}-lxc"
 
 # Ponte padrão do Docker, onde o resolved atende os containers (role
 # lxc_dns). Não conflita com o AdGuard no IP LAN do pi-lab.

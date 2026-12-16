@@ -966,6 +966,30 @@ Tailscale de origem (ADR 0041). Uma fonte nova (um host com Alloy) pede:
 Confira: no Explore, a fonte de dados *Loki (<host>)* mostra as linhas do
 host, e a *Loki (vps)* não mostra nenhuma delas.
 
+### Se o Alloy levar 403
+
+`status=403` com `dropping data` no log do Alloy quer dizer que a
+`loki-entrada` não achou a origem em `observabilidade_loki_fontes`. Se uma
+fonte só leva `403`, o IP dela no SOPS está errado (os playbooks do Alloy
+conferem isso antes de instalar). Se **todas** levam, a entrada está vendo
+outra origem. Compare as conexões abertas com a lista, sem imprimir os IPs
+dela:
+
+```bash
+ssh root@proxmox 'pct exec 205 -- sh -s' <<'EOF'
+lista=$(sed -n 's/.*remote_ip //p' /opt/observabilidade/loki-entrada.Caddyfile)
+docker exec observabilidade-loki-entrada-1 netstat -tn \
+  | awk '$4 ~ /:3100$/ {print $5}' | sed 's/^::ffff://; s/:[0-9]*$//' | sort | uniq -c \
+  | while read n ip; do
+      if echo "$lista" | grep -qxF "$ip"; then echo "$n de uma fonte da lista"
+      else echo "$n de $ip: FORA da lista"; fi
+    done
+EOF
+```
+
+Confira: só "de uma fonte da lista". Com `172.x` fora da lista, o SNAT do
+Tailscale voltou no LXC: `docs/tailscale-sem-snat.md`.
+
 ### Tirar o Alloy do host do Proxmox
 
 Reverter o código não desinstala o pacote. Com a entrada já fora de

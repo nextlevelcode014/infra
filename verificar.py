@@ -372,6 +372,10 @@ def verificar(copia, caminhos, args, temporario, ambiente):
             ["ansible-playbook", "-i", "localhost,", "-c", "local", "roles/docker_daemon/tests/test.yml"],
             pasta, env,
         )
+        executar(
+            ["ansible-playbook", "-i", "localhost,", "-c", "local", "roles/tailscale_sem_snat/tests/test.yml"],
+            pasta, env,
+        )
 
     formatos = set(roots)
     if Path("terraform") in roots:

@@ -1,0 +1,4 @@
+---
+# O Tailscale do host, instalado pelo apt (artis3n). Sem ele, o role não faz
+# nada.
+tailscale_sem_snat_binario: /usr/bin/tailscale

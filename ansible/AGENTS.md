@@ -75,6 +75,7 @@ usadas depois.
 |---|---|---|
 | `playbooks/lxc.yml` | `proxmox`, depois `lxc` | flags do container, depois a config base de todos |
 | `playbooks/lxc-dns.yml` | `lxc` | DNS público por TLS e MagicDNS privado, incluindo pi-lab; pode reiniciar Docker |
+| `playbooks/tailscale-sem-snat.yml` | `lxc` (sem o pi-lab) | só o `--snat-subnet-routes=false` do Tailscale, sem o resto da base (ADR 0064, [guia](docs/tailscale-sem-snat.md)) |
 | `playbooks/proxmox.yml` | `proxmox` | host do Proxmox (o notebook): modo de carga da bateria, a `vmbr1` dos LXCs, com NAT, a `vmbr2` do lab, isolada, e o timer que repõe a ACL do `lab@pve` (`docs/proxmox.md`); antes do `tofu apply` |
 | `playbooks/caddy.yml` | `caddy` | binário custom com plugin DNS-01 + Caddyfile + drop-in |
 | `playbooks/forgejo.yml` | `forgejo` | stack do Forgejo + backup Borg |
@@ -114,7 +115,7 @@ usadas depois.
 | `playbooks/*-restore.yml` | o grupo do serviço | restore Borg explícito (ver `docs/`) |
 
 A config base (em `lxc.yml`) é `common` → `artis3n.tailscale.machine` →
-`lxc_dns` → `geerlingguy.docker` → `atualizacao_seguranca` → `reboot_watch`
+`tailscale_sem_snat` → `lxc_dns` → `geerlingguy.docker` → `atualizacao_seguranca` → `reboot_watch`
 (só o apt), aplicada ao grupo `lxc` menos `pi_hosts`. O `pi-lab` é
 LXC mas se passa pelo Pi: do `lxc.yml` recebe só as flags. Serviços específicos
 entram em playbook próprio, como Caddy, Forgejo e Vaultwarden já fazem.
@@ -165,6 +166,7 @@ linha.
 | `common` | timezone + NTP de máquina física |
 | `lxc_dns` | DNS público por TLS independente do Pi; stub do Docker e MagicDNS privado nos LXCs da tailnet |
 | `artis3n.tailscale.machine` | instala e sobe na tailnet, com `--ssh` |
+| `tailscale_sem_snat` | `tailscale set --snat-subnet-routes=false` quando o `NoSNAT` está desligado, para o container atrás de porta publicada ver o IP Tailscale de quem chama (ADR 0064); nada faz sem Tailscale; no `lxc.yml` e no playbook próprio; o Pi fica de fora pelo gluetun |
 | `proxmox_host` | base do notebook do Proxmox (com `atualizacao_seguranca` e `reboot_watch` no `meta`): bateria em `Long_Life` (conservation mode); `vmbr1` dos LXCs com `ip_forward` e NAT, sem tocar a `vmbr0`; `lab-acl.timer`, que repõe a ACL do `lab@pve` nos VMIDs 900–999 (ADR 0017); `vmbr2` do lab, que só sai para a internet (ADR 0021) |
 | `lxc_flags` | exceção: aplica flags do container (ver abaixo) |
 | `docker_daemon` | o único que escreve o `/etc/docker/daemon.json`, com o `docker_daemon_config` do grupo (ADR 0062, `docs/docker-daemon.md`); para se o host tem opção não declarada e só reinicia o Docker se o conteúdo mudou; chamado por `lxc_dns`, `pi_host`, `vps_host` e `forgejo_runner`, antes de instalar o Docker |

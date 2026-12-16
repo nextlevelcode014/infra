@@ -1,0 +1,73 @@
+---
+# Sem Tailscale real: um tailscale de mentira que guarda o NoSNAT num arquivo.
+- name: Conferir o SNAT desligado
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars:
+    tailscale_sem_snat_binario: "{{ tailscale_sem_snat_teste.path }}/tailscale"
+  tasks:
+    - name: Criar diretório descartável
+      ansible.builtin.tempfile:
+        state: directory
+        prefix: tailscale-sem-snat-test-
+      register: tailscale_sem_snat_teste
+
+    - name: Exercitar o role
+      block:
+        - name: Host sem Tailscale
+          ansible.builtin.include_role:
+            name: tailscale_sem_snat
+
+        - name: Exigir que nada rode
+          ansible.builtin.assert:
+            that: tailscale_sem_snat_prefs is skipped
+
+        - name: Instalar o tailscale de mentira, com o SNAT ligado
+          ansible.builtin.copy:
+            dest: "{{ tailscale_sem_snat_binario }}"
+            mode: "0755"
+            content: |
+              #!/bin/sh
+              estado="$(dirname "$0")/nosnat"
+              [ -f "$estado" ] || echo false > "$estado"
+              case "$*" in
+                "debug prefs") printf '{\n\t"NoSNAT": %s,\n\t"NetfilterMode": 2\n}\n' "$(cat "$estado")" ;;
+                "set --snat-subnet-routes=false") echo true > "$estado" ;;
+                *) echo "argumento inesperado: $*" >&2; exit 2 ;;
+              esac
+
+        - name: Em --check, com o SNAT ligado
+          ansible.builtin.include_role:
+            name: tailscale_sem_snat
+            apply:
+              check_mode: true
+
+        - name: Exigir o --check sem gravar
+          ansible.builtin.assert:
+            that: lookup('file', tailscale_sem_snat_teste.path ~ '/nosnat') == 'false'
+
+        - name: Com o SNAT ligado
+          ansible.builtin.include_role:
+            name: tailscale_sem_snat
+
+        - name: Exigir o SNAT desligado
+          ansible.builtin.assert:
+            that:
+              - tailscale_sem_snat_gravacao is changed
+              - lookup('file', tailscale_sem_snat_teste.path ~ '/nosnat') == 'true'
+
+        - name: Reaplicar
+          ansible.builtin.include_role:
+            name: tailscale_sem_snat
+
+        - name: Exigir ausência de mudança
+          ansible.builtin.assert:
+            that: tailscale_sem_snat_gravacao is skipped
+
+      always:
+        - name: Apagar o diretório descartável
+          ansible.builtin.file:
+            path: "{{ tailscale_sem_snat_teste.path }}"
+            state: absent

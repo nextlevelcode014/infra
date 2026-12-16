@@ -42,6 +42,10 @@
     # Máquina de teste não entra na tailnet nem gasta a auth key real.
     - role: artis3n.tailscale.machine
       when: "'staging' not in group_names"
+    # O --snat-subnet-routes=false do tailscale_args só vale num "up"; o set
+    # cobre o LXC que já estava na tailnet (ADR 0064).
+    - role: tailscale_sem_snat
+      when: "'staging' not in group_names"
     # Na primeira instalação, o common roda antes de existir Tailscale.
     - role: lxc_dns
       when: "'staging' not in group_names"

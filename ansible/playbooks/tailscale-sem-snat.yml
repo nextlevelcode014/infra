@@ -1,0 +1,9 @@
+---
+# Só o SNAT do Tailscale (ADR 0064, docs/tailscale-sem-snat.md), sem o resto
+# da base: o lxc.yml também aplica o docker_daemon (pelo lxc_dns). O pi-lab
+# não entra na tailnet, e o Pi fica de fora até o gluetun aceitar (ADR 0064).
+- name: Desligar o SNAT do Tailscale nos LXCs
+  hosts: "lxc:!pi_staging"
+  gather_facts: false
+  roles:
+    - tailscale_sem_snat
