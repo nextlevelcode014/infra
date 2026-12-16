@@ -65,10 +65,13 @@ De dentro de `ansible/`. Para um LXC só, acrescente `--limit <nome>`.
 3. **Confira o SNAT fora:**
 
    ```bash
-   ansible 'lxc:!pi_staging' -o -m shell -a 'tailscale debug prefs | grep NoSNAT; iptables -t nat -S ts-postrouting | grep -c MASQUERADE'
+   ansible 'lxc:!pi_staging' -o -m shell -a 'tailscale debug prefs | grep NoSNAT; iptables -t nat -S ts-postrouting | grep -c MASQUERADE || true'
    ```
 
-   Confira: `"NoSNAT": true` e `0` em todos.
+   Confira: `"NoSNAT": true` e `0` em todos, com `CHANGED` (o módulo
+   `shell` sempre se declara assim). O `|| true` existe porque o `grep -c`
+   sai com código 1 quando conta zero, e sem ele o Ansible marcaria o
+   resultado esperado como `FAILED`.
 
 4. **Reabra as conexões que importam.** O conntrack guarda o NAT decidido
    quando a conexão abriu: as que já estavam abertas seguem com `172.x` até
