@@ -124,7 +124,7 @@ Roda na estação de operação com inventário local; não faz parte do deploy
 da stack ou do `site.yml`. A decisão está no [ADR 0025](../../docs/decisoes/0025-permissoes-do-forgejo-aplicadas-por-playbook-local.md).
 Os campos e métodos seguem o [contrato da API do Forgejo 17.0.1](https://codeberg.org/forgejo/forgejo/src/tag/v17.0.1/templates/swagger/v1_json.tmpl).
 
-O YAML declara três repositórios, com a mesma política da `main` por uma
+O YAML declara quatro repositórios, com a mesma política da `main` por uma
 âncora YAML: sem push direto, merge restrito a `nextlevelcode`, restrições
 para administradores, commits assinados e branch atualizada com a base. Não
 exige aprovações. O que varia:
@@ -132,12 +132,35 @@ exige aprovações. O que varia:
 | Repositório | `agent` | Check de CI obrigatório |
 |---|---|---|
 | `nextlevelcode/infra`, `nextlevelcode/lab` | `write` | sim |
-| `nextlevelcode/claude-config` | `write` | não: o repo não tem CI, e a exigência travaria todo merge |
+| `nextlevelcode/claude-config`, `nextlevelcode/carreira` | `write` | não: os repos não têm CI, e a exigência travaria todo merge |
 
 O `claude-config` guarda os hooks e as instruções que limitam o próprio
 `agent`. Ele escreve ali como nos outros, por branch e PR: a `main`
 protegida e o merge só do `nextlevelcode` são a barreira, não a permissão
 ([ADR 0063](../../docs/decisoes/0063-agent-escreve-no-claude-config-por-branch-e-pr.md)).
+
+O `carreira` é privado: roadmap e currículo, com dados pessoais. É o
+primeiro repo com dado pessoal em que o `agent` entra, e isso muda o que um
+token dele vazado alcança: além de escrever, ele passa a **ler** esses dados.
+O playbook do sandbox (`claude-config`) também clona sozinho todo repo em
+que o `agent` tem `push`, então o `carreira` fica no disco de toda VM
+`agente`, e o que o agente lê dali vai ao provedor do modelo. O responsável
+aceitou isso ao pedir o `write` (PR que declarou o repo). Repo privado
+novo com dado pessoal pede a mesma pergunta antes de entrar no YAML.
+
+**Repositório que ainda não existe** é criado à mão antes de aplicar: o
+role só lê o repo (`GET` com 200 esperado) e não cria, então um repo
+declarado e ausente faz o `--check` falhar com 404 nele. Na web, como
+`nextlevelcode`: **New Repository**, nome do YAML, **privado** se for o
+caso, e **Initialize repository** marcado, para a `main` existir. Fica fora
+do script porque criar repo é decisão do responsável, não reconciliação
+(ADR 0025). Confira:
+
+```bash
+gt api --user nextlevelcode repos/nextlevelcode/carreira -q '.private, .default_branch'
+```
+
+Deve mostrar `true` e `main`.
 
 **Repositório novo** em que o `agent` for trabalhar entra nesse YAML, não só
 na web, com a menor permissão que o trabalho pede: `read` para issues e
@@ -149,8 +172,8 @@ fetch do `infra` e do `lab` tem regra própria ([`anubis.md`](anubis.md)). Quem 
 
 Declarar não aplica a regra: a ativação é uma execução autorizada.
 Antes da primeira proteção de um repositório, execute o ensaio temporário
-abaixo; depois aplique à `main`. O `claude-config` é a exceção: sem CI, o
-ensaio não se completa, e a conferência é [outra](#conferir-o-claude-config).
+abaixo; depois aplique à `main`. O `claude-config` e o `carreira` são a exceção: sem CI, o
+ensaio não se completa, e a conferência é [outra](#conferir-um-repo-sem-ci).
 Itens não declarados são preservados; remover um item do YAML não o exclui
 no servidor. As operações não são uma transação: em caso de falha, confira
 o que já foi aplicado e o snapshot antes de repetir.
@@ -244,8 +267,8 @@ o que já foi aplicado e o snapshot antes de repetir.
 Exige autorização própria para criar branches, regra e PR de teste no
 repositório escolhido. Execute depois do merge da configuração. O exemplo
 usa `lab`; para repetir no `infra`, altere somente a variável do passo 1.
-Não serve ao `claude-config`: o passo 4 espera o check da CI, que lá não
-existe. Para ele, siga [Conferir o claude-config](#conferir-o-claude-config).
+Não serve ao `claude-config` nem ao `carreira`: o passo 4 espera o check da
+CI, que lá não existe. Para eles, siga [Conferir um repo sem CI](#conferir-um-repo-sem-ci).
 Preserve qualquer regra de `main` já existente. O merge positivo é manual
 pelo responsável. Os comandos não provisionam ambientes do laboratório.
 
@@ -434,7 +457,7 @@ versionada após a operação e reconsulte `branch_protections/main`.
 ### Conferir e aplicar
 
 A seção `settings` do YAML seleciona squash e marca a exclusão da branch
-de origem por padrão no formulário de merge dos três repositórios. O responsável
+de origem por padrão no formulário de merge de cada repositório declarado. O responsável
 continua fazendo o squash manualmente e pode desmarcar a exclusão no PR.
 O playbook envia ao endpoint do repositório apenas as preferências declaradas
 que divergirem e confirma os valores com uma nova leitura da API. Confira
@@ -461,7 +484,7 @@ from pathlib import Path
 import yaml
 
 nome = os.environ['FORGEJO_MERGE_REPO']
-assert nome in ('infra', 'lab', 'claude-config')
+assert nome in ('infra', 'lab', 'claude-config', 'carreira')
 repos = yaml.safe_load(Path('vars/forgejo-repositorios.yml').read_text())['forgejo_repositorios']
 repo, = [r for r in repos if (r['owner'], r['name']) == ('nextlevelcode', nome)]
 recorte = {**repo, 'rules': [], 'collaborators': {}}
@@ -485,7 +508,7 @@ rm -- "$FORGEJO_MERGE_VARS"
 Confira `changed=0` na segunda simulação e os dois valores pela API.
 
 Os comandos desta seção rodam **dentro de `ansible/`**, depois do merge,
-do ensaio temporário (menos para o `claude-config`) e com autorização para os
+do ensaio temporário (menos para o `claude-config` e o `carreira`) e com autorização para os
 alvos. Mesmo `--check`
 consulta o serviço real. O exemplo seleciona somente `nextlevelcode/lab`.
 Troque pelo identificador completo de outro para operá-lo separadamente.
@@ -537,25 +560,27 @@ processados; alvo desconhecido ou duplicado falha antes de consultar a API.
    ensaio anterior. Mantenha os snapshots fora do Git e registre no PR o SHA,
    comandos, resultados e limites, sem credenciais.
 
-### Conferir o claude-config
+### Conferir um repo sem CI
 
-Depois de aplicar com o alvo `nextlevelcode/claude-config`, confira que o
-`agent` escreve, mas não administra, e leia a regra da `main`. O segundo
-comando cria uma branch como `agent`, e o terceiro a apaga:
+Vale para o `claude-config` e o `carreira`. Depois de aplicar com o alvo do
+repo, confira que o `agent` escreve, mas não administra, e leia a regra da
+`main`. O segundo comando cria uma branch como `agent`, e o terceiro a apaga:
 
 ```bash
-gt api --user agent repos/nextlevelcode/claude-config -q .permissions
-gt api -i --user agent -X POST repos/nextlevelcode/claude-config/branches -f new_branch_name=teste-agent-escreve -f old_ref_name=main
-gt api -i --user agent -X DELETE repos/nextlevelcode/claude-config/branches/teste-agent-escreve
-gt api --user nextlevelcode repos/nextlevelcode/claude-config/branch_protections/main
+REPO=claude-config   # ou carreira
+gt api --user agent "repos/nextlevelcode/$REPO" -q .permissions
+gt api -i --user agent -X POST "repos/nextlevelcode/$REPO/branches" -f new_branch_name=teste-agent-escreve -f old_ref_name=main
+gt api -i --user agent -X DELETE "repos/nextlevelcode/$REPO/branches/teste-agent-escreve"
+gt api --user nextlevelcode "repos/nextlevelcode/$REPO/branch_protections/main"
 ```
 
 Confira: o primeiro mostra `pull` e `push` verdadeiros, `admin` falso; o
 segundo responde HTTP 201 e o terceiro 204; o quarto traz os valores do YAML.
+O segundo precisa de uma `main` no repo: veja "Repositório que ainda não existe", em Permissões dos repositórios.
 
 A regra da `main` é a mesma âncora do `infra` e do `lab`, menos o check, e
 o ensaio em branch temporária deles comprova que ela bloqueia o envio direto
-e o merge pelo `agent`. Não teste isso na `main` do `claude-config`: se a
+e o merge pelo `agent`. Não teste isso na `main` de um repo sem CI: se a
 regra falhar, o commit de teste fica nela.
 
 ### Recuperação administrativa
@@ -577,7 +602,7 @@ python - "$FORGEJO_RECUPERACAO_SNAPSHOT" "$FORGEJO_RECUPERACAO_REPO" main <<'PY'
 import json, sys
 from pathlib import Path
 snapshot = json.loads(Path(sys.argv[1]).read_text())
-assert sys.argv[2] in ('infra', 'lab', 'claude-config')
+assert sys.argv[2] in ('infra', 'lab', 'claude-config', 'carreira')
 assert snapshot['repository'] == f'nextlevelcode/{sys.argv[2]}'
 regra = next(r for r in snapshot['plan']['rules'] if r['name'] == sys.argv[3])
 assert regra['before'] is not None, 'Regra não existia; avaliar a recuperação manualmente.'
@@ -604,7 +629,7 @@ python3 - "$FORGEJO_RECUPERACAO_SNAPSHOT" "$FORGEJO_RECUPERACAO_REPO" <<'PY_RECU
 import json, sys
 from pathlib import Path
 snapshot = json.loads(Path(sys.argv[1]).read_text())
-assert sys.argv[2] in ('infra', 'lab', 'claude-config')
+assert sys.argv[2] in ('infra', 'lab', 'claude-config', 'carreira')
 assert snapshot['repository'] == f'nextlevelcode/{sys.argv[2]}'
 settings = snapshot['plan']['settings']
 assert settings['patch']

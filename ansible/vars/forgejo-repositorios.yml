@@ -58,3 +58,15 @@ forgejo_repositorios:
       - <<: *regra_main
         enable_status_check: false
         status_check_contexts: []
+  # Privado, com dados pessoais: roadmap e currículo. O agent escreve por
+  # branch e PR; o que isso expõe está em docs/forgejo.md (repo privado).
+  - owner: nextlevelcode
+    name: carreira
+    settings: *padroes_merge
+    collaborators:
+      agent: write
+    rules:
+      # Sem CI: exigir o check travaria todo merge.
+      - <<: *regra_main
+        enable_status_check: false
+        status_check_contexts: []
