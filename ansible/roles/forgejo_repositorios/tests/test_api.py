@@ -25,6 +25,7 @@ DESEJADO = next(r for r in REPOSITORIOS if r['name'] == 'infra')
 LAB = next(r for r in REPOSITORIOS if r['name'] == 'lab')
 CLAUDE_CONFIG = next(r for r in REPOSITORIOS if r['name'] == 'claude-config')
 CARREIRA = next(r for r in REPOSITORIOS if r['name'] == 'carreira')
+SITE = next(r for r in REPOSITORIOS if r['name'] == 'site')
 PREFIXO = '/api/v1/repos/nextlevelcode/infra'
 TOKEN = 'token-ficticio-somente-testes'
 
@@ -142,9 +143,11 @@ class PlaybookTest(unittest.TestCase):
         self.lab = novo_estado()
         self.claude_config = novo_estado()
         self.carreira = novo_estado()
+        self.site = novo_estado()
         self.api.repositorios = {'infra': self.infra, 'lab': self.lab,
                                  'claude-config': self.claude_config,
-                                 'carreira': self.carreira}
+                                 'carreira': self.carreira,
+                                 'site': self.site}
         self.api.chamadas = []
         self.api.backup = self.raiz / 'backup'
         self.api.snapshots_antes_de_escrever = []
@@ -339,14 +342,16 @@ class PlaybookTest(unittest.TestCase):
     def test_aplica_todos_os_repositorios_com_estados_e_snapshots_independentes(self):
         extras = {'forgejo_repositorios_alvos': []}
         self.executar(extras=extras)
-        self.assertEqual(self.escritas(), ['POST', 'PUT'] * 4)
+        self.assertEqual(self.escritas(), ['POST', 'PUT'] * 5)
         self.assertEqual(self.infra.regras['main'], DESEJADO['rules'][0])
         self.assertEqual(self.lab.regras['main'], LAB['rules'][0])
         self.assertEqual(self.claude_config.regras['main'], CLAUDE_CONFIG['rules'][0])
         self.assertEqual(self.carreira.regras['main'], CARREIRA['rules'][0])
+        self.assertEqual(self.site.regras['main'], SITE['rules'][0])
         arquivos = list((self.raiz / 'backup').glob('*/*.json'))
         self.assertEqual({p.name for p in arquivos}, {'nextlevelcode_infra.json', 'nextlevelcode_lab.json',
-                                                      'nextlevelcode_claude-config.json', 'nextlevelcode_carreira.json'})
+                                                      'nextlevelcode_claude-config.json', 'nextlevelcode_carreira.json',
+                                                      'nextlevelcode_site.json'})
         self.assertTrue(all(self.api.snapshots_antes_de_escrever))
         self.api.chamadas.clear()
         self.assertIn('changed=0', self.executar(extras=extras))

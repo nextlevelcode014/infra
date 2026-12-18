@@ -70,3 +70,15 @@ forgejo_repositorios:
       - <<: *regra_main
         enable_status_check: false
         status_check_contexts: []
+  # Público: o site pessoal (Astro), sem CI. O agent escreve posts por branch
+  # e PR; publicar é do nextlevelcode, depois do merge.
+  - owner: nextlevelcode
+    name: site
+    settings: *padroes_merge
+    collaborators:
+      agent: write
+    rules:
+      # Sem CI: exigir o check travaria todo merge.
+      - <<: *regra_main
+        enable_status_check: false
+        status_check_contexts: []
