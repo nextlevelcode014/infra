@@ -25,7 +25,7 @@ DESEJADO = next(r for r in REPOSITORIOS if r['name'] == 'infra')
 LAB = next(r for r in REPOSITORIOS if r['name'] == 'lab')
 CLAUDE_CONFIG = next(r for r in REPOSITORIOS if r['name'] == 'claude-config')
 CARREIRA = next(r for r in REPOSITORIOS if r['name'] == 'carreira')
-SITE = next(r for r in REPOSITORIOS if r['name'] == 'site')
+SITE = next(r for r in REPOSITORIOS if r['name'] == 'nextlevelcode.pro')
 PREFIXO = '/api/v1/repos/nextlevelcode/infra'
 TOKEN = 'token-ficticio-somente-testes'
 
@@ -147,7 +147,7 @@ class PlaybookTest(unittest.TestCase):
         self.api.repositorios = {'infra': self.infra, 'lab': self.lab,
                                  'claude-config': self.claude_config,
                                  'carreira': self.carreira,
-                                 'site': self.site}
+                                 'nextlevelcode.pro': self.site}
         self.api.chamadas = []
         self.api.backup = self.raiz / 'backup'
         self.api.snapshots_antes_de_escrever = []
@@ -351,7 +351,7 @@ class PlaybookTest(unittest.TestCase):
         arquivos = list((self.raiz / 'backup').glob('*/*.json'))
         self.assertEqual({p.name for p in arquivos}, {'nextlevelcode_infra.json', 'nextlevelcode_lab.json',
                                                       'nextlevelcode_claude-config.json', 'nextlevelcode_carreira.json',
-                                                      'nextlevelcode_site.json'})
+                                                      'nextlevelcode_nextlevelcode.pro.json'})
         self.assertTrue(all(self.api.snapshots_antes_de_escrever))
         self.api.chamadas.clear()
         self.assertIn('changed=0', self.executar(extras=extras))
