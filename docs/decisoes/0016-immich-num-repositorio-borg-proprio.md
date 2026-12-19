@@ -10,7 +10,7 @@ com prefixo `immich-*`, e aceitou duas consequências: o backup grande do
 Immich segura a trava do repositório por horas (o da VPS, às 03:00, desiste
 depois de `borg_lock_wait`), e por isso roda à mão, de dia.
 
-Antes do plano Small, a cota mostrou o outro lado (#39): o config do
+A cota menor mostrou o outro lado (#39): o config do
 Immich, gravado por engano, mandaria as fotos para o repositório
 compartilhado, estouraria a cota e faria falhar o backup de **todos** os
 serviços. Com a cota maior o risco diminui, mas não some: as fotos crescem

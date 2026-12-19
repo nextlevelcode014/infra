@@ -9,14 +9,14 @@ As VMs do repo `lab` ligavam na `vmbr0`, com DHCP da LAN onde o notebook do
 Proxmox estivesse. Desde o ADR 0009 o notebook muda de rede e os LXCs moram
 na `vmbr1`, mas o lab continuou na `vmbr0`, e isso trouxe três problemas:
 
-- a VM do lab ficava na LAN de onde o notebook estivesse, que nem sempre é a
-  de casa: alcançava o que houvesse nela, e uma porta aberta antes do
+- a VM do lab ficava na LAN onde o host estivesse: alcançava o que houvesse
+  nela, e uma porta aberta antes do
   primeiro login (o cadastro de admin de um app novo) ficava exposta a ela;
 - com o `ip_forward` do ADR 0009 ligado e nenhuma regra de `FORWARD`, uma VM
   do lab que pusesse uma rota para `10.50.0.0/24` pelo IP do Proxmox na LAN
   chegava aos LXCs da produção. O isolamento do lab dependia só de ninguém
   escrever essa rota;
-- longe do notebook, a máquina de administração não chegava à VM antes de
+- de fora dessa LAN, a máquina de administração não chegava à VM antes de
   ela entrar na tailnet, e o playbook do experimento parava no SSH.
 
 ## Decisão

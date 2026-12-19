@@ -85,8 +85,8 @@ cookie é gerada na partida.
 
 A política é a mesma base para todos: nega bots patológicos e de IA, deixa
 passar `robots.txt`, favicon e `.well-known`, e desafia o resto. É
-**própria**, não a padrão do Anubis: a padrão dá peso extra a tráfego do
-Brasil. Cada serviço acrescenta o que precisa passar sem JavaScript:
+**própria**, não a padrão do Anubis: a padrão dá peso extra ao tráfego de
+alguns países. Cada serviço acrescenta o que precisa passar sem JavaScript:
 
 | Serviço | Liberado | Por quê |
 |---|---|---|

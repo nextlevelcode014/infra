@@ -6,7 +6,7 @@
 ## Contexto
 
 O plano de observabilidade escolheu o ntfy para o relatório do investigador
-(etapa 3, 02/12/2026). No ensaio, o relatório passou do limite de texto do
+(etapa 3). No ensaio, o relatório passou do limite de texto do
 ntfy e chegou sem hipótese e lacunas (lab#32). O relatório traz trecho de
 log, hipótese e o caminho da falha: mais do que o aviso mínimo que o
 `matrix.org` lê na sala do Kuma (ADR 0046). Esse ADR já deixou a sala

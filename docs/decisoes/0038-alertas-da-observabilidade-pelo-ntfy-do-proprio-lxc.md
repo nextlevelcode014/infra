@@ -7,7 +7,7 @@
 
 Com o LXC de observabilidade no ar (ADR 0037), o
 [plano](../planos/observabilidade.md) segue com as regras de alerta e o
-aviso ao responsável. O canal foi escolhido em 02/12/2026: o ntfy, privado. O
+aviso ao responsável. O canal escolhido foi o ntfy, privado. O
 ensaio (lab#27 e lab#30) fixou as regras de erros, latência e coleta, e o
 aviso original independente do investigador. A produção não tinha ntfy; o
 Uptime Kuma da VPS avisa por e-mail.

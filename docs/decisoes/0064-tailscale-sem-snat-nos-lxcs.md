@@ -5,8 +5,7 @@
 
 ## Contexto
 
-De 13/12/2026, 13:58 UTC, a 16/12, o Loki não recebeu log de nenhuma fonte
-(#176). A `loki-entrada` escolhe o tenant pelo IP Tailscale de origem
+O Loki deixou de receber log de todas as fontes (#176). A `loki-entrada` escolhe o tenant pelo IP Tailscale de origem
 (ADR 0041) e passou a ver todas as conexões vindo de `172.18.0.1`, o
 gateway da rede do compose. Nenhuma bateu com a lista, e todo envio levou
 `403`.
@@ -18,11 +17,11 @@ publicada pelo Docker é encaminhada para o kernel (DNAT do `tailscale0`
 para a bridge do compose), então cai nessa regra. O LXC 205 e o Pi
 mostraram `"NoSNAT": false` e a `MASQUERADE` com contador.
 
-Por que só no dia 13: o Tailscale do LXC subiu de 1.106.4 para 1.106.5 às
-08:28 e refez as regras, mas o conntrack guarda o NAT decidido quando cada
+Por que não na hora: uma atualização do Tailscale do LXC refez as regras, mas
+o conntrack guarda o NAT decidido quando cada
 conexão abriu, e os Alloys mantêm a conexão viva. As novas só nasceram com
 o SNAT quando o `observabilidade.yml` do #224 reiniciou a `loki-entrada`.
-Não se sabe se a 1.106.5 mudou essas regras ou se elas já existiam antes.
+Não se sabe se a versão nova mudou essas regras ou se elas já existiam antes.
 
 ## Decisão
 

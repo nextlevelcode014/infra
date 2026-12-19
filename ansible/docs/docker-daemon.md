@@ -20,7 +20,7 @@ volume cifrado.
 ## Mudar uma opção
 
 **Mudar reinicia o Docker e derruba os containers por alguns segundos** (no
-Pi, todos os 37). A opção vale para o grupo inteiro: sem `--limit`, o Docker
+Pi, todos). A opção vale para o grupo inteiro: sem `--limit`, o Docker
 de todos os LXCs reinicia junto, o Caddy, o Forgejo e o Vaultwarden
 inclusive. Aplique um host por vez, começando pelo pi-lab.
 

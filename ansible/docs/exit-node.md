@@ -148,8 +148,8 @@ Duas coisas limitam, e nenhuma delas é config:
 
 Como o relay é inescapável, **a localização dele é a única alavanca**, e ela
 depende de onde o túnel sai, porque o Tailscale mede latência de DERP através do
-túnel. É por isso que o servidor fixo em São Paulo importa tanto: derrubou o
-`sao` de 176,9 ms para 35,5 ms. Ver o comentário do `SERVER_HOSTNAMES` no compose.
+túnel. É por isso que fixar o servidor de saída importa tanto: um servidor
+perto do relay que se quer usar derruba a latência medida até ele. Ver o comentário do `SERVER_HOSTNAMES` no compose.
 
 A única saída restante contra o relay seria o `VPN_PORT_FORWARDING` da Proton
 amarrado ao `--port` do tailscaled. A porta muda a cada reconexão, então o

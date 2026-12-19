@@ -5,7 +5,7 @@
 
 ## Contexto
 
-O bloqueio do Quad9 na rede de casa derrubou o AdGuard: tanto os upstreams
+Um bloqueio do Quad9 na rede local derrubou o AdGuard: tanto os upstreams
 quanto o bootstrap dependiam dele (#67). A correção pela interface não era
 reproduzível pelo Ansible e um backup antigo poderia desfazê-la no restore.
 

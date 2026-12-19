@@ -19,9 +19,9 @@ O código do Grafana 13.3.2 responde:
 - **Com a busca desligada, vale só a chave embutida no binário.** A que
   estiver guardada no banco é ignorada.
 - **Um banco novo já funciona assim.** A primeira subida grava a chave
-  embutida e conta os 10 dias a partir dali. Em 04/12/2026, menos de 1 h
-  depois de o LXC ser recriado, o Prometheus e o Loki da imagem carregaram
-  (#163): pelo código, só com a chave embutida.
+  embutida e conta os 10 dias a partir dali. Com o LXC recém-recriado, o
+  Prometheus e o Loki da imagem carregaram (#163): pelo código, só com a
+  chave embutida.
 
 ## Decisão
 

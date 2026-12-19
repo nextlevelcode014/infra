@@ -1,6 +1,6 @@
 # infra
 
-A infraestrutura da NextLevelCode: um Proxmox e um Raspberry Pi em casa, e
+A infraestrutura da NextLevelCode: um Proxmox e um Raspberry Pi, e
 uma VPS na Hetzner, todos ligados pelo Tailscale. Tudo que se aplica a essas
 máquinas está aqui, em duas partes:
 

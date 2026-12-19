@@ -5,8 +5,8 @@ services:
     # Tag FIXA, de propósito. A lista de servidores é compilada dentro da
     # imagem, então 'latest' faz cada máquina ter um catálogo diferente conforme
     # a data em que puxou — e um SERVER_HOSTNAMES válido aqui vira erro fatal
-    # lá. Foi o que aconteceu: notebook com build de 06/08 e Pi com build de
-    # 19/07 discordavam sobre a existência do node-br-08.
+    # lá: duas máquinas com builds de datas diferentes discordam sobre quais
+    # servidores existem.
     image: {{ gluetun_image }}
     container_name: gluetun-exit
     cap_add:

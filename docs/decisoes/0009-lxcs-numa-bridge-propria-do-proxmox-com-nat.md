@@ -9,10 +9,9 @@ Os LXCs (caddy, forgejo, vaultwarden, pi-lab) estavam na `vmbr0`, a bridge
 ligada à LAN do roteador, com IP fixo da faixa dele (`192.168.50.200-203`),
 gateway e DNS no roteador. O Ansible chegava a eles por esse IP.
 
-A `vmbr0` do Proxmox é DHCP, numa placa USB. Quando o notebook foi para outra
-rede, o Proxmox pegou IP da faixa nova e continuou na tailnet, mas os LXCs
-ficaram sem rota: sem internet, fora da tailnet por dias e sem acesso pelo
-Ansible. Qualquer troca de rede, ou de roteador, repete isso, e consertar
+A `vmbr0` do Proxmox é DHCP, numa placa USB. Quando o host muda de rede, o
+Proxmox pega IP da faixa nova e continua na tailnet, mas os LXCs ficam sem
+rota: sem internet, fora da tailnet e sem acesso pelo Ansible. Qualquer troca de rede, ou de roteador, repete isso, e consertar
 pedia mudar IP no Terraform e no inventário a cada vez.
 
 ## Decisão

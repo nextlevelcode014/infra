@@ -5,16 +5,15 @@
 
 ## Contexto
 
-De 04/12 a 06/12/2026 o SMTP recusou o e-mail do Uptime Kuma e ninguém
-soube até um ensaio (#186). A falha de um aviso só aparece no log do
+Uma recusa do SMTP ao e-mail do Uptime Kuma pode passar despercebida até
+um ensaio (#186). A falha de um aviso só aparece no log do
 próprio Kuma, um container da VPS. O Alloy da VPS lê só o journal, escolhe
 o que envia pela unidade do systemd e não tem o socket do Docker, de
 propósito: o socket daria a ele o controle do host. O Docker da VPS grava o
 log dos containers em `json-file`.
 
-O Kuma saudável quase não loga. Em ~36 h de log (07 e 08/12/2026), as
-linhas regulares vieram do backup das 03:00, que para e sobe o container
-todo dia; o resto foram quedas de monitor e logins.
+O Kuma saudável quase não loga: as linhas regulares vêm do backup diário,
+que para e sobe o container; o resto são quedas de monitor e logins.
 
 ## Decisão
 
