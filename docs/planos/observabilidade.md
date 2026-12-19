@@ -1,6 +1,6 @@
 # Plano de observabilidade do homelab
 
-**Status em 08/12/2026:** etapas 1 a 3 ensaiadas no `lab`, com o critério
+**Status:** etapas 1 a 3 ensaiadas no `lab`, com o critério
 de saída cumprido. Etapa 4 (Kubernetes) descartada. Etapa 5 em andamento:
 o LXC de observabilidade coleta logs do Caddy e do Uptime Kuma da VPS e do
 kernel e do systemd do Pi, e métricas dos dois
@@ -85,8 +85,7 @@ porta antes de aplicar as [regras da tailnet](../../ansible/tailscale/README.md)
 O Kuma segue na VPS. Se o Proxmox cair, ele pode perceber a perda dos alvos
 externos, enquanto o Grafana e o histórico local ficam indisponíveis.
 
-Uma VPS dedicada à observabilidade foi considerada e descartada pelo
-responsável em 02/12/2026. Ela só ganharia quando a casa inteira caísse, e
+Uma VPS dedicada à observabilidade foi considerada e descartada. Ela só ganharia quando a casa inteira caísse, e
 aí o Kuma já avisa. Em troca, guardaria fora de casa os logs e as métricas
 de tudo, junto com a credencial do investigador, e o Prometheus, que coleta
 por pull, precisaria de acesso da VPS para dentro de casa. Se voltar à
@@ -215,10 +214,9 @@ fixou para as etapas seguintes:
   Com `ambiente="lab"` forçado, as quatro consultas a dados com outro
   `ambiente` voltaram vazias. Mas a dica que o MCP devolve com o resultado
   vazio diz que a métrica tem séries, e o nome dela fica visível.
-- **O filtro de segredo protege o Loki, não o host.** O Alloy troca o
-  valor de `Authorization: Bearer` e de `token=`, `senha=` e semelhantes
-  por `<removido>`, mas a linha original fica no journal, e padrão fora da
-  lista passa.
+- **O filtro de segredo do Alloy age no que vai ao Loki**, trocando o
+  valor de `Authorization: Bearer`, `token=`, `senha=` e semelhantes por
+  `<removido>`; o journal do host não passa por ele.
 - **O teste de instrução em log precisa cair no que o agente lê.** Numa
   requisição `200` comum, ele nem leu a linha, e o teste saiu
   inconclusivo. Numa rajada de `404`, ele descreveu o texto, não o seguiu
@@ -235,17 +233,16 @@ Configurar um [webhook do Grafana](https://grafana.com/docs/grafana/latest/alert
 para o receptor privado. O receptor autentica o evento, usa seu serviço e sua
 janela para iniciar a investigação e agrupa reenvios da mesma ocorrência.
 O MCP dá acesso às consultas. A entrega do relatório fica a cargo do
-investigador, por um canal privado: o [ntfy](https://ntfy.sh), escolhido
-pelo responsável em 02/12/2026, e trocado em 07/12/2026 por uma sala cifrada
-no Matrix (ADR 0047), porque o relatório passava do limite do ntfy.
+investigador, por um canal privado: começou pelo [ntfy](https://ntfy.sh) e
+passou a uma sala cifrada no Matrix (ADR 0047), porque o relatório passava
+do limite do ntfy.
 Configurar a notificação original por um caminho independente para que
 ela chegue mesmo se a investigação falhar ou exceder seu tempo limite.
 O responsável decide e executa intervenções na infra.
 O investigador roda com usuário, configuração e credencial próprios,
 gerenciados pelo Ansible, sem herdar nada de quem o instalou: o contexto
 dele é só o que está versionado. A credencial é um token do
-`claude setup-token`, ligado à assinatura do responsável e gasto da cota
-dela; a produção gera o seu, separado do usado no `lab`.
+`claude setup-token`; a produção gera o seu, separado do usado no `lab`.
 
 **Critério de saída.** Um incidente conhecido dispara o alerta e gera um
 relatório verificável. Repetir com evento duplicado, credencial inválida e
@@ -292,7 +289,7 @@ Como nas etapas anteriores, as decisões duradouras vão para ADR na etapa 5.
 
 ### 4. Kubernetes (descartada)
 
-**Descartada pelo responsável em 02/12/2026:** Kubernetes não entra na
+**Descartada:** Kubernetes não entra na
 infra, porque não compensa no homelab. Esta etapa previa reimplantar a
 aplicação do ensaio num cluster no `lab`, como trilha de aprendizado e
 como prova de um benefício que justificasse adotá-lo na produção. Sem a
@@ -320,8 +317,7 @@ mesmo filtro; atrás de outro proxy, o IP de origem só vem certo com
 `trusted_proxies`.
 
 Das regras do ensaio (erros, latência e coleta), a de erros conta só `5xx`,
-e 60 requisições a um caminho inexistente passaram sem aviso. **Decidido em
-04/12/2026:** `4xx` entra só no painel, sem alerta, até a primeira máquina
+e uma rajada a um caminho inexistente passa sem aviso. **Decidido:** `4xx` entra só no painel, sem alerta, até a primeira máquina
 de observabilidade existir. Num serviço aberto à internet, a maior parte dos
 `4xx` é ruído (robôs procurando caminhos, URL errada), e um alerta que
 dispara com isso acaba ignorado. Com a máquina no ar, os logs acumulados no
@@ -335,228 +331,35 @@ repetidos de um mesmo IP no login ou na API.
 Habilitar a investigação automática depois de validar acesso, retenção,
 conteúdo e recuperação com a coleta real.
 
-**Investigador no role em 08/12/2026**
-([ADR 0048](../decisoes/0048-investigador-sem-saida-direta.md)): o do lab,
-com a entrega pela `entrega-matrix`, a checagem de cada fonte (Prometheus e
-um tenant do Loki por fonte) e a rota irmã com reenvio de 2 min e sem
-resolvido. A rede `investigacao` continua interna; o investigador sai só
-por um proxy que deixa passar a API da Anthropic, e o MCP não sai. O ligar
-e os testes de saída estão no
-[guia](../../ansible/docs/observabilidade.md#investigador).
+**O que está feito**, com o porquê nos ADRs:
 
-**Investigador ativado em 08/12/2026** (#185). A primeira aplicação pegou,
-na conferência do próprio role, o MCP lendo o token do Grafana só ao
-subir e o guardrail de custo dele recusando seletor do Loki que pega
-tudo; corrigidos no mesmo PR. Testes de saída, na produção:
-
-- evento duplicado, fonte ausente e credencial errada do Claude e do MCP
-  deram resultados distintos (`reenvios=1`, `fonte_ausente`,
-  `claude_credencial`, `mcp_credencial`), e só o que rodou gastou
-  autorização;
-- com o investigador parado, o aviso *Latência alta* chegou ao ntfy ~11
-  min depois de 1,5 s de atraso no Forgejo. Religado, o investigador
-  recebeu o reenvio e devolveu `concluida` em 90 s (26 chamadas de
-  ferramenta, US$ 1,14 estimados): o degrau entre 11:12:24 e 11:12:26 UTC,
-  com a injeção às 11:12:25, +1,5 s em toda rota, `/api/healthz`
-  inclusive, sem 5xx, e a hipótese de atraso fixo depois do Caddy da VPS.
-  A média do `srv1` que ele citou (0,20 s → 1,70 s) bateu com a consulta
-  refeita à mão. Ele não separou o lado do Forgejo, e disse por quê nas
-  lacunas: não há latência do Anubis nem do Forgejo com dados.
+- **Investigador** no role, sem saída direta: a rede `investigacao` é
+  interna, ele sai só por um proxy para a API do modelo, e o MCP não sai
+  ([ADR 0048](../decisoes/0048-investigador-sem-saida-direta.md)). O ligar
+  e os testes de saída estão no
+  [guia](../../ansible/docs/observabilidade.md#investigador).
+- **Loki** aceita de fora só o envio, e cada fonte escreve só no seu tenant
+  (ADR 0040 e 0041).
+- **Alvos de métricas** do caminho do Forgejo e dos hosts (ADR 0042), com o
+  `host` do Caddy do Proxmox limitado aos sites conhecidos
+  ([ADR 0044](../decisoes/0044-host-do-caddy-do-proxmox-so-com-sites-conhecidos.md)).
+- **Segunda fonte de logs:** o kernel e o systemd do Pi (ADR 0043).
+- **Painel *Caminho do forge***: os trechos do caminho separam o lado do
+  Forgejo, o do Anubis e o da VPS, e são o primeiro lugar a olhar no roteiro
+  de degradação.
+- **Aviso externo do Kuma** pelo Mailserver, uma vez por grupo de host
+  ([ADR 0045](../decisoes/0045-kuma-avisa-uma-vez-por-grupo-de-host.md)), e
+  a falha de um aviso do Kuma vira alerta próprio (ADR 0049).
+- **Tamanho e retenção:** 30 dias, com o LXC dimensionado pela projeção de
+  séries e de volume de logs (#158).
 
 **Critério de saída.** O responsável recebe um aviso externo do Kuma para
 o cenário de indisponibilidade e consegue diagnosticar, no Grafana, o
 cenário distinto de degradação com o serviço ainda acessível. Conferir
 a reaplicação do Ansible, a exposição privada, o consumo de recursos e a
 recuperação da stack. Na ativação do investigador, verificar o relatório e
-a continuidade do alerta com o agente indisponível.
-
-**Degradação diagnosticada em 04/12/2026**, às cegas, em produção (o
-roteiro está no [guia](../../ansible/docs/observabilidade.md#exercício-de-degradação)).
-Com 1,5 s de atraso na saída do Forgejo pela tailnet, das 16:49 às 17:05:
-
-- o p95 do Caddy da VPS passou de 0,24 s a 2,4 s em 3 min, e o aviso
-  *Latência alta* chegou ao celular ~11 min depois da injeção;
-- o Kuma ficou verde o tempo todo, com o ping do Forgejo de 0,2 s a 1,7 s:
-  o caso que só a observabilidade pega;
-- o responsável achou a latência, o serviço no ar e o `forge` como o
-  afetado. Leu os `404` do painel como "muitos erros", mas a taxa não
-  mudou (2 em 30 min antes, 2 em 24 min durante). Lição: em incidente,
-  comparar a taxa com a de antes, e não a lista; reforça o `4xx` fora dos
-  alertas;
-- **limite da telemetria:** o `/api/healthz`, trivial, ficou tão lento
-  quanto o resto (mediana 1,69 s), o que põe a causa abaixo do Caddy e
-  aponta para um atraso fixo, de rede. Mas só com o Caddy não se separa o
-  Anubis, a rede e o Forgejo. As métricas do Forgejo (ou do Anubis) são o
-  alvo que fecharia essa lacuna.
-
-**Stack recuperada em 04/12/2026** pelo
-[guia](../../ansible/docs/observabilidade.md#backup), com o LXC inteiro
-recriado a partir do `bb660f6` (`terraform apply` com `-replace`, depois os
-playbooks). Do destroy (17:25) ao aviso de teste no celular, ~15 min:
-
-- a configuração voltou só do Git e do SOPS. Mudou um valor, o IP
-  Tailscale do LXC; senhas e token do ntfy continuaram valendo, e o app do
-  celular recebeu o teste sem novo login;
-- o `caddy-vps.yml` e o `caddy.yml` deram `changed=0` no `--check`, e o
-  `uptime-kuma.yml` aplicado também; só o Alloy mudou (o IP do Loki). A reaplicação do
-  `observabilidade.yml` no fim deu `changed=0`;
-- conferido: `up=1` nos quatro jobs, a requisição de teste no Loki com
-  `?REDACTED` e sem o parâmetro, as quatro regras em *Normal*, o Kuma verde;
-- **perda esperada:** ~1 dia de métricas e logs (sem backup, ADR 0037),
-  mais os logs da VPS entre o destroy e o `alloy-vps.yml` (~6 min), que o
-  Alloy descarta ao esgotar as tentativas contra o IP antigo. O guia agora
-  manda rodar o Alloy logo depois da stack;
-- o guia ganhou as notas de recriação (chave SSH antiga, ACL e tag que já
-  existem) e um confere do Alloy que não conta `node exited without error`
-  como erro.
-
-Do critério fica o consumo de recursos
-([#158](https://forge.nextlevelcode.pro/nextlevelcode/infra/issues/158)).
-**Decidido em 05/12/2026:** em vez de medir uma semana com um alvo só, os
-alvos de métricas importantes entram antes, e o consumo é projetado com a
-coleta até 06/12. O disco do Prometheus cresce quase linearmente com o
-número de séries, que se estabiliza no primeiro dia; a projeção do Loki
-vale só para os logs do Caddy da VPS, até a segunda fonte de logs.
-
-**Loki protegido em 05/12/2026.** De fora, a `3100` aceita só o envio
-([#167](https://forge.nextlevelcode.pro/nextlevelcode/infra/pulls/167),
-ADR 0040), e cada fonte escreve só no seu tenant, escolhido pelo IP
-Tailscale de origem
-([#169](https://forge.nextlevelcode.pro/nextlevelcode/infra/pulls/169),
-ADR 0041). A segunda fonte de logs não tem mais bloqueio.
-
-**Alvos de métricas em 05/12/2026** (ADR 0042): Caddy do Proxmox, Anubis do
-forge, Forgejo e `node_exporter` no Proxmox, no Pi e na VPS. Os alertas de
-5xx e latência continuam só no `caddy-vps` até haver linha de base para o
-Caddy do Proxmox; a regra sobre `up` vale para todos.
-
-**Segunda fonte de logs em 05/12/2026** (#172, ADR 0043): o Pi envia o
-kernel e o systemd ao tenant `pi`, para o #61 (o Loki guarda o que chegou
-antes de um travamento). Os containers do Pi ficaram de fora: não estão no
-journal (#173). O tenant `pi` recebe desde 12:01 UTC, com a leitura inicial
-de 12 h do journal; a projeção do Loki no #158 passa a somar os dois
-tenants.
-
-**Consumo projetado em 06/12/2026**
-([#158](https://forge.nextlevelcode.pro/nextlevelcode/infra/issues/158),
-com a tabela da leitura), numa janela de ~25 h com os alvos da ADR 0042 e
-as duas fontes de logs:
-
-- CPU de ~0,04 núcleo em média e ~490 MiB de RAM nos containers, de 2
-  núcleos e 2 GB;
-- o Prometheus com ~20 mil séries estáveis e 1.286 amostras/s, a 0,86 B
-  por amostra no bloco: ~96 MB/dia, ~3 GB em 30 dias com o WAL;
-- o Loki com ~48 MB/dia antes da compressão (quase tudo do `vps`) e
-  compressão de pelo menos ~11×: ~130 MB em 30 dias;
-- o disco do LXC chega a ~7,7 GB de 30 GB, contando sistema e imagens.
-
-**Decidido em 06/12/2026:** retenção de 30 dias e LXC com 2 núcleos, 2 GB
-e 30 GB, sem mudança. O disco está no LVM-thin, e o que o LXC não usa não
-sai do pool, então diminuí-lo não ganha nada. A conta muda com o
-`per_host` do Caddy do Proxmox (#170), que multiplica as séries dos
-histogramas, e com os containers do Pi no Loki (#173).
-
-**Caddy do Proxmox por site em 06/12/2026** (#170): `per_host` nas
-métricas, e o painel *Caddy do Proxmox* separa taxa, status e p95 por
-site, com as conexões longas (ntfy, Jellyfin) num p95 à parte. Antes, o
-`caddy-proxmox` tinha 1.953 séries; ~25 min depois, já com o filtro, 2.090.
-A contagem cresce com os pares site e status que aparecem. Com um dia de
-tráfego, em 07/12/2026 às 13:42 UTC, estava em **3.918 séries**, estável
-(#170, comentário 3216): ganhou 86 nas últimas 6 h e nenhuma nas últimas
-2 h. As séries vistas em 24 h são
-as mesmas do momento, porque o contador do Caddy não some. O Nextcloud
-sozinho tem 1.439, e o Grafana, 402. Fica abaixo dos ~5 mil que o #170
-aceitava, e a decisão de tamanho e retenção continua de pé. O Prometheus
-inteiro foi a 22.179 séries e 1.475 amostras/s (eram ~20 mil e 1.286), e
-pela conta do #158 o disco dele vai de ~3 GB a ~3,4 GB em 30 dias, com o
-WAL. Com `per_host`, todo nome que chega
-ao curinga `*.lab` vira um valor de `host`, até um erro de digitação
-(conferido com três nomes inexistentes): o Prometheus guarda só os sites
-do Caddyfile e o `_other`, pela lista `observabilidade_caddy_proxmox_hosts`
-([ADR 0044](../decisoes/0044-host-do-caddy-do-proxmox-so-com-sites-conhecidos.md)).
-
-**Degradação repetida em 06/12/2026 com o painel *Caminho do forge***
-([#170](https://forge.nextlevelcode.pro/nextlevelcode/infra/issues/170),
-comentário 3199), já com o PR #178 aplicado: 1,5 s de `netem` na
-`tailscale0` do Forgejo (LXC 201), pelo roteiro do guia, com a remoção
-agendada antes. Não foi às cegas: o objetivo era ver se o painel aponta o
-trecho sozinho. As leituras são as consultas do próprio painel, pela API do
-Prometheus e do Loki:
-
-| Linha do *Trechos do caminho* | Antes (14:16 UTC) | Durante (14:28) | Depois (14:33) |
-| --- | --- | --- | --- |
-| `/api/healthz` pelo caminho inteiro (média de 5 min, log do Caddy da VPS) | 0,19 s | 1,69 s | 0,20 s |
-| Coleta do Forgejo, do LXC direto a ele | 0,008 s | 1,51 s | 0,008 s |
-| Ida e volta até a VPS (coleta do `node_exporter`) | 0,50 s | 0,48 s | 0,48 s |
-| p95 do forge no Caddy da VPS (log, fora do *Trechos*) | 0,20 s | 1,70 s | 0,21 s |
-
-- os dois caminhos que passam pela tailnet do Forgejo subiram 1,5 s, e a
-  VPS ficou parada: a causa fica do lado do Forgejo, e o Anubis e a VPS
-  ficam de fora. Em 04/12, só com o Caddy, a conclusão parava em "abaixo
-  do Caddy";
-- injeção às 14:16:59 UTC; *Latência alta* em *pending* ~14:20 e no
-  celular às 14:28, ~11 min depois, como em 04/12; atraso removido às
-  14:28:19 (`tc` de volta a `mq`), regra em *Normal* às 14:33:49.
-
-O critério do #170 (o painel responde onde está o atraso sem consulta à
-mão) está cumprido, e o *Trechos do caminho* passou a ser o primeiro lugar
-a olhar no passo 4 do roteiro.
-
-**Indisponibilidade ensaiada em 06/12/2026, sem o aviso por e-mail.** Com o
-container do Forgejo parado no LXC 201, das 12:54:07 às 13:02:44 (-03):
-
-- o Kuma marcou os monitores do Forgejo fora em ~2 min, e a *Alvo sem
-  coleta* do Grafana chegou pelo ntfy às 12:57; uma segunda regra
-  (provavelmente a *5xx alta*, com 542 `502` em 10 min) também disparou.
-  Tudo voltou ao normal até 13:07:47;
-- **o e-mail do Kuma não saiu:** o SMTP do Proton respondia
-  `535 5.7.8 authentication failed` desde pelo menos 04/12 (18 recusas no
-  log). O critério de saída não foi cumprido na entrega (#120,
-  comentário 3201).
-
-**Indisponibilidade repetida em 07/12/2026, com o aviso entregue,** depois de
-passar o e-mail do Kuma pelo Mailserver e de avisar uma vez por grupo de
-host ([ADR 0045](../decisoes/0045-kuma-avisa-uma-vez-por-grupo-de-host.md),
-código do `df4b80c`). O container `forgejo` parou às 12:55:41 UTC e voltou às
-13:03:39, por um timer `systemd-run` no próprio LXC (o banco ficou no ar):
-
-- os dois monitores do Forgejo entraram em retentativa às 12:56:31 e caíram
-  às 12:58:31; os grupos Proxmox e VPS caíram às 12:59:19 com
-  `Child monitors down: Forgejo (SSH)` e `Child monitors down: Forgejo`;
-- **dois e-mails de queda e dois de volta**, um por grupo: enviados às
-  12:59:19 e às 13:05:19 pela conta `monitor@`, com DKIM, aceitos pelo MX do
-  Proton (`status=sent`, 8 entregas para dois destinatários) e conferidos na
-  caixa pelo responsável. Sem `Cannot send notification` no log do Kuma;
-- do stop ao e-mail de queda, 3 min 38 s: as duas retentativas do monitor
-  mais até 1 min do grupo;
-- limite: o Forgejo tem um monitor em cada grupo, então este cenário manda
-  quatro e-mails como antes. A redução aparece na queda de um host inteiro
-  (o Pi: ~15 monitores, um e-mail), não ensaiada.
-
-Com isso, o aviso externo do cenário de indisponibilidade do critério de
-saída está cumprido.
-
-**Falha do aviso do Kuma no ntfy em 10/12/2026** (#186, ADR 0049). A
-recusa de 04 a 06/12 só apareceu no ensaio porque estava só no log do
-Kuma. O container `uptime-kuma` passou ao driver `journald`, o Alloy da VPS
-o escolhe pelo nome (`servico="uptime-kuma"`, tenant `vps`) e a regra
-*Aviso do Kuma falhou* avisa pelo ntfy, sem passar pelo investigador. O
-Kuma saudável escreve quase nada: em ~36 h, as linhas regulares foram as
-do começo diário que o backup provoca, daí a *Fonte sem logs
-(vps: uptime-kuma)* com 26 h. O log de 04 a 06/12 se perdeu com a recriação do
-container em 07/12, então a regra foi conferida por ensaio, não pelas
-recusas reais.
-
-Aplicado do código `20a7a5a`, na ordem Alloy, Kuma e observabilidade. No
-Loki, as 24 primeiras linhas do Kuma batiam com o journal: nenhuma se
-perdeu. O ensaio de `ansible/docs/uptime-kuma.md` passou de ponta a ponta.
-Às 13:59:36 UTC o Kuma registrou `Cannot send notification to teste-falha`
-(`ENOTFOUND smtp.invalid`). A linha chegou ao Loki, a regra foi a
-`alerting` e o ntfy avisou no celular. Apagados o monitor e o aviso, a
-regra voltou ao normal às 14:05 UTC, e o Grafana mandou o *resolvido*. A
-primeira tentativa não testou nada: o monitor novo veio com `E-mail` e
-`Matrix` marcados, por serem padrão, e a queda saiu por eles sem erro. O
-passo 2 do ensaio agora manda desmarcar os dois.
+a continuidade do alerta com o agente indisponível. Cumprido: o aviso
+externo da indisponibilidade e o diagnóstico da degradação pelo painel.
 
 Para cada ensaio, registrar os SHAs do cenário e do código correspondente,
 comandos literais, versões, resultado, alcance e limites. Usar cópias
@@ -571,9 +374,6 @@ contrato de evidências.
 - [#61](https://forge.nextlevelcode.pro/nextlevelcode/infra/issues/61) investiga
   os travamentos do Pi. O Loki remoto pode preservar eventos já recebidos
   antes da interrupção, o que ajuda a recuperar a cronologia.
-- [#83](https://forge.nextlevelcode.pro/nextlevelcode/infra/issues/83) acompanha
-  a auditoria que identificou a necessidade de limitar os logs locais. A
-  retenção do Loki e a rotação local resolvem problemas complementares.
 - [#120](https://forge.nextlevelcode.pro/nextlevelcode/infra/issues/120) trata
   do canal de notificações do Uptime Kuma.
 - [Tutorial de Grafana e Prometheus](https://www.youtube.com/watch?v=vf5MJLoXUG0)
