@@ -6,10 +6,9 @@
 ## Contexto
 
 O Immich (~30 GB de fotos) e o Nextcloud AIO estavam sem backup de verdade:
-o repositório Borg compartilhado (BorgBase) tem cota de 10 GB, o Immich só
-tinha uma cópia avulsa de setembro, e o backup do AIO ia para o celular
-(Termux). Há uma máquina fora de casa, um desktop Omarchy de uso normal com
-um NVMe de 512 GB livre, ligada na hora do backup e na tailnet.
+o repositório Borg compartilhado tem cota pequena para esse volume, e as
+cópias que existiam eram avulsas. Há uma máquina em outro local, de uso
+normal, com disco livre, ligada na hora do backup e na tailnet.
 
 ## Decisão
 

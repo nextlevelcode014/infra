@@ -239,8 +239,8 @@ Vale não repetir:
 - **O AutoKuma trata todo valor como template Tera** (mesma sintaxe `{% %}` /
   `{{ }}` do Liquid e do Jinja). Valor com essa sintaxe precisa ir em
   `{% raw %}…{% endraw %}`; senão a entidade falha ao parsear e o AutoKuma
-  **despeja o arquivo inteiro no log, com segredos**. Pegou o corpo do e-mail
-  (Liquid) e vazou o token SMTP.
+  **despeja o arquivo inteiro no log, com segredos**. O corpo de e-mail em
+  Liquid é o caso típico.
 - **O AutoKuma compara o `config` do aviso pela contagem de campos.** Campo que
   o Uptime Kuma acrescenta sozinho e o arquivo não tem (o `applyExisting`, que
   ele grava sempre como `false`) faz o aviso ser regravado a cada 5 s, para

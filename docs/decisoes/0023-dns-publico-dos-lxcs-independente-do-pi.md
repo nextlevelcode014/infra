@@ -84,12 +84,8 @@ Público sem eth0 configurada não tem garantia de isolamento: o escopo global
 pode ser considerado se a rota DNS ~. desaparecer. O ensaio cobre provedores
 indisponíveis mantendo eth0 ativa, não uma troca de topologia de rede.
 
-Os hosts físicos não são alterados aqui. A auditoria e as limitações estão no
-runbook: ambos ainda aceitam DNS global, com AdGuard e Cloudflare. Isso oferece
-um caminho independente via Cloudflare, mas não prova resiliência por desligamento.
-A lista global também não garante filtragem dos dispositivos pessoais: o
-Tailscale pode consultar upstreams em paralelo. Preservamos essa configuração
-por decisão explícita do usuário.
+Os hosts físicos não são alterados aqui e mantêm o DNS próprio (runbook,
+"Limitações").
 
 Aplicação pode reconfigurar eth0 e reiniciar resolved e Docker: produção exige
 janela autorizada. Snapshot e rollback preservam arquivos, links, ausências,

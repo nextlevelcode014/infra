@@ -17,9 +17,9 @@ muda, o cloud-init trata o boot como máquina nova, reaplica a rede e
 **recria as chaves de host**. A VM já tinha três `instance-id`. É o mesmo
 mecanismo que fazia a troca de DNS funcionar.
 
-O netplan gerado também trazia um `search` com o nome da tailnet, herdado do
-host. A VM não alcança a tailnet, e o `search` mandava nomes curtos dos jobs
-para o DNS público com o nome da tailnet junto.
+O netplan gerado também trazia um `search` herdado do host. A VM não alcança
+a tailnet, então um domínio de busca da tailnet só faz nomes curtos irem ao
+DNS público com esse sufixo.
 
 ## Decisão
 

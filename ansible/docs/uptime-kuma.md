@@ -222,8 +222,8 @@ mora no gerenciador. Rode de `ansible/`.
    end-to-end encryption*** antes de criar, porque depois não dá para
    desligar. O Kuma não é um cliente Matrix completo: posta em texto, sem
    cifra, e por isso a mensagem leva o mínimo (ver "Aviso pelo Matrix").
-   Convide o bot (`@<bot>:matrix.org`) e a segunda pessoa. A conversa do
-   dia ruim continua na sala cifrada de vocês; esta só recebe avisos.
+   Convide o bot (`@<bot>:matrix.org`) e quem deve receber os avisos. A
+   conversa do dia ruim fica numa sala cifrada à parte; esta só recebe avisos.
 
    Em *Room settings → Advanced*, copie o *Internal room ID*: começa com
    `!`, e em sala nova (versão 12) pode não ter o `:matrix.org` no fim.

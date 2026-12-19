@@ -6,11 +6,10 @@
 ## Contexto
 
 O ADR 0007 pôs o backup do Immich e do Nextcloud AIO num servidor Borg
-próprio, num desktop fora de casa com um NVMe livre. Antes da instalação
+próprio, numa máquina em outro local, com disco livre. Antes da instalação
 apareceram dois problemas:
 
-- A máquina é o computador pessoal de outra pessoa e tem que ficar como
-  está. O role exigia usuário novo, sshd, regra no UFW e desligar o
+- A máquina é de uso pessoal de terceiro e tem que ficar como está. O role exigia usuário novo, sshd, regra no UFW e desligar o
   Tailscale SSH dela: com ele ligado, o `tailscaled` atende a porta 22 do
   IP Tailscale e o OpenSSH (o `borg serve` preso a cada repositório) nunca
   recebe a conexão.

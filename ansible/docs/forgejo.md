@@ -140,14 +140,14 @@ O `claude-config` guarda os hooks e as instruções que limitam o próprio
 protegida e o merge só do `nextlevelcode` são a barreira, não a permissão
 ([ADR 0063](../../docs/decisoes/0063-agent-escreve-no-claude-config-por-branch-e-pr.md)).
 
-O `carreira` é privado: roadmap e currículo, com dados pessoais. É o
-primeiro repo com dado pessoal em que o `agent` entra, e isso muda o que um
-token dele vazado alcança: além de escrever, ele passa a **ler** esses dados.
+O `carreira` é privado, com dados pessoais. Num repo assim, o `write` do
+`agent` muda o que um token dele vazado alcança: além de escrever, ele passa
+a **ler** esses dados.
 O playbook do sandbox (`claude-config`) também clona sozinho todo repo em
 que o `agent` tem `push`, então o `carreira` fica no disco de toda VM
-`agente`, e o que o agente lê dali vai ao provedor do modelo. O responsável
-aceitou isso ao pedir o `write` (PR que declarou o repo). Repo privado
-novo com dado pessoal pede a mesma pergunta antes de entrar no YAML.
+`agente`, e o que o agente lê dali vai ao provedor do modelo. Repo privado
+novo com dado pessoal pede essa pergunta ao responsável antes de entrar no
+YAML.
 
 O `ops` é privado: guarda em issues o contexto que não entra nos repos
 públicos ([ADR 0065](../../docs/decisoes/0065-opsec-no-que-se-publica.md)).

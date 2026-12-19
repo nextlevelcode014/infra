@@ -6,8 +6,7 @@ e é o IP dele que a ACL da tailnet deixa administrar as máquinas.
 Este doc é a ida e a volta de uma formatação: o que conferir antes, e como
 deixar a máquina nova rodando `tofu plan` e `ansible-playbook` de novo.
 
-A casa do notebook mora no Nextcloud do Pi (ADR 0018): `~/.ssh` em
-`/Laptop/.ssh` e `~/Work` em `/Laptop/Work`, sincronizados o tempo todo, sem
+A pasta de trabalho e o `~/.ssh` sincronizam com o Nextcloud (ADR 0018), sem
 cache, build nem `.git`. Chave privada não fica em disco nenhum: só no agente
 SSH do Bitwarden, e o `~/.ssh` tem só as `.pub` e o `config`. Numa máquina
 nova, o Nextcloud devolve os arquivos (inclusive os fora do git), o

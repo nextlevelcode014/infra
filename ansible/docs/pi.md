@@ -220,9 +220,9 @@ porque derruba todas as stacks até o `secure-unlock`.
 
 ### Watchdog: reinício sozinho quando trava
 
-Em 28/10 e 30/10/2026 o Pi travou sem deixar uma linha no journal, com
-memória, carga e I/O normais até o último minuto. Na segunda vez ficou fora
-da rede por três horas, até alguém tirar da tomada. O role liga o watchdog
+Um travamento do kernel pode não deixar linha no journal, com memória, carga
+e I/O normais até o último minuto, e sem watchdog a placa não volta sozinha.
+O role liga o watchdog
 de hardware do chip (`RuntimeWatchdogSec=15s` em
 `/etc/systemd/system.conf.d/watchdog.conf`): o systemd chuta o timer a cada
 poucos segundos e, se o kernel trava, o chip reinicia a placa. Isso não

@@ -10,9 +10,8 @@ fora são ~15 monitores, e cada um mandava um e-mail ao cair e outro ao
 voltar. Parar o container do Forgejo, que tem um monitor no grupo Proxmox e
 outro no VPS, já dava quatro.
 
-O canal também estava morto. O SMTP do Proton recusava todo envio
-com `535 5.7.8 authentication failed` desde pelo menos 04/12, e o ensaio de
-indisponibilidade de 06/12 não mandou e-mail nenhum (#120, comentário 3201).
+O canal também estava morto: o SMTP do provedor anterior passou a recusar o
+envio, e uma queda ensaiada não mandou e-mail nenhum.
 O Mailserver já atende o domínio principal na mesma VPS, e o Vaultwarden
 envia por ele.
 

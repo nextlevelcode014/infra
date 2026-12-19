@@ -732,8 +732,7 @@ perde o histórico de métricas e logs. Recriar é a instalação acima, a parti
 do passo 1, com as notas de recriação dos passos 2, 3, 4 e 8. O IP Tailscale
 muda: o passo 5 só troca o `vault_observabilidade_tailscale_ip`, e as senhas
 e o token continuam valendo (o app do celular não precisa de login de novo).
-Ensaiado em 04/12/2026: ~15 min do destroy ao alerta de teste no celular
-(`docs/planos/observabilidade.md`, etapa 5).
+Do destroy ao alerta de teste, a recriação leva uns 15 min.
 
 No passo 1, `-replace` força a recriação de um LXC que ainda existe:
 
@@ -831,11 +830,8 @@ os plugins já carregaram.
 ### Exercício de degradação
 
 Confere que uma lentidão com o serviço no ar chega como alerta e se
-diagnostica no Grafana. Feito em 04/12/2026: 1,5 s de atraso no Forgejo,
-alerta *Latência alta* ~11 min depois, Kuma verde o tempo todo. Repetido
-em 06/12/2026 com o painel *Caminho do forge*, que pôs o atraso do lado
-do Forgejo sem consulta à mão (#170). Os dois estão no
-`docs/planos/observabilidade.md`, etapa 5. Deixa o Forgejo de produção
+diagnostica no Grafana: com um atraso fixo no Forgejo, o alerta *Latência
+alta* chega uns 11 min depois, enquanto o Kuma segue verde. Deixa o Forgejo de produção
 lento enquanto dura: combine antes. O melhor formato é às cegas: quem
 aplica não conta o quê; quem diagnostica usa só o Grafana.
 
@@ -868,10 +864,10 @@ aplica não conta o quê; quem diagnostica usa só o Grafana.
 
 4. **Diagnosticar**, começando pelo *Trechos do caminho*, no painel
    *Caminho do forge*: ele separa o trecho sem consulta à mão, e o *Como
-   ler* no topo do painel diz como comparar as três linhas. Em 06/12/2026,
-   o `/api/healthz` pelo caminho inteiro e a coleta direta do Forgejo
-   subiram os dois 1,5 s, e a ida e volta até a VPS ficou parada: o atraso
-   estava do lado do Forgejo, fora o Anubis e a VPS.
+   ler* no topo do painel diz como comparar as três linhas. Se o
+   `/api/healthz` pelo caminho inteiro e a coleta direta do Forgejo sobem
+   juntos e a ida e volta até a VPS fica parada, o atraso está do lado do
+   Forgejo, fora o Anubis e a VPS.
 
    Para detalhar, o painel *Caddy da VPS* e o Explore. Consultas úteis:
 
@@ -1069,20 +1065,15 @@ protege o Loki. Depois, nesta ordem:
   p95 de um dia inteiro antes de usar um deles como linha de base (#170).
 - O ntfy cai junto com o LXC. Com a observabilidade fora, o aviso vem só
   pelo e-mail do Uptime Kuma (monitores *Grafana* e *ntfy*).
-- A identidade de uma fonte é o IP Tailscale do host. Os containers da VPS
-  (Anubis, Uptime Kuma, mailserver) saem pela tailnet com o IP dela e
-  escrevem no tenant `vps` com qualquer rótulo (ADR 0041). O mesmo vale para
-  os containers do Pi no tenant `pi`: um deles comprometido poderia escrever
-  `servico="systemd-pi"`, calar a *Fonte sem logs (pi)* e pôr linhas falsas
-  de kernel na cronologia de um travamento (#61).
+- A identidade de uma fonte é o IP Tailscale do host: todo container que
+  sai pela tailnet de um host escreve no tenant dele, com o rótulo que
+  mandar (ADR 0041).
 - Os logs de antes do ADR 0041 ficaram no tenant padrão (`fake`), que
   nenhuma fonte de dados lê, até a retenção apagá-los.
 - O `--max-budget-usd` do investigador é conferido pelo CLI entre turnos: uma
-  investigação pode passar um pouco do teto (no lab, US$ 0,08 com teto de
-  US$ 0,05). A cota gasta é a da assinatura do responsável.
-- O conteúdo dos logs na janela vai à Anthropic, pelo investigador. O
-  filtro de segredo do Alloy cobre o Loki (lab#29), mas padrão fora da lista
-  passa.
+  investigação pode passar um pouco do teto.
+- O conteúdo dos logs na janela vai ao provedor do modelo, pelo
+  investigador, depois do filtro de segredo do Alloy (lab#29).
 - O filtro `ambiente="producao"` do MCP esconde valores, não a existência
   deles: a dica de resultado vazio diz que a métrica tem séries (lab#28).
 - Alerta que dispara e resolve com o investigador parado não é investigado:

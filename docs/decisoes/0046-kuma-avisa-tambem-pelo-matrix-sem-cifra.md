@@ -6,10 +6,9 @@
 ## Contexto
 
 O Kuma avisa só por e-mail, pelo Mailserver da mesma VPS (ADR 0045). Com o
-Mailserver fora, ele monitora e não avisa: o canal morto já calou todos os
-avisos de 04/12 a 06/12 sem ninguém perceber (#120, comentário 3201). O
-Matrix já é o canal de emergência combinado com a segunda pessoa, e o
-`matrix.org` fica fora da VPS e da casa.
+Mailserver fora, ele monitora e não avisa, e um canal morto cala os avisos
+sem ninguém perceber. O Matrix já é o canal de emergência combinado, e o
+`matrix.org` fica fora da infra.
 
 A notificação de Matrix do Kuma 2.5 faz um `PUT` na API do servidor com o
 token de uma conta, sem ser cliente Matrix completo: não cifra.

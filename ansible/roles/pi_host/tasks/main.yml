@@ -54,8 +54,8 @@
               (docs/pi.md, "Fonte e boot sozinho").
 
 # --- Watchdog de hardware ---------------------------------------------------
-# O Pi já travou sem deixar uma linha no journal e ficou fora até alguém
-# tirar da tomada. Com o watchdog, o systemd chuta o timer do chip a cada
+# Um travamento do kernel pode não deixar linha no journal, e a placa não
+# volta sozinha. Com o watchdog, o systemd chuta o timer do chip a cada
 # poucos segundos; se o kernel trava, ninguém chuta e o chip reinicia a
 # placa. 15 s é o máximo do bcm2835-wdt. No pi-lab (LXC) não há chip: pula.
 

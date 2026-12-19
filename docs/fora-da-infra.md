@@ -19,8 +19,7 @@ arquivos como anexo. O `.kdbx` é offline e cifrado, então os
 A redundância é o próprio `.kdbx` copiado entre os seus aparelhos. Para
 contar como cópia fora da infra:
 
-- **Em pelo menos dois aparelhos que não se perdem juntos** (não os dois na
-  mesma mochila).
+- **Em pelo menos dois aparelhos que não se perdem juntos.**
 - **Fora da infra:** um `.kdbx` sincronizado pelo Nextcloud do Pi não conta,
   só a cópia que chega nos aparelhos.
 
@@ -49,8 +48,7 @@ Ansible perde o SSH neles.
 O cofre do Bitwarden é o Vaultwarden, que roda num LXC: ele é infra, e a
 cópia que conta é a do KeePass.
 
-O notebook também sincroniza o `~/Work` (com estes arquivos dentro do clone)
-e o `~/.ssh` com o Nextcloud do Pi (ADR 0018). Pela mesma regra, essa cópia
+A pasta de trabalho também sincroniza com o Nextcloud (ADR 0018). Pela mesma regra, essa cópia
 não conta: ela serve para a máquina nova voltar rápido, não para reconstruir
 a infra.
 

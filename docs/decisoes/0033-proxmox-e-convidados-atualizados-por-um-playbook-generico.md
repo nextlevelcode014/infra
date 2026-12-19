@@ -7,11 +7,9 @@
 ## Contexto
 
 O Pi e a VPS têm playbook de atualização (ADR 0003) e `unattended-upgrades`.
-O lado do Proxmox não tinha nenhum dos dois. Em 2026-12-02 nem o host nem os
-LXCs tinham o `unattended-upgrades` instalado: a imagem do Ubuntu 26.04 dos
-LXCs não traz o pacote. O Forgejo e o Vaultwarden estavam sem `apt update`
-desde a criação (2026-09-29), e o Docker dos LXCs em 29.8.1, com o do Pi em
-29.10.0. A VM do runner (ADR 0027) também ficava de fora.
+O lado do Proxmox não tinha nenhum dos dois: a imagem do Ubuntu 26.04 dos
+LXCs não traz o `unattended-upgrades`, e nada mais atualizava o host, os
+LXCs nem a VM do runner (ADR 0027).
 
 São máquinas diferentes: host Debian, LXCs Ubuntu com stacks, uma VM com
 rede isolada e um serviço que não pode cair no meio de um job.

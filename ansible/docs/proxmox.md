@@ -1,6 +1,7 @@
 # Proxmox — host
 
-O Proxmox roda num notebook (Lenovo IdeaPad 3 15ALC6) ligado na tomada 24/7.
+O Proxmox roda num notebook ligado na tomada (o role usa o `ideapad_laptop`
+para o modo de bateria).
 `playbooks/proxmox.yml` aplica o role `proxmox_host`, que configura a máquina
 física. Os containers são do `lxc.yml`; criá-los é do `../terraform/`.
 
@@ -40,9 +41,6 @@ ssh root@<proxmox_host> 'cat /sys/bus/platform/drivers/ideapad_acpi/VPC2004:00/c
 
 Tem que responder `1`. Depois de um reboot, repita:
 o modo tem que continuar `[Long_Life]`.
-
-Estado em 2026-10-03, antes da mudança: 1019 ciclos e 82% da capacidade
-original (31,1 de 38 Wh).
 
 ## Rede dos LXCs
 

@@ -97,8 +97,8 @@ um tem uma saída que não passa pela infra:
 | O `~/Work` e o `~/.ssh` do desktop voltam pelo Nextcloud do Pi | KeePass + clone de qualquer remote ([`maquina-nova.md`](maquina-nova.md#sem-o-nextcloud)) |
 | O remote deste repo é o Forgejo, que este repo reconstrói | Qualquer clone local serve; os docs estão nele |
 | O 2FA por e-mail do Vaultwarden sai pelo Mailserver da VPS | App já logado continua abrindo o cofre; o código só é pedido em login novo |
-| A passphrase do LUKS e a senha mestra do KeePass só existem na sua cabeça | Nenhuma, de propósito: é o limite do que a segunda pessoa consegue fazer sozinha |
-| O Uptime Kuma avisa que algo caiu, mas mora na VPS | Ninguém avisa da VPS fora: a status page não abre, e nem o e-mail nem o Matrix chegam (os dois saem do Kuma). O silêncio também é sinal |
+| A passphrase do LUKS e a senha mestra do KeePass só existem na sua cabeça | Nenhuma, de propósito: é o limite do que a pessoa de apoio consegue fazer sozinha |
+| O Uptime Kuma avisa que algo caiu, mas mora na VPS | Com a VPS fora, a status page e os avisos (e-mail e Matrix, que saem do Kuma) param juntos. O silêncio também é sinal |
 
 ## Manter este mapa
 
