@@ -35,6 +35,20 @@ sessão nova do Codex no infra, rode `/hooks` e confie no
 interface do Codex. Fora desses dois, ou sem a confiança, confira antes de
 commitar: `python3 verificar.py privacidade HEAD`.
 
+**Opsec é o estilo do que se publica aqui** (ADR 0065). Além do segredo,
+só entra o que serve a quem lê. O porquê técnico fica (ADR, comentário,
+armadilha: o mecanismo e a correção); sai a narrativa (o que aconteceu,
+quando, com qual host). Fica de fora, mesmo sem segredo: incidente e
+vazamento, inclusive o que foi exposto e se ainda vale; inventário e
+especificação além do que o código declara; a cadeia de hospedagem e
+publicação; a defesa de um host específico e as falhas dela; e motivo ou
+plano pessoal. A evidência do PR (`docs/fluxo-de-mudanca.md`) entra na forma
+genérica: classe do risco, o que não foi comprovado, versões. O detalhe que
+serviria a um atacante, e a pendência que é uma falha de defesa, vão para
+uma issue no `ops`, que é privado. O PR pode citá-la. Vale para
+o texto novo; o que já existe é limpo por PR, e num ADR aceito a limpeza
+tira só a narrativa, sem mudar a decisão.
+
 Mudança que toca as duas partes (container novo e a config dele) vai num PR
 só.
 

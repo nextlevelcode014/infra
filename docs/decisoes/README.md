@@ -26,7 +26,9 @@ de bug. Na dúvida, um ADR curto custa menos que esquecer.
 
 **ADR aceito não se reescreve.** Mudou de ideia? Escreva um ADR novo e, no
 antigo, troque só o status para `Substituída por NNNN`. O histórico de por que
-se mudou de ideia vale tanto quanto a decisão.
+se mudou de ideia vale tanto quanto a decisão. A exceção é a limpeza de
+opsec ([0065](0065-opsec-no-que-se-publica.md)): ela tira de um ADR aceito só
+a narrativa, sem mudar a decisão.
 
 Decisão antiga registrada depois do fato leva a data em que foi tomada e a
 fonte (PR, commit ou comentário de onde o motivo foi tirado).
@@ -99,6 +101,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0062](0062-daemon-json-do-docker-com-um-dono-so.md) | O daemon.json do Docker tem um dono só e é declarado inteiro | Aceita |
 | [0063](0063-agent-escreve-no-claude-config-por-branch-e-pr.md) | O `agent` escreve no `claude-config` por branch e PR, e o git autenticado passa no Anubis para qualquer repo | Aceita |
 | [0064](0064-tailscale-sem-snat-nos-lxcs.md) | Tailscale sem SNAT nos LXCs | Aceita |
+| [0065](0065-opsec-no-que-se-publica.md) | Opsec é o estilo do que se publica: só entra o que serve a quem lê | Aceita |
 
 ## Modelo
 

@@ -82,3 +82,15 @@ forgejo_repositorios:
       - <<: *regra_main
         enable_status_check: false
         status_check_contexts: []
+  # Privado: o contexto que não entra nos repos públicos (ADR 0065), em
+  # issues. O agent só lê e abre issue: read, sem clone automático na VM.
+  - owner: nextlevelcode
+    name: ops
+    settings: *padroes_merge
+    collaborators:
+      agent: read
+    rules:
+      # Sem CI: exigir o check travaria todo merge.
+      - <<: *regra_main
+        enable_status_check: false
+        status_check_contexts: []
