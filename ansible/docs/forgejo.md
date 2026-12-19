@@ -909,6 +909,19 @@ archive que serve de volta.
    curl -fsS https://forge.nextlevelcode.pro/api/healthz
    ```
 
+   Confira também que a versão nova ainda recusa credencial falsa em todo
+   formato que a regra `forgejo-git-autenticado` do Anubis aceita (ADR 0063):
+   se ela passar a servir um desses como anônimo, o desafio cai para
+   qualquer cliente.
+
+   ```bash
+   curl -sS -o /dev/null -w '%{http_code}\n' -u x:x 'https://forge.nextlevelcode.pro/nextlevelcode/infra.git/info/refs?service=git-receive-pack'
+   curl -sS -H 'Authorization: x' 'https://forge.nextlevelcode.pro/nextlevelcode/infra.git/info/refs?service=git-receive-pack' | grep -io 'not a bot' | head -1
+   ```
+
+   O primeiro deve dar `401` (o Forgejo recusando a credencial); o segundo,
+   `not a bot` (sem esquema, o pedido cai no desafio).
+
 4. Se a migração falhar, siga [o runbook de restore](forgejo-restore.md) com
    o código anterior à atualização e confira se o restore selecionará o
    archive anotado antes de confirmar. Restaurar repõe banco e arquivos em

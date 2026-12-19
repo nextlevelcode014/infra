@@ -24,13 +24,11 @@ mais uma regra.
 
 O git 2.47 tem o `http.proactiveAuth=basic`, que manda a credencial já no
 primeiro pedido, sem esperar o 401. O Forgejo responde 401 a credencial
-falsa até no `infra`, que é público (testado da VM em 14/12/2026), mas só
-quando ela tem formato de credencial. Testado em 15/12/2026, contra o
-`info/refs` do `infra`: `Basic`, `Bearer` ou `token` seguidos de um valor
-qualquer, até `Basic !!!`, levam 401; `x`, `Bearer` e `token` sem valor
-levam 200, servidos como anônimo. A regra da API (`forgejo-api-com-token`),
-que só perguntava se o header existe, já deixava qualquer um passar do
-desafio com `Authorization: x`.
+falsa até em repositório público, mas só quando ela tem formato de
+credencial: `Basic`, `Bearer` ou `token` seguidos de um valor levam 401, e
+um header fora desse formato (sem esquema, ou esquema sem valor) é servido
+como anônimo. Uma regra que só pergunta se o header existe deixa passar
+este segundo caso.
 
 ## Decisão
 
@@ -48,8 +46,7 @@ desafio com `Authorization: x`.
   `git-upload-pack` e `git-receive-pack`. O Anubis não confere a
   credencial; quem decide é o Forgejo, pela permissão da conta no repo. Ela
   cobre a `forgejo-git-push` do ADR 0058, que sai.
-- **A regra da API passa a exigir o mesmo formato**, fechando o furo do
-  `Authorization: x`.
+- **A regra da API passa a exigir o mesmo formato.**
 - **O git do `claude-config` (e de todo repo fora do `infra` e do `lab`) só
   passa com o `http.proactiveAuth`.** Sem ele, o primeiro pedido vai sem
   credencial e cai no desafio. Ligar a opção na VM é o passo 2 do
@@ -92,10 +89,9 @@ do merge, porque a VM não baixa a imagem).
   `main`, tags, issues. Sem CI, um workflow `on: push` não roda ali.
 - Qualquer cliente que mande uma credencial falsa bem formada passa do
   Anubis nos caminhos do git e da API, e recebe 401 do Forgejo. O custo é
-  carga no Forgejo, não acesso. Se uma versão nova do Forgejo passar a
-  servir como anônimo algum formato que a regra aceita, o furo volta: o
-  teste de 15/12 (os `curl` com `Authorization: x` e `Basic !!!`) vale
-  repetir a cada atualização dele.
+  carga no Forgejo, não acesso. A regra depende de o Forgejo recusar todo
+  formato que ela aceita: a conferência a cada atualização dele está em
+  "Atualizar o Forgejo no LXC", no `ansible/docs/forgejo.md`.
 - Repo novo em que o `agent` trabalhe só precisa da permissão no
   `vars/forgejo-repositorios.yml`, não de regra no Anubis, desde que o git
   dele use o `http.proactiveAuth`.

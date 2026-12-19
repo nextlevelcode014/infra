@@ -104,8 +104,3 @@ Nenhum: o gluetun não guarda dado. A config inteira vem do repo e do SOPS.
   segundos): a lista de servidores da imagem envelheceu. Atualize a imagem
   (`pi-atualizar.yml`); ver o ADR 0011 para o que fazer se nem o `latest`
   conectar.
-
-## Limitações
-
-- As portas `8090`, `6881`, `8888` e `8001` são publicadas em todas as
-  interfaces, LAN incluída, não só no IP Tailscale (#43).

@@ -100,22 +100,6 @@ um tem uma saída que não passa pela infra:
 | A passphrase do LUKS e a senha mestra do KeePass só existem na sua cabeça | Nenhuma, de propósito: é o limite do que a segunda pessoa consegue fazer sozinha |
 | O Uptime Kuma avisa que algo caiu, mas mora na VPS | Ninguém avisa da VPS fora: a status page não abre, e nem o e-mail nem o Matrix chegam (os dois saem do Kuma). O silêncio também é sinal |
 
-## Lacunas
-
-O que o mapa mostra sem saída hoje:
-
-- **Logins das contas externas sem cópia fora da infra.** A tabela de
-  [`fora-da-infra.md`](fora-da-infra.md) não tem o login do Tailscale, da
-  Cloudflare, da Hetzner e do BorgBase. Se eles
-  moram só no Vaultwarden, o cache do Bitwarden no celular é a única saída.
-- **Queda de luz tranca o Pi.** Ele volta pedindo o `secure-unlock`, e até
-  lá a LAN e a tailnet ficam sem DNS
-  ([`adguard.md`](../ansible/docs/adguard.md), "Limitações").
-- **O Proxmox depois de uma queda longa.** Não está documentado se o
-  notebook liga sozinho quando a energia volta (opção da BIOS).
-- **A VPS é o único observador de fora.** Com ela fora, a status page não
-  abre e nenhum aviso chega.
-
 ## Manter este mapa
 
 Serviço ou máquina nova muda o mapa quando cria uma seta nova: depende de

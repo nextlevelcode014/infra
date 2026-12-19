@@ -155,5 +155,3 @@ imagem volta antes do banco:
 ## Limitações
 
 - Mídia sem backup: perder o LUKS é baixar tudo de novo.
-- A porta `8090` do qBittorrent sai em todas as interfaces, LAN incluída,
-  porque é publicada pelo gluetun (#43).

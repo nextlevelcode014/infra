@@ -65,7 +65,6 @@ O que cai junto com o quê, e o que um aparelho fora da tailnet alcança:
 
 Os planos de mudanças futuras ficam em `docs/planos/`.
 
-- [Full node Bitcoin e upgrade do Pi](docs/planos/full-node-e-upgrade-do-pi.md)
 - [Observabilidade do homelab](docs/planos/observabilidade.md)
 
 ## Fluxo de mudança

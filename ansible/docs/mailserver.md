@@ -276,11 +276,9 @@ encaminhadas com o MX em cache.
 O domínio principal declara as contas e rotas no texto de
 `vault_mailserver_principal`, no `vars/mailserver.sops.yaml`.
 Os campos `pessoal` e `trabalho` identificam as caixas conferidas pela prévia
-de migração. Na configuração atual, os aliases pessoais apontam para a
-caixa pessoal e `support@nextlevelcode.pro` aponta para `work@nextlevelcode.pro`,
-que também recebe os destinatários sem cadastro pelo catch-all. As contas
-de serviço `vaultwarden@` e `monitor@nextlevelcode.pro` entram no mapa
-`contas`, cada uma com senha própria. Veja a ordem de aplicação em
+de migração. Os destinos dos aliases e do catch-all também ficam nesse mapa
+cifrado. As contas de serviço `vaultwarden@` e `monitor@nextlevelcode.pro`
+entram no mapa `contas`, cada uma com senha própria. Veja a ordem de aplicação em
 [Migrar o SMTP para o Mailserver](vaultwarden.md#migrar-o-smtp-para-o-mailserver)
 e em [Trocar o e-mail do Proton pelo Mailserver](uptime-kuma.md#trocar-o-e-mail-do-proton-pelo-mailserver).
 O Uptime Kuma, na mesma VPS, envia pela rede Docker `mailserver_envio`,

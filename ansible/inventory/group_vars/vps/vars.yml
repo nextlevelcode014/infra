@@ -79,7 +79,7 @@ anubis_instances:
         # o Forgejo: credencial falsa leva 401 até em repositório público, e a
         # branch protegida continua recusando envio direto. O formato importa:
         # um Authorization sem esquema ("x") ou sem valor ("Bearer") o
-        # Forgejo ignora e serve como anônimo (testado em 15/12/2026).
+        # Forgejo ignora e serve como anônimo.
         - name: forgejo-git-autenticado
           action: ALLOW
           expression:

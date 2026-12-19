@@ -16,9 +16,9 @@ PILOTO = "piloto-mail.nextlevelcode.pro"
 ADOCAO = "mail.nextlevelcode.pro"
 HASH = "$6$salficticio$" + "a" * 86
 CONFIG = {
-    "pessoal": "caixa-pessoal", "trabalho": "work",
-    "contas": dict.fromkeys(("caixa-pessoal", "work", "vaultwarden", "dmarc"), HASH),
-    "aliases": {"hello": "caixa-pessoal", "support": "work"}, "catch_all": "work",
+    "pessoal": "caixa-pessoal", "trabalho": "caixa-trabalho",
+    "contas": dict.fromkeys(("caixa-pessoal", "caixa-trabalho", "vaultwarden", "dmarc"), HASH),
+    "aliases": {"hello": "caixa-pessoal", "suporte": "caixa-trabalho"}, "catch_all": "caixa-trabalho",
 }
 
 
@@ -84,7 +84,7 @@ class ContasTest(unittest.TestCase):
         self.executar(CONFIG)
         contas, aliases = self.ler_mapas()
         esperadas = {
-            "caixa-pessoal@" + PRINCIPAL, "work@" + PRINCIPAL, "vaultwarden@" + PRINCIPAL,
+            "caixa-pessoal@" + PRINCIPAL, "caixa-trabalho@" + PRINCIPAL, "vaultwarden@" + PRINCIPAL,
             "dmarc@" + PRINCIPAL,
             "ana@" + PILOTO, "bruno@" + PILOTO, "admin@" + ADOCAO,
         }
@@ -98,8 +98,8 @@ class ContasTest(unittest.TestCase):
         for endereco in esperadas:
             self.assertEqual(entregar(*endereco.split("@")), endereco)
         self.assertEqual(entregar("hello", PRINCIPAL), "caixa-pessoal@" + PRINCIPAL)
-        self.assertEqual(entregar("support", PRINCIPAL), "work@" + PRINCIPAL)
-        self.assertEqual(entregar("sem-cadastro", PRINCIPAL), "work@" + PRINCIPAL)
+        self.assertEqual(entregar("suporte", PRINCIPAL), "caixa-trabalho@" + PRINCIPAL)
+        self.assertEqual(entregar("sem-cadastro", PRINCIPAL), "caixa-trabalho@" + PRINCIPAL)
         self.assertEqual(entregar("postmaster", PILOTO), "ana@" + PILOTO)
         self.assertEqual(entregar("postmaster", ADOCAO), "admin@" + ADOCAO)
         for dominio in (PILOTO, ADOCAO):
@@ -114,12 +114,12 @@ class ContasTest(unittest.TestCase):
     def test_previa_confere_os_destinos_declarados_em_check_mode(self):
         config = deepcopy(CONFIG)
         config["trabalho"] = "equipe"
-        config["contas"]["equipe"] = config["contas"].pop("work")
-        config["aliases"]["support"] = "caixa-pessoal"
+        config["contas"]["equipe"] = config["contas"].pop("caixa-trabalho")
+        config["aliases"]["suporte"] = "caixa-pessoal"
         config["catch_all"] = "vaultwarden"
         self.executar(config)
         _, aliases = self.ler_mapas()
-        self.assertEqual(aliases["support@" + PRINCIPAL], "caixa-pessoal@" + PRINCIPAL)
+        self.assertEqual(aliases["suporte@" + PRINCIPAL], "caixa-pessoal@" + PRINCIPAL)
         self.assertEqual(aliases["@" + PRINCIPAL], "vaultwarden@" + PRINCIPAL)
 
         # Simula apenas as consultas do Docker, lendo os mapas renderizados.
@@ -143,7 +143,7 @@ print(aliases[sys.argv[9]])
         self.assertCountEqual((self.pasta / "consultas").read_text().splitlines(), [
             f"doveadm {conta}@{PRINCIPAL}" for conta in ("caixa-pessoal", "equipe")
         ] + [
-            f"postmap {rota}@{PRINCIPAL}" for rota in ("hello", "support", "caixa-pessoal", "equipe", "")
+            f"postmap {rota}@{PRINCIPAL}" for rota in ("hello", "suporte", "caixa-pessoal", "equipe", "")
         ])
 
     def test_recusa_declaracoes_invalidas(self):
@@ -156,8 +156,8 @@ print(aliases[sys.argv[9]])
             ({"catch_all": "inexistente"}, estrutura),
             ({"contas": {k: v for k, v in CONFIG["contas"].items() if k != "dmarc"}}, estrutura),
             ({"aliases": {"hello": "inexistente"}}, mapas),
-            ({"aliases": {"work": "caixa-pessoal"}}, mapas),
-            ({"contas": {**CONFIG["contas"], "work": "hash-invalido"}}, mapas),
+            ({"aliases": {"caixa-trabalho": "caixa-pessoal"}}, mapas),
+            ({"contas": {**CONFIG["contas"], "caixa-trabalho": "hash-invalido"}}, mapas),
         ):
             with self.subTest(alteracao=alteracao):
                 self.executar({**CONFIG, **alteracao}, erro=erro)
