@@ -341,7 +341,12 @@ atualiza o monitor. Para acrescentar um serviço:
 ```
 
 e reaplicar `playbooks/uptime-kuma.yml`. Item que sai da lista tem o monitor
-**apagado**. Os tipos usados são `http`, `dns`, `ping` e `port` (campos em
+**apagado**. Todo site `*.lab` dos Caddys precisa de um monitor do serviço: o
+do `reboot_watch` é do host e fica verde com o serviço parado. O
+`roles/uptime_kuma/tests/test_cobertura.py`, que o `verificar.py` roda,
+recusa o site sem monitor; a exceção (o próprio Uptime Kuma) fica no teste,
+com o motivo. Site que o Caddy restringe por IP precisa deixar a VPS ler a
+rota do monitor, como o `/health` do Bread of Life. Os tipos usados são `http`, `dns`, `ping` e `port` (campos em
 <https://autokuma.bigboot.dev/dev/entity-types/>).
 
 - O container resolve por **DNS público** (Quad9 e Cloudflare), não pelo

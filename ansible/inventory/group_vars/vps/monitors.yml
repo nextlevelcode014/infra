@@ -2,7 +2,8 @@
 # O que o Uptime Kuma monitora. O role uptime_kuma transforma cada item num
 # arquivo para o AutoKuma, que cria ou atualiza o monitor sozinho. Serviço
 # novo = uma linha aqui e reaplicar playbooks/uptime-kuma.yml. Item que sai da
-# lista tem o monitor apagado.
+# lista tem o monitor apagado. Todo site *.lab precisa de um monitor
+# (roles/uptime_kuma/tests/test_cobertura.py).
 #
 # id: único, vira o nome do arquivo. group: o id de um grupo abaixo. O resto
 # são campos do monitor no AutoKuma (url, hostname, port, accepted_statuscodes,
@@ -51,6 +52,8 @@ uptime_kuma_monitors:
   - {id: radarr, group: pi, type: http, name: Radarr, url: "https://radarr.lab.nextlevelcode.pro/ping"}
   - {id: prowlarr, group: pi, type: http, name: Prowlarr, url: "https://prowlarr.lab.nextlevelcode.pro/ping"}
   - {id: bazarr, group: pi, type: http, name: Bazarr, url: "https://bazarr.lab.nextlevelcode.pro"}
+  - {id: profilarr, group: pi, type: http, name: Profilarr, url: "https://profilarr.lab.nextlevelcode.pro"}
+  - {id: dozzle, group: pi, type: http, name: Dozzle, url: "https://dozzle.lab.nextlevelcode.pro"}
   - {id: qbittorrent, group: pi, type: http, name: qBittorrent, url: "https://qbittorrent.lab.nextlevelcode.pro"}
   - {id: searxng, group: pi, type: http, name: SearXNG, url: "https://searxng.lab.nextlevelcode.pro"}
   - {id: immich, group: pi, type: http, name: Immich, url: "https://immich.lab.nextlevelcode.pro/api/server/ping"}
@@ -74,6 +77,8 @@ uptime_kuma_monitors:
   # só chegam por aqui (ADR 0038).
   - {id: grafana, group: proxmox, type: http, name: Grafana, url: "https://grafana.lab.nextlevelcode.pro/api/health"}
   - {id: ntfy, group: proxmox, type: http, name: ntfy, url: "https://ntfy.lab.nextlevelcode.pro/v1/health"}
+  # O Caddy só deixa os aparelhos e, no /health, a VPS (Caddyfile.j2).
+  - {id: bread-of-life, group: proxmox, type: http, name: Bread of Life, url: "https://bread-of-life.lab.nextlevelcode.pro/health"}
   - {id: forgejo-ssh, group: proxmox, type: port, name: "Forgejo (SSH)", hostname: "{{ forgejo_tailscale_ip }}", port: 2222}
 
   # --- VPS: o que a internet vê ---------------------------------------------

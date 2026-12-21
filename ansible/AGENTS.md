@@ -151,7 +151,9 @@ Pi. O `*.lab` não é variável: o Pi tem um **Caddy reserva** sempre no ar
 (`playbooks/caddy-pi.yml`, só no IP Tailscale), e quem decide se ele atende é
 o registro `*.lab` da Cloudflare. A VPS não atende o `*.lab`. As rotas que vão
 para o Pi ficam em `caddy_lab_pi_routes`, lidas pelo Caddy do Proxmox e pelo
-reserva: serviço novo do Pi entra ali, não no Caddyfile. Ida e volta em
+reserva: serviço novo do Pi entra ali, não no Caddyfile. Todo site `*.lab`
+precisa de monitor no `group_vars/vps/monitors.yml`; o teste
+`roles/uptime_kuma/tests/test_cobertura.py` recusa o que falta. Ida e volta em
 `docs/pi-recuperacao.md`.
 
 ## Roles

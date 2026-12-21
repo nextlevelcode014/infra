@@ -102,6 +102,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0063](0063-agent-escreve-no-claude-config-por-branch-e-pr.md) | O `agent` escreve no `claude-config` por branch e PR, e o git autenticado passa no Anubis para qualquer repo | Aceita |
 | [0064](0064-tailscale-sem-snat-nos-lxcs.md) | Tailscale sem SNAT nos LXCs | Aceita |
 | [0065](0065-opsec-no-que-se-publica.md) | Opsec é o estilo do que se publica: só entra o que serve a quem lê | Aceita |
+| [0066](0066-todo-site-lab-tem-monitor-do-servico.md) | Todo site `*.lab` tem monitor do serviço | Proposta |
 
 ## Modelo
 

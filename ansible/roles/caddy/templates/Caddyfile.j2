@@ -84,6 +84,15 @@
             reverse_proxy bread-of-life-lxc:4000
         }
 {% endif %}
+        # O monitor do Uptime Kuma, na VPS, só lê o /health: sem ele a queda
+        # do backend não avisa ninguém, e o resto continua só dos clientes.
+        @bread_of_life_monitor {
+            path /health
+            remote_ip {{ vps_tailscale_ip }}
+        }
+        handle @bread_of_life_monitor {
+            reverse_proxy bread-of-life-lxc:4000
+        }
         handle {
             respond 403
         }

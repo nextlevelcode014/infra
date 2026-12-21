@@ -18,7 +18,8 @@ Usar o LXC 204 não privilegiado na `vmbr1`, com a base Docker dos LXCs do
 a porta no IP Tailscale do LXC. O LXC usa a tag compartilhada
 `tag:proxmox-lxc`. O grant existente do Caddy do Proxmox para essa tag
 inclui a porta 4000. No Caddy, a rota exige o IP exato de um dos aparelhos
-autorizados, pelo endereço da conexão TCP.
+autorizados, pelo endereço da conexão TCP. A exceção é o `/health`, que o IP
+Tailscale da VPS também lê, para o monitor do Uptime Kuma (ADR 0066).
 
 ## Alternativas descartadas
 
@@ -32,7 +33,8 @@ autorizados, pelo endereço da conexão TCP.
 
 ## Consequências
 
-A lista de IPs no vault controla a rota. Se um aparelho mudar de endereço
+A lista de IPs no vault controla a rota; esvaziá-la suspende os clientes,
+mas não o monitor do `/health`. Se um aparelho mudar de endereço
 Tailscale, atualize o vault e reaplique o Caddy. O acesso passa pelo Caddy
 do Proxmox e usa o certificado wildcard existente. O grant permite que o
 Caddy acesse a porta 4000 em qualquer LXC com `tag:proxmox-lxc` que tenha

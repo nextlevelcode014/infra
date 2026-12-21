@@ -108,6 +108,11 @@ Consulte a [documentação do servidor](https://github.com/matt-shearing/bread-o
 
 ## Operação
 
+O Uptime Kuma, na VPS, monitora `https://bread-of-life.lab.nextlevelcode.pro/health`:
+o Caddy libera para o IP Tailscale da VPS só esse caminho, e o resto continua
+restrito aos aparelhos. Suspender o acesso dos clientes, abaixo, não derruba o
+monitor; parar o backend, sim.
+
 Para inspecionar o serviço, use no LXC
 `docker compose -f /opt/bread-of-life/compose.yml ps`.
 Para suspender o acesso, esvazie `vault_bread_of_life_client_ips` no SOPS
