@@ -9,11 +9,16 @@
 | Backend | `bread-of-life-lxc:4000` no IPv4 Tailscale do LXC, acessível pelo Caddy |
 | Dados | `/opt/bread-of-life/data/sync.db` e arquivos auxiliares do SQLite em WAL |
 
-O servidor é o código oficial do [release v0.5.2](https://github.com/matt-shearing/bread-of-life/releases/tag/v0.5.2),
-fixado por commit e SHA-256. `/health` identifica o servidor como `0.5.0`.
-Os clientes da série 0.5 negociam os recursos anunciados nesse endpoint.
-O ensaio operacional usa os clientes v0.5.2 no celular e no notebook.
-Consulte a [documentação do servidor](https://github.com/matt-shearing/bread-of-life/tree/2f3a5fc35c7f6477fd5f138f83e635cb59aa434e/deploy/sync-server).
+O servidor é o código oficial do [release v0.6.1](https://github.com/matt-shearing/bread-of-life/releases/tag/v0.6.1),
+fixado por commit e SHA-256. `/health` ainda identifica o servidor como
+`0.5.0`: o upstream não mudou a constante `VERSION`, então quem diz a versão
+em uso é o commit em `roles/bread_of_life/defaults/main.yml`. Os clientes
+negociam os recursos anunciados nesse endpoint; use clientes da série 0.6.
+Com a criptografia de ponta a ponta ativa na conta (o registro `e2e.check`),
+este servidor recusa diário, orações e notas em texto puro
+(`reason: plaintext`). A checagem é do servidor, então vale para qualquer
+cliente; a v0.5.2 só a fazia nas chaves de API.
+Consulte a [documentação do servidor](https://github.com/matt-shearing/bread-of-life/tree/c32d996e9f3cd89eb2f7d64a7a1dc4d3b3d3255d/deploy/sync-server).
 
 ## Antes de aplicar
 

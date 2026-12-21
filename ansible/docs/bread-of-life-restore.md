@@ -121,8 +121,9 @@ do shell, e dentro de `$ensaio` a limpeza a apaga.
 Para comprovar que um cliente sincroniza com os dados restaurados, faça o
 restore de verdade (acima) e confira com dois aparelhos.
 
-Registre no PR ou na issue, sem credencial nem dado pessoal: a versão do
-servidor (`/health`), o nome do archive, o resultado da integridade, o
+Registre no PR ou na issue, sem credencial nem dado pessoal: o commit do
+servidor (o `server-<commit>.mjs` em `$servidor`; o `/health` diz `0.5.0`
+em qualquer versão), o nome do archive, o resultado da integridade, o
 tempo entre o extract e o `/health` e o que não foi comprovado. Limpe
 depois:
 
