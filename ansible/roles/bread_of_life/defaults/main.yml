@@ -1,5 +1,5 @@
 ---
-bread_of_life_dir: /opt/bread-of-life
+# bread_of_life_dir fica no group_vars/all: o restore usa o mesmo.
 bread_of_life_data_dir: "{{ bread_of_life_dir }}/data"
 
 # Release dos clientes v0.5.2. O servidor desse commit declara 0.5.0.

@@ -1,0 +1,8 @@
+---
+# Operação destrutiva e explícita. O deploy normal é playbooks/bread-of-life.yml,
+# que precisa ter rodado antes (docs/bread-of-life-restore.md).
+- name: Restaurar o Bread of Life a partir do Borg
+  hosts: "bread-of-life:&lxc:!staging"
+  gather_facts: false
+  roles:
+    - role: bread_of_life_restore

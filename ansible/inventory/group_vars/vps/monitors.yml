@@ -95,6 +95,7 @@ uptime_kuma_backups:
   fmd: FMD
   immich: Immich
   uptime-kuma: Uptime Kuma
+  bread-of-life: Bread of Life
 
 # Reboot pendente há mais de 3 dias, apt-daily-upgrade falhando ou
 # repositório do apt quebrado (role reboot_watch): {inventory_hostname:

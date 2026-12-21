@@ -1,0 +1,104 @@
+---
+- name: Exigir confirmação explícita do restore
+  ansible.builtin.assert:
+    that:
+      - bread_of_life_restore_confirmation == "RESTORE_BREAD_OF_LIFE"
+    fail_msg: >-
+      Restore bloqueado. Execute o playbook com
+      -e bread_of_life_restore_confirmation=RESTORE_BREAD_OF_LIFE somente
+      depois de confirmar que esta instância deve substituir os dados atuais.
+
+# O restore substitui os dados de uma instância que já existe: quem instala
+# (o compose, o TOKEN_SECRET do SOPS e a conferência do SQLite) é o
+# playbooks/bread-of-life.yml.
+- name: Ver se o Bread of Life está instalado aqui
+  ansible.builtin.stat:
+    path: "{{ bread_of_life_restore_dir }}/{{ item }}"
+  loop: [compose.yml, conferir-sqlite.sh]
+  register: bread_of_life_restore_instalado
+
+- name: Exigir o Bread of Life instalado antes de restaurar
+  ansible.builtin.assert:
+    that: bread_of_life_restore_instalado.results | map(attribute='stat.exists') | min
+    fail_msg: >-
+      Falta {{ bread_of_life_restore_dir }}/compose.yml ou o
+      conferir-sqlite.sh. Instale antes com playbooks/bread-of-life.yml.
+
+- name: Extrair o backup do Bread of Life
+  ansible.builtin.include_role:
+    name: borg_restore
+  vars:
+    borg_restore_prefix: bread-of-life
+    borg_restore_source_host: "{{ bread_of_life_restore_source_host }}"
+    borg_restore_work_dir: "{{ bread_of_life_restore_work_dir }}"
+    borg_restore_paths:
+      - "/{{ bread_of_life_restore_data_archive_path }}"
+    borg_restore_required_files:
+      - "/{{ bread_of_life_restore_data_archive_path }}/sync.db"
+
+- name: Mostrar o archive escolhido
+  ansible.builtin.debug:
+    msg: "Archive restaurado: {{ borg_restore_archive }}"
+
+# Antes de parar o servidor: uma cópia com erro não chega a substituir nada.
+- name: Conferir a integridade do SQLite extraído
+  ansible.builtin.command:
+    argv:
+      - "{{ bread_of_life_restore_dir }}/conferir-sqlite.sh"
+      - "{{ bread_of_life_restore_work_dir }}/extracted/{{ bread_of_life_restore_data_archive_path }}"
+  changed_when: false
+
+- name: Parar o servidor antes de substituir os dados
+  community.docker.docker_compose_v2:
+    project_src: "{{ bread_of_life_restore_dir }}"
+    files: [compose.yml]
+    state: stopped
+
+# Guardado, não apagado: um restore de archive errado ainda tem volta. O
+# SQLite é pequeno; apague a cópia depois de conferir o restore.
+- name: Guardar os dados atuais ao lado
+  ansible.builtin.shell: |
+    set -eu
+    if [ -e "{{ bread_of_life_restore_data_dir }}" ]; then
+      mv "{{ bread_of_life_restore_data_dir }}" "{{ bread_of_life_restore_data_dir }}.antes-restore-$(date +%Y%m%d-%H%M%S)"
+    fi
+  changed_when: true
+
+# Dono e modo do role bread_of_life: o container roda como 1000:1000.
+- name: Recriar o diretório dos dados
+  ansible.builtin.file:
+    path: "{{ bread_of_life_restore_data_dir }}"
+    state: directory
+    owner: "1000"
+    group: "1000"
+    mode: "0700"
+
+- name: Restaurar os dados
+  ansible.builtin.command:
+    argv:
+      - cp
+      - -a
+      - "{{ bread_of_life_restore_work_dir }}/extracted/{{ bread_of_life_restore_data_archive_path }}/."
+      - "{{ bread_of_life_restore_data_dir }}/"
+  changed_when: true
+
+- name: Garantir o dono dos arquivos restaurados
+  ansible.builtin.file:
+    path: "{{ bread_of_life_restore_data_dir }}"
+    state: directory
+    recurse: true
+    owner: "1000"
+    group: "1000"
+
+- name: Subir o servidor restaurado e aguardar a saúde
+  community.docker.docker_compose_v2:
+    project_src: "{{ bread_of_life_restore_dir }}"
+    files: [compose.yml]
+    state: present
+    pull: never
+    wait: true
+
+- name: Remover a área temporária do restore
+  ansible.builtin.file:
+    path: "{{ bread_of_life_restore_work_dir }}"
+    state: absent

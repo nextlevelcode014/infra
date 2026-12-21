@@ -1,0 +1,38 @@
+#!/bin/sh
+# Ganchos do borgmatic em volta do borg create do Bread of Life.
+#   parar  para o servidor, se estiver rodando, e confere o sync.db
+#   subir  sobe o servidor só se foi este gancho que o parou
+# A marca existe para o backup não religar um servidor parado de propósito
+# (docs/bread-of-life.md, "Operação").
+set -eu
+compose="docker compose -f {{ bread_of_life_dir }}/compose.yml"
+marca={{ bread_of_life_dir }}/.parado-pelo-backup
+case "${1:-}" in
+  parar)
+    # Uma marca de um backup interrompido não vale para este.
+    rm -f "$marca"
+    # Em atribuição, e não dentro do [ ]: assim o set -e pega um ps que
+    # falhe, em vez de tratá-lo como servidor parado e arquivar o banco aberto.
+    reiniciando=$($compose ps --status restarting --quiet sync)
+    rodando=$($compose ps --status running --quiet sync)
+    if [ -n "$reiniciando" ]; then
+      echo "servidor em restarting: sem backup até ele parar ou subir" >&2
+      exit 1
+    fi
+    if [ -n "$rodando" ]; then
+      touch "$marca"
+      $compose stop sync
+    fi
+    exec {{ bread_of_life_dir }}/conferir-sqlite.sh {{ bread_of_life_data_dir }}
+    ;;
+  subir)
+    if [ -e "$marca" ]; then
+      $compose start sync
+      rm -f "$marca"
+    fi
+    ;;
+  *)
+    echo "uso: $0 parar|subir" >&2
+    exit 2
+    ;;
+esac

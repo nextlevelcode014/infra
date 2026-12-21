@@ -84,7 +84,7 @@ usadas depois.
 | `playbooks/forgejo-runner.yml` | `forgejo_runners` | rede e DNS da VM (cloud-init só no primeiro boot, ADR 0035), Docker, firewall e serviço do CI; registro e imagem declarados em `group_vars/forgejo_runners` (ADR 0034, [guia](docs/forgejo-runner.md)) |
 | `playbooks/forgejo-repositorios.yml` | `localhost` | colaboradores e proteção de branches pela API; execução própria, fora do `site.yml` |
 | `playbooks/vaultwarden.yml` | `vaultwarden` | stack do Vaultwarden + backup Borg |
-| `playbooks/bread-of-life.yml` | `bread-of-life` | sincronização Bread of Life, com HTTPS pelo Caddy do Proxmox |
+| `playbooks/bread-of-life.yml` | `bread-of-life` | sincronização Bread of Life, com HTTPS pelo Caddy do Proxmox e backup Borg (`docs/bread-of-life.md`) |
 | `playbooks/observabilidade.yml` | `observabilidade` | Prometheus, Loki, Grafana (`grafana.lab`) com as regras de alerta, o ntfy dos avisos (`ntfy.lab`), a entrega do relatório pelo Matrix e o investigador, sem backup (ADR 0037, 0038, 0047 e 0048, [guia](docs/observabilidade.md)) |
 | `playbooks/pi.yml` | `pi_hosts` | base do Pi (LUKS, Docker, redes, disk-guard, watchdog) |
 | `playbooks/gluetun.yml` | `pi_hosts` | gateway VPN do Pi |
@@ -177,7 +177,7 @@ linha.
 | `forgejo` | compose do Forgejo + Postgres |
 | `forgejo_repositorios` | permissões e proteção pela API, executado na estação de operação |
 | `vaultwarden` | compose do Vaultwarden |
-| `bread_of_life` | servidor de sincronização do Bread of Life e proxy HTTPS no Tailscale |
+| `bread_of_life` | servidor de sincronização do Bread of Life e proxy HTTPS no Tailscale; backup Borg parando o servidor e conferindo o SQLite (`conferir-sqlite.sh`), que o restore também usa |
 | `pi_host` | base do Pi: LUKS no crypttab/fstab, `secure-unlock`, Docker com data-root cifrado, redes, disk-guard, watchdog de hardware no systemd (pula LXC) |
 | `secure_links` | symlinks para o LUKS de caminhos fixos que um compose usa fora dele (a stack Arr); recebe `secure_links_paths` |
 | `borg_client` | Borg + chave + senha + known_hosts + borgmatic com um timer por host; dependência de todo role com backup/restore. `tasks_from: backup` gera o config de um serviço (`docs/backup.md`) |

@@ -108,6 +108,8 @@ caddy_lab_pi_routes:
 # /vaultwarden hash` e vive no SOPS (all.sops.yaml).
 vaultwarden_domain: "vault.lab.nextlevelcode.pro"
 vaultwarden_dir: "/opt/vaultwarden"
+# Lido pelo deploy e pelo restore do Bread of Life.
+bread_of_life_dir: /opt/bread-of-life
 vaultwarden_admin_token: "{{ vault_vaultwarden_admin_token }}"
 
 # Borg — um repositório compartilhado, cada serviço com seu prefixo
@@ -149,6 +151,7 @@ borg_backup_times:
   forgejo: "02:00"
   vaultwarden: "02:15"
   pi: "02:30"
+  bread-of-life: "02:45"
   hetzner: "03:00"
 borg_backup_time: "{{ borg_backup_times[inventory_hostname] | default('02:30') }}"
 # Cada backup avisa um monitor push no Uptime Kuma (grupo Backups) quando

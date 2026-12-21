@@ -1,0 +1,17 @@
+#!/bin/sh
+# Confere a integridade do sync.db com o node:sqlite da própria imagem do
+# servidor, sem rede e sem pacote novo no LXC. O backup roda antes do borg
+# create, com o servidor parado; o restore, na cópia extraída, antes de
+# instalá-la. Uso: conferir-sqlite.sh <diretório com o sync.db>
+set -eu
+dir=${1:?diretório do sync.db}
+test -f "$dir/sync.db" || { echo "sem sync.db em $dir" >&2; exit 1; }
+exec docker run --rm --network none --user 1000:1000 \
+  -v "$dir:/dados" {{ bread_of_life_image }} \
+  node --no-warnings -e '
+const { DatabaseSync } = require("node:sqlite");
+const db = new DatabaseSync("/dados/sync.db");
+const r = db.prepare("PRAGMA integrity_check").all().map((l) => Object.values(l)[0]);
+db.close();
+if (r.join() !== "ok") { console.error("sync.db com erro:", r.join("; ")); process.exit(1); }
+'

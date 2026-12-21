@@ -119,19 +119,57 @@ Para suspender o acesso, esvazie `vault_bread_of_life_client_ips` no SOPS
 (`sops inventory/group_vars/all.sops.yaml`) e
 reaplique `ansible-playbook playbooks/caddy.yml --limit caddy`.
 Confira HTTP 403 na URL. Para parar também o backend, execute no LXC
-`docker compose -f /opt/bread-of-life/compose.yml stop sync`.
-Para retomar, reaplique o playbook do serviço e restaure a lista de IPs no
+`docker compose -f /opt/bread-of-life/compose.yml stop sync`. O backup da
+noite continua rodando e não o religa: ele só sobe o servidor que ele mesmo
+parou. Para retomar, reaplique o playbook do serviço e restaure a lista de IPs no
 SOPS antes de reaplicar o Caddy.
 
 Para atualizar, confira a compatibilidade dos clientes e as migrações do
 SQLite. Atualize o commit e o SHA-256 em
 `roles/bread_of_life/defaults/main.yml`, teste e reaplique o playbook.
-Antes de atualizar uma instância com dados, preserve um snapshot consistente
-do SQLite para recuperação; os segredos já estão no SOPS, no git.
+Antes de atualizar uma instância com dados, rode um backup à mão (abaixo,
+"Primeira vez"): ele para o servidor por alguns segundos, confere o SQLite e
+arquiva. Os segredos já estão no SOPS, no git.
 
 ## Backup
 
-A automação, a retenção e o playbook de restore estão na
-[issue #89](https://forge.nextlevelcode.pro/nextlevelcode/infra/issues/89).
-O diretório persistente sobrevive ao restart e à recriação do container
-Docker. Destruir o LXC também apaga seu disco.
+O `data/` vai para o repositório Borg compartilhado com o prefixo
+`bread-of-life-*`, às 02:45 (`docs/backup.md`), com o monitor push *Backup
+Bread of Life* no Uptime Kuma. Em volta do `borg create`, o borgmatic para o
+servidor, confere a integridade do `sync.db` (`conferir-sqlite.sh`, com o
+node da imagem do servidor, sem rede) e sobe de novo
+(`backup-servidor.sh`); com o servidor parado, o banco e o WAL ficam
+consistentes. Servidor parado de propósito continua parado: o gancho só
+sobe o que ele mesmo parou. Se o LXC reiniciar no meio do backup, o servidor
+fica parado (o `unless-stopped` respeita o `stop`); o monitor *Bread of
+Life* avisa, e reaplicar `playbooks/bread-of-life.yml` o sobe. Servidor em
+`restarting` faz o backup falhar e avisar, sem arquivar. Se a conferência falhar, nada é arquivado, o
+servidor sobe e o monitor avisa.
+
+O `TOKEN_SECRET` não entra no archive: ele está no SOPS. Restore e o que
+volta: [`docs/bread-of-life-restore.md`](bread-of-life-restore.md).
+
+### Primeira vez
+
+Em `ansible/`, depois do merge:
+
+```bash
+ansible-playbook playbooks/bread-of-life.yml --check --diff
+ansible-playbook playbooks/bread-of-life.yml
+ansible-playbook playbooks/uptime-kuma.yml --limit vps
+```
+
+O `--check` mostra o que muda; o segundo comando instala o borgmatic e o
+timer no LXC e grava o config e os scripts; o terceiro cria o monitor
+*Backup Bread of Life*. No `--check`, as tasks que dependem do borgmatic
+podem falhar num LXC que ainda não o tem: aplique e confira depois. A ACL já libera o push do
+LXC ao Uptime Kuma (o grant de `tag:proxmox-lxc`). Rode um backup à mão,
+que para o servidor por alguns segundos, e confira, no LXC:
+
+```bash
+sudo borgmatic -c /etc/borgmatic/bread-of-life.yaml --verbosity 1 --stats
+sudo borgmatic -c /etc/borgmatic/bread-of-life.yaml repo-list
+```
+
+O `borgmatic` deve terminar sem `ERROR`, o archive `bread-of-life-*` deve
+aparecer na lista, e o monitor *Backup Bread of Life* deve ficar verde.

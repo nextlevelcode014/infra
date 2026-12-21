@@ -1,0 +1,15 @@
+---
+bread_of_life_restore_confirmation: ""
+bread_of_life_restore_work_dir: /var/tmp/bread-of-life-restore
+
+# A instância que recebe os dados (a do role bread_of_life).
+bread_of_life_restore_dir: "{{ bread_of_life_dir }}"
+bread_of_life_restore_data_dir: "{{ bread_of_life_restore_dir }}/data"
+
+# Caminho do data/ dentro do archive (o Borg tira a barra inicial). É
+# relativo para dar para trocar com -e por um archive de outra instância.
+bread_of_life_restore_data_archive_path: "{{ bread_of_life_dir | regex_replace('^/', '') }}/data"
+
+# Hostname da máquina cujos backups valem para o restore (o LXC de
+# produção). Archives bread-of-life-* de outras máquinas são ignorados.
+bread_of_life_restore_source_host: bread-of-life

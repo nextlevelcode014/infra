@@ -38,6 +38,15 @@
     group: "1000"
     mode: "0700"
 
+- name: Instalar a conferência do SQLite e os ganchos do backup
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "{{ bread_of_life_dir }}/{{ item }}"
+    owner: root
+    group: root
+    mode: "0755"
+  loop: [conferir-sqlite.sh, backup-servidor.sh]
+
 - name: Baixar servidor oficial com verificação de conteúdo
   ansible.builtin.get_url:
     url: "https://raw.githubusercontent.com/matt-shearing/bread-of-life/{{ bread_of_life_source_commit }}/deploy/sync-server/server.mjs"
@@ -65,3 +74,27 @@
     compose_stack_dir: "{{ bread_of_life_dir }}"
     compose_stack_wait: true
   when: not ansible_check_mode
+
+# Parar e subir, como o FMD e o Vaultwarden: com o servidor parado, o
+# sync.db e o WAL ficam consistentes. A conferência roda antes do create; se
+# falhar, o borgmatic não arquiva e o after: error sobe o servidor. O
+# backup-servidor.sh só sobe o que ele mesmo parou.
+- name: Configurar o backup do Bread of Life
+  ansible.builtin.include_role:
+    name: borg_client
+    tasks_from: backup
+  vars:
+    borg_backup_name: bread-of-life
+    borg_backup_sources:
+      - "{{ bread_of_life_data_dir }}"
+    borg_backup_commands:
+      - before: action
+        when: [create]
+        run:
+          - "{{ bread_of_life_dir }}/backup-servidor.sh parar"
+      - after: action
+        when: [create]
+        run: &bread_of_life_backup_start
+          - "{{ bread_of_life_dir }}/backup-servidor.sh subir"
+      - after: error
+        run: *bread_of_life_backup_start
