@@ -59,7 +59,28 @@
     gather_subset: [min]
   when: ansible_facts.distribution is not defined
 
+# Na primeira instalação, o --check não simula o role da borgbase: o pacote
+# não chega a ser instalado, o borgmatic --version do config falha e o
+# timer que ele grava não existe para o systemd. Pulado e avisado, o check
+# segue até as tasks do serviço; a aplicação de verdade instala tudo.
+- name: Ver se o borgmatic já está instalado
+  ansible.builtin.stat:
+    path: /usr/bin/borgmatic
+  register: borg_client_borgmatic
+
+- name: Marcar o check de uma primeira instalação
+  ansible.builtin.set_fact:
+    borg_client_check_sem_borgmatic: "{{ ansible_check_mode and not borg_client_borgmatic.stat.exists }}"
+
+- name: Avisar que o check não simula a instalação do borgmatic
+  ansible.builtin.debug:
+    msg: >-
+      Sem borgmatic neste host: o --check pula a instalação, o timer e os
+      configs do borgmatic. Eles entram na aplicação de verdade.
+  when: borg_client_check_sem_borgmatic
+
 - name: Instalar Borg, borgmatic e o timer
+  when: not borg_client_check_sem_borgmatic
   ansible.builtin.include_role:
     name: borgbase.ansible_role_borgbackup
   vars:

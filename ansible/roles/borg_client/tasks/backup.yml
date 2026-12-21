@@ -14,8 +14,13 @@
 #                         (opcional; o Immich, ADR 0016). O host dele entra
 #                         em borg_known_hosts
 
+# borg_client_check_sem_borgmatic só é verdadeira no --check de uma primeira
+# instalação (tasks/main.yml), em que o config da borgbase não tem como ser
+# gerado. Numa aplicação de verdade ela é sempre falsa.
 - name: Configurar o backup de {{ borg_backup_name }}
-  when: borg_backup_enabled and borg_backup_active
+  when:
+    - borg_backup_enabled and borg_backup_active
+    - not (borg_client_check_sem_borgmatic | default(false))
   block:
     - name: Gerar o config do borgmatic de {{ borg_backup_name }}
       ansible.builtin.include_role:
