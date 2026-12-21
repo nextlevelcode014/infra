@@ -44,7 +44,7 @@
               dns:
                 upstream_dns: ['https://dns.quad9.net/dns-query']
                 bootstrap_dns: ['9.9.9.9']
-                upstream_mode: load_balance
+                upstream_mode: parallel
                 upstream_dns_file: ''
                 cache_size: 4194304
                 local_ptr_upstreams: ['192.168.18.1']
@@ -63,7 +63,7 @@
         - name: Conferir que check mode não gravou
           ansible.builtin.assert:
             that:
-              - (adguard_dns_test_check.content | b64decode | from_yaml).dns.upstream_mode == 'load_balance'
+              - (adguard_dns_test_check.content | b64decode | from_yaml).dns.upstream_mode == 'parallel'
               - adguard_dns_changed
 
         - name: Corrigir o DNS do backup sem stack instalada
@@ -80,9 +80,11 @@
             adguard_dns_test_parsed: "{{ adguard_dns_test_result.content | b64decode | from_yaml }}"
           ansible.builtin.assert:
             that:
-              - adguard_dns_test_parsed.dns.upstream_mode == 'parallel'
-              - adguard_dns_test_parsed.dns.upstream_dns == ['https://dns.quad9.net/dns-query', 'https://dns.mullvad.net/dns-query']
-              - "'1.1.1.1' in adguard_dns_test_parsed.dns.bootstrap_dns"
+              - adguard_dns_test_parsed.dns.upstream_mode == 'load_balance'
+              - adguard_dns_test_parsed.dns.upstream_dns == ['https://unfiltered.joindns4.eu/dns-query']
+              - adguard_dns_test_parsed.dns.fallback_dns == ['https://cloudflare-dns.com/dns-query']
+              - adguard_dns_test_parsed.dns.upstream_timeout == '3s'
+              - adguard_dns_test_parsed.dns.bootstrap_dns == ['86.54.11.100', '86.54.11.200', '1.1.1.1', '1.0.0.1']
               - adguard_dns_test_parsed.users == [{'name':'admin-ficticio', 'password':'hash-ficticio'}]
               - adguard_dns_test_parsed.user_rules == ['||example.invalid^']
               - adguard_dns_test_parsed.filtering.protection_enabled

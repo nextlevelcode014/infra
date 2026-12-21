@@ -1,6 +1,6 @@
 # 0022. DNS do AdGuard declarado, com provedores independentes
 
-- **Status:** Aceita
+- **Status:** Aceita, substituída em parte pela 0067 (provedores, modo e bootstrap)
 - **Data:** 2026-11-01
 
 ## Contexto

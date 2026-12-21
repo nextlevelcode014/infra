@@ -6,6 +6,8 @@
       - adguard_dns_upstreams | length > 0
       - adguard_dns_bootstrap is sequence and adguard_dns_bootstrap is not string
       - adguard_dns_bootstrap | length > 0
+      - adguard_dns_fallback is sequence and adguard_dns_fallback is not string
+      - adguard_dns_upstream_timeout is match('^[0-9]+(ms|s)$')
       - adguard_dns_mode in ['parallel', 'load_balance', 'fastest_addr']
 
 - name: Verificar se o assistente já criou a configuração
@@ -17,7 +19,7 @@
   ansible.builtin.debug:
     msg: >-
       AdGuardHome.yaml ainda não existe. Conclua o assistente e reaplique
-      playbooks/adguard.yml para configurar upstreams, bootstrap e modo DNS.
+      playbooks/adguard.yml para configurar upstreams, fallback, bootstrap, modo e timeout DNS.
   when: not adguard_dns_file.stat.exists
 
 - name: Configurar DNS de uma instância existente ou restaurada

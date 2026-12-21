@@ -10,8 +10,10 @@
   ansible.builtin.set_fact:
     adguard_dns_desired:
       upstream_dns: "{{ adguard_dns_upstreams }}"
+      fallback_dns: "{{ adguard_dns_fallback }}"
       bootstrap_dns: "{{ adguard_dns_bootstrap }}"
       upstream_mode: "{{ adguard_dns_mode }}"
+      upstream_timeout: "{{ adguard_dns_upstream_timeout }}"
     adguard_dns_current: "{{ adguard_dns_before.content | b64decode | from_yaml }}"
   no_log: true
 
@@ -30,13 +32,15 @@
   ansible.builtin.set_fact:
     adguard_dns_changed: >-
       {{ adguard_dns_current.dns.upstream_dns | default([]) != adguard_dns_upstreams
+         or adguard_dns_current.dns.fallback_dns | default([]) != adguard_dns_fallback
          or adguard_dns_current.dns.bootstrap_dns | default([]) != adguard_dns_bootstrap
-         or adguard_dns_current.dns.upstream_mode | default('') != adguard_dns_mode }}
+         or adguard_dns_current.dns.upstream_mode | default('') != adguard_dns_mode
+         or adguard_dns_current.dns.upstream_timeout | default('') != adguard_dns_upstream_timeout }}
   no_log: true
 
 - name: Informar mudança prevista sem expor o arquivo
   ansible.builtin.debug:
-    msg: Upstreams, bootstrap ou modo DNS precisam ser atualizados.
+    msg: Upstreams, fallback, bootstrap, modo ou timeout DNS precisam ser atualizados.
   changed_when: true
   when: adguard_dns_changed
 
@@ -77,7 +81,7 @@
           register: adguard_dns_stopped
           no_log: true
 
-        - name: Mesclar as três chaves DNS preservando as demais opções
+        - name: Mesclar as chaves DNS gerenciadas preservando as demais opções
           ansible.builtin.copy:
             dest: "{{ adguard_dns_config_file }}"
             content: >-

@@ -5,7 +5,7 @@ Substitui o `conf/` (config, usuários, listas, regras) e o `work/`
 recente feito pelo Pi (`adguard_restore_source_host: ubuntu`). O querylog
 nunca está no archive: volta vazio. O `adguard.yml` nunca restaura.
 
-Antes de religar, o restore aplica `adguard_dns`: upstreams, bootstrap e modo
+Antes de religar, o restore aplica `adguard_dns`: upstreams, fallback, bootstrap, modo e timeout
 são os declarados no código atual, mesmo quando o backup contém valores
 antigos. As demais opções e os usuários continuam vindo do backup. Isso
 vale também para Pi novo, sem compose: o arquivo é corrigido antes do

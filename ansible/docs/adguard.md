@@ -17,25 +17,33 @@ Ansible no deploy e no restore:
 
 | Variável | Padrão |
 |---|---|
-| `adguard_dns_upstreams` | Quad9 e Mullvad por DoH |
-| `adguard_dns_bootstrap` | Quad9 (`9.9.9.10`, `149.112.112.10`) e Cloudflare (`1.1.1.1`, `1.0.0.1`) |
-| `adguard_dns_mode` | `parallel` |
+| `adguard_dns_upstreams` | DNS4EU Unfiltered por DoH |
+| `adguard_dns_fallback` | Cloudflare por DoH |
+| `adguard_dns_bootstrap` | DNS4EU (`86.54.11.100`, `86.54.11.200`) e Cloudflare (`1.1.1.1`, `1.0.0.1`) |
+| `adguard_dns_mode` | `load_balance` |
+| `adguard_dns_upstream_timeout` | `3s` |
 
-Em `parallel`, as consultas que chegam aos upstreams vão aos dois provedores;
-o primeiro a responder atende. Isso aumenta a exposição das consultas aos
-dois provedores, uma escolha aceita para reduzir a espera quando um falha.
-O bootstrap resolve os nomes dos servidores DoH por DNS comum: precisa de
+As consultas vão só ao DNS4EU. A Cloudflare fica no `fallback_dns`: o
+AdGuard só a usa quando o upstream não responde, então ela não recebe o
+tráfego normal. Com um upstream só, o modo não muda nada; `load_balance` é o
+padrão do AdGuard. Não volte ao `parallel` com dois upstreams sem rever o
+ADR 0067: ele manda cada consulta aos dois provedores.
+
+O fallback só entra quando o DNS4EU estoura o `upstream_timeout`. O padrão
+do AdGuard (10 s) passa do que os clientes esperam (a glibc desiste em 5 s):
+numa queda silenciosa do DNS4EU, eles ficariam sem DNS mesmo com a
+Cloudflare no ar. Por isso o role grava 3 s. O bootstrap resolve os nomes dos servidores DoH por DNS comum: precisa de
 provedores independentes também. Os endereços IPv4 bastam para estabelecer
 DoH; consultas AAAA continuam funcionando.
 
-O role mescla somente `dns.upstream_dns`, `dns.bootstrap_dns` e
-`dns.upstream_mode` no `AdGuardHome.yaml`. Preserva usuários, filtros, regras
+O role mescla somente `dns.upstream_dns`, `dns.fallback_dns`,
+`dns.bootstrap_dns`, `dns.upstream_mode` e `dns.upstream_timeout` no `AdGuardHome.yaml`. Preserva usuários, filtros, regras
 e as demais opções, mas a serialização pode mudar a formatação do YAML.
 Se houver diferença, para o container, relê o arquivo após a parada, grava
 sem exibir conteúdo no diff e religa se ele estava rodando. Sem diferença,
 não reinicia. `--check --diff` só informa a necessidade de mudança.
 `upstream_dns_file` precisa estar vazio: o role recusa uma fonte externa
-que teria precedência sobre a lista declarada. Decisão: ADR 0022.
+que teria precedência sobre a lista declarada. Decisão: ADR 0022 e 0067.
 
 ## Antes de aplicar
 
@@ -179,18 +187,20 @@ ssh ubuntu@nextlevelcode 'docker logs --since 5m adguardhome 2>&1 | tail -30'
 ```
 
 Confira: a consulta responde e não há falhas contínuas de resolução. Um
-upstream bloqueado ainda pode gerar `exchange failed` em `parallel`; isso
-isoladamente não indica indisponibilidade se o outro atende. Não publique
+upstream que falha pode gerar `exchange failed` antes de o fallback
+atender; isso isoladamente não indica indisponibilidade se o fallback atende (depois
+dos 3 s do `upstream_timeout`). Não publique
 logs brutos: podem conter nomes consultados.
 
 Para conferir só as opções gerenciadas, sem expor usuários ou outras opções:
 
 ```bash
 ssh ubuntu@nextlevelcode sudo cat /mnt/secure/appdata/adguard/conf/AdGuardHome.yaml | \
-  awk '/^[[:space:]]+(upstream_dns|bootstrap_dns|upstream_mode):/ {mostrar=1; print; next} mostrar && /^[[:space:]]+- / {print; next} {mostrar=0}'
+  awk '/^[[:space:]]+(upstream_dns|fallback_dns|bootstrap_dns|upstream_mode|upstream_timeout):/ {mostrar=1; print; next} mostrar && /^[[:space:]]+- / {print; next} {mostrar=0}'
 ```
 
-Confira: Quad9 e Mullvad, bootstrap Quad9 e Cloudflare e modo `parallel`.
+Confira: DNS4EU no `upstream_dns`, Cloudflare no `fallback_dns`, DNS4EU e
+Cloudflare no bootstrap, modo `load_balance` e `upstream_timeout: 3s`.
 Reaplique o playbook: as tasks DNS não devem mudar nem parar o container.
 
 ### Atualizar

@@ -2,12 +2,19 @@
 # Compartilhado pelo deploy e pelo restore; valores desejados vencem o backup.
 adguard_dns_config_file: "{{ appdata_dir }}/adguard/conf/AdGuardHome.yaml"
 adguard_dns_stack_dir: /opt/adguard
+# Um upstream só: a Cloudflare não recebe o tráfego normal, só entra quando o
+# DNS4EU não responde (fallback_dns). ADR 0067.
 adguard_dns_upstreams:
-  - https://dns.quad9.net/dns-query
-  - https://dns.mullvad.net/dns-query
+  - https://unfiltered.joindns4.eu/dns-query
+adguard_dns_fallback:
+  - https://cloudflare-dns.com/dns-query
 adguard_dns_bootstrap:
-  - 9.9.9.10
-  - 149.112.112.10
+  - 86.54.11.100
+  - 86.54.11.200
   - 1.1.1.1
   - 1.0.0.1
-adguard_dns_mode: parallel
+adguard_dns_mode: load_balance
+# O fallback só entra quando o upstream estoura este prazo. O padrão do AdGuard
+# (10s) passa do que os clientes esperam (~5s na glibc): numa queda silenciosa
+# do DNS4EU, eles desistiriam antes de a Cloudflare responder.
+adguard_dns_upstream_timeout: 3s
