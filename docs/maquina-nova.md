@@ -61,8 +61,9 @@ Os comandos rodam da raiz do clone, salvo quando o passo diz outro lugar.
    precisa de cópia: o `tofu apply` o refaz por import (passo 8), e a
    passphrase dele vem cifrada no git. A `id_ed25519` é
    a chave de root nos LXCs, e o `terraform/local.tf` só a grava na
-   criação: uma chave nova não chega aos containers que já existem, e o
-   Ansible perde o SSH neles.
+   criação: uma chave nova não chega sozinha aos containers que já existem.
+   Se ela se perdeu, siga
+   [Trocar a chave SSH dos LXCs e do runner](../ansible/docs/proxmox.md#trocar-a-chave-ssh-dos-lxcs-e-do-runner).
 
 4. **Anexe o `~/.config/git/config`** na mesma entrada, como `gitconfig`.
    Ele não está no `~/.ssh` nem no `~/Work`, e sem ele os commits saem sem

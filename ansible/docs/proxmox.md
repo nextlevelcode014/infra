@@ -142,6 +142,120 @@ depois o `tofu apply`, depois o `lxc.yml`.
 
 Porta de um LXC no navegador: túnel pelo mesmo salto (`docs/pi.md`, "pi-lab").
 
+## Trocar a chave SSH dos LXCs e do runner
+
+A `id_ed25519` entra no `authorized_keys` só quando a máquina é criada: o
+plano ignora a troca nos LXCs (ADR 0050), e na VM do runner o cloud-init fica
+desligado depois do primeiro boot (ADR 0035). Numa máquina que já existe,
+quem põe a chave nova é este roteiro, pelo host: `pct exec` nos LXCs e
+`qm guest exec` no runner. Os dois só precisam do Tailscale SSH até o
+Proxmox, então o roteiro serve também se a chave antiga se perdeu. Ele é
+manual porque é raro e porque a chave nasce no Bitwarden.
+
+A ordem importa: a antiga só sai depois que a nova entrou em todas. Rode tudo
+no mesmo terminal, com os LXCs e a VM do runner ligados.
+
+1. **Crie a chave** no Bitwarden (item novo, *Chave SSH*, Ed25519) e deixe o
+   item antigo lá. Salve a pública em `~/.ssh/id_ed25519.nova.pub` e, no
+   KeePass, anexe a privada na entrada `infra` como `id_ed25519.nova`.
+
+   Confira que o agente já oferece a nova (tem que dar `1`):
+
+   ```bash
+   ssh-add -L | grep -cF "$(cut -d' ' -f2 ~/.ssh/id_ed25519.nova.pub)"
+   ```
+
+2. **Adicione a nova nos LXCs.** Repetir não duplica a linha:
+
+   ```bash
+   NOVA="$(cut -d' ' -f1,2 ~/.ssh/id_ed25519.nova.pub)"
+   adicionar() {
+     printf '%s\n' "n='${NOVA:?}'; f=$1" \
+       'grep -qF "$n" "$f" || printf "\n%s\n" "$n" >> "$f"' \
+       'echo "$(hostname): $(grep -cF "$n" "$f")"'
+   }
+   for id in 200 201 202 203 204 205; do
+     adicionar /root/.ssh/authorized_keys | ssh root@<proxmox_host> "pct exec $id -- sh -s"
+   done
+   ```
+
+   Confira: seis linhas, cada uma com o nome do LXC e `: 1`. Os VMIDs são os
+   do `terraform/containers.tf`.
+
+3. **Adicione no runner**, pelo guest agent:
+
+   ```bash
+   adicionar /home/ubuntu/.ssh/authorized_keys |
+     ssh root@<proxmox_host> 'qm guest exec 300 --pass-stdin 1 -- sh -s'
+   ```
+
+   Confira: `"exitcode" : 0` e `forgejo-runner: 1` no `out-data`.
+
+4. **Teste só com a nova.** O `-F /dev/null` ignora o `~/.ssh/config`, que
+   ainda aponta para a antiga e faria o teste passar por ela:
+
+   ```bash
+   for alvo in root@10.50.0.{200..205} ubuntu@10.70.0.2; do
+     ssh -F /dev/null -i ~/.ssh/id_ed25519.nova.pub -o IdentitiesOnly=yes \
+       -o ConnectTimeout=10 \
+       -J root@<proxmox_host> "$alvo" hostname || echo "FALHOU $alvo"
+   done
+   ```
+
+   Confira: sete nomes e nenhum `FALHOU`. Se algum falhar, pare aqui: a
+   antiga continua valendo.
+
+5. **Passe a usar a nova.** O inventário, o `terraform/local.tf` e o
+   `~/.ssh/config` leem todos o mesmo arquivo:
+
+   ```bash
+   mv ~/.ssh/id_ed25519.pub ~/.ssh/id_ed25519.antiga.pub
+   mv ~/.ssh/id_ed25519.nova.pub ~/.ssh/id_ed25519.pub
+   ansible 'lxc:forgejo_runners' -m ansible.builtin.ping
+   ```
+
+   Confira, de dentro de `ansible/`: `pong` nos sete.
+
+6. **Remova a antiga.** O comando não mexe na máquina que não tiver a nova:
+
+   ```bash
+   NOVA="$(cut -d' ' -f1,2 ~/.ssh/id_ed25519.pub)"
+   ANTIGA="$(cut -d' ' -f1,2 ~/.ssh/id_ed25519.antiga.pub)"
+   remover() {
+     printf '%s\n' "n='${NOVA:?}'; a='${ANTIGA:?}'; f=$1" \
+       '[ "$n" != "$a" ] && grep -qF "$n" "$f" || { echo "$(hostname): sem a nova, nada removido"; exit 1; }' \
+       'resto="$(grep -vF "$a" "$f")" && printf "%s\n" "$resto" > "$f"' \
+       'echo "$(hostname): nova $(grep -cF "$n" "$f"), antiga $(grep -cF "$a" "$f")"'
+   }
+   for id in 200 201 202 203 204 205; do
+     remover /root/.ssh/authorized_keys | ssh root@<proxmox_host> "pct exec $id -- sh -s"
+   done
+   remover /home/ubuntu/.ssh/authorized_keys |
+     ssh root@<proxmox_host> 'qm guest exec 300 --pass-stdin 1 -- sh -s'
+   ```
+
+   Confira: `nova 1, antiga 0` nos sete.
+
+7. **Alinhe o state do runner.** Nos LXCs o `tofu plan` não mostra nada; na
+   VM ele quer trocar o `user_account`, que o cloud-init desligado ignora.
+   Desative o runner e aplique como no passo 4 de
+   [Atualizar os resolvedores do runner](forgejo-runner.md#atualizar-os-resolvedores-do-runner);
+   aqui o plan deve mostrar só as `keys`, sem `must be replaced`. Religue o
+   runner como no passo 5 de lá.
+
+8. **Aposente a antiga.** No KeePass, o anexo `id_ed25519` passa a ser a
+   privada nova, e o `id_ed25519.nova` sai. Antes de apagar o item antigo do
+   Bitwarden, veja se algum host fora da infra ainda usa essa chave
+   (`grep -B4 id_ed25519 ~/.ssh/config`). Depois, apague também o
+   `~/.ssh/id_ed25519.antiga.pub`.
+
+   Confira: o `ping` do passo 5 continua dando `pong` nos sete.
+
+**Se uma máquina recusar a chave,** entre pelo host e veja o arquivo:
+`pct enter <vmid>` num LXC, ou `qm guest exec 300 -- cat
+/home/ubuntu/.ssh/authorized_keys` no runner. A tela de login do console não
+serve: ela pede senha, e essas máquinas são criadas só com chave.
+
 ## ACL do lab
 
 O repo `lab` cria VMs com o usuário `lab@pve`, que só tem permissão nos VMIDs

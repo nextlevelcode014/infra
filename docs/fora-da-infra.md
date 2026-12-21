@@ -43,8 +43,9 @@ Hetzner, sem cópia nenhuma. A passphrase dele também não: mora cifrada no
 
 A `id_ed25519` precisa de cópia porque é a chave de root nos LXCs. O
 `terraform/local.tf` grava a `.pub` só na criação (o plano ignora a troca,
-ADR 0050): uma chave nova não chega aos containers que já existem, e o
-Ansible perde o SSH neles.
+ADR 0050): uma chave nova não chega sozinha aos containers que já existem.
+Para trocá-la, siga
+[Trocar a chave SSH dos LXCs e do runner](../ansible/docs/proxmox.md#trocar-a-chave-ssh-dos-lxcs-e-do-runner).
 O cofre do Bitwarden é o Vaultwarden, que roda num LXC: ele é infra, e a
 cópia que conta é a do KeePass.
 
