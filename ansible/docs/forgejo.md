@@ -118,8 +118,9 @@ Para o executor de Actions, veja o [guia do runner](forgejo-runner.md).
 
 ## Permissões dos repositórios
 
-`playbooks/forgejo-repositorios.yml` administra somente os colaboradores e
-as regras declarados em `vars/forgejo-repositorios.yml`, pela API HTTPS.
+`playbooks/forgejo-repositorios.yml` administra somente os colaboradores, as
+regras, as preferências de merge e as etiquetas declarados em
+`vars/forgejo-repositorios.yml`, pela API HTTPS.
 Roda na estação de operação com inventário local; não faz parte do deploy
 da stack ou do `site.yml`. A decisão está no [ADR 0025](../../docs/decisoes/0025-permissoes-do-forgejo-aplicadas-por-playbook-local.md).
 Os campos e métodos seguem o [contrato da API do Forgejo 17.0.1](https://codeberg.org/forgejo/forgejo/src/tag/v17.0.1/templates/swagger/v1_json.tmpl).
@@ -531,7 +532,7 @@ nome = os.environ['FORGEJO_MERGE_REPO']
 assert nome in ('infra', 'lab', 'claude-config', 'carreira', 'nextlevelcode.pro', 'animacoes', 'ops')
 repos = yaml.safe_load(Path('vars/forgejo-repositorios.yml').read_text())['forgejo_repositorios']
 repo, = [r for r in repos if (r['owner'], r['name']) == ('nextlevelcode', nome)]
-recorte = {**repo, 'rules': [], 'collaborators': {}}
+recorte = {**repo, 'rules': [], 'collaborators': {}, 'labels': []}
 Path(os.environ['FORGEJO_MERGE_VARS']).write_text(json.dumps({
     'forgejo_repositorios': [recorte],
     'forgejo_repositorios_alvos': [f'nextlevelcode/{nome}'],
@@ -570,7 +571,8 @@ processados; alvo desconhecido ou duplicado falha antes de consultar a API.
      -e '{"forgejo_repositorios_alvos":["nextlevelcode/lab"]}'
    ```
 
-   Confira: só aparecem os repositórios, regras e colaboradores declarados.
+   Confira: só aparecem os repositórios, regras, colaboradores, preferências
+   de merge e etiquetas declarados.
    A simulação faz somente GET; não grava snapshot ou altera a API. Se o
    estado já corresponder ao YAML, o resumo mostra `changed=0`. Erro de
    autenticação, permissão, resposta inesperada ou campo ausente interrompe
@@ -603,6 +605,58 @@ processados; alvo desconhecido ou duplicado falha antes de consultar a API.
    Essa leitura confirma a configuração; a eficácia dos bloqueios exige o
    ensaio anterior. Mantenha os snapshots fora do Git e registre no PR o SHA,
    comandos, resultados e limites, sem credenciais.
+
+### Etiquetas das issues
+
+Os sete repositórios declaram as mesmas etiquetas, por uma âncora YAML
+(`forgejo_repositorios_etiquetas`). O que cada uma significa está em
+[`docs/fluxo-de-mudanca.md`](../../docs/fluxo-de-mudanca.md#issues-etiquetas-e-dependências).
+O role cria a etiqueta ausente e ajusta a cor, a descrição e o `exclusive`
+(quando declarado) da existente,
+comparando o nome sem diferenciar maiúsculas. As de prioridade são
+exclusivas (`exclusive: true`): o Forgejo deixa uma issue ter só uma
+etiqueta do mesmo escopo (`prioridade/`). Não apaga nem renomeia:
+etiqueta criada na web e fora do YAML fica como está, e tirar uma do YAML não
+a apaga no servidor. As etiquetas são o último passo de cada repositório,
+depois das permissões, e são reconsultadas ao final. O role lê uma página
+só: falha antes de escrever se o total do cabeçalho `X-Total-Count` não
+bater com a lista recebida, ou se as existentes mais as que criaria
+chegarem a 50, em vez de comparar uma lista cortada.
+
+Para aplicar só as etiquetas, rode o playbook em todos os declarados. As
+regras, os colaboradores e as preferências já estão aplicados, então a
+simulação deve mostrar só as tasks de etiqueta:
+
+```bash
+LOG_DIR=~/.local/share/sbx-agente   # ou outro diretório; este é a caixa de troca do agente
+mkdir -p "$LOG_DIR"
+LOG="$LOG_DIR/etiquetas-$(date +%H%M)"
+ansible-playbook -i localhost, playbooks/forgejo-repositorios.yml --check --diff \
+  -e '{"forgejo_repositorios_alvos":[]}' > "$LOG-check.log" 2>&1
+grep -oE '"(etiqueta|regra|usuario|alteracoes)":' "$LOG-check.log" | sort | uniq -c
+grep -A8 'PLAY RECAP' "$LOG-check.log"
+```
+
+Confira: a contagem mostra só linhas de `"etiqueta":`, até 28 (quatro
+etiquetas em sete repositórios; menos se alguma já existir igual). Cada
+tipo de diferença tem a sua chave na saída: `regra` (proteção), `usuario`
+(colaborador) e `alteracoes` (preferência de merge). Se uma delas aparecer,
+é drift: revise antes de aplicar, porque a aplicação
+corrige tudo o que diverge. Com a aplicação autorizada, no mesmo terminal:
+
+```bash
+ansible-playbook -i localhost, playbooks/forgejo-repositorios.yml \
+  -e forgejo_repositorios_aplicar=true -e '{"forgejo_repositorios_alvos":[]}' > "$LOG-aplicar.log" 2>&1
+tail -12 "$LOG-aplicar.log"
+ansible-playbook -i localhost, playbooks/forgejo-repositorios.yml --check --diff \
+  -e '{"forgejo_repositorios_alvos":[]}' > "$LOG-check2.log" 2>&1
+grep -A8 'PLAY RECAP' "$LOG-check2.log"
+gt api --user nextlevelcode repos/nextlevelcode/infra/labels -q '.[].name'
+```
+
+Confira: a segunda simulação dá `changed=0`, e a consulta lista as quatro
+etiquetas. O horário no nome evita que uma execução repetida sobrescreva
+o log anterior.
 
 ### Conferir um repo sem CI
 
@@ -718,6 +772,32 @@ gt api --user nextlevelcode "repos/nextlevelcode/${FORGEJO_RECUPERACAO_REPO}/col
 Confira: HTTP 404 na associação; acesso de leitura pública pode continuar
 existindo. Atualize o YAML aprovado antes da próxima aplicação para não
 reintroduzir o problema. Registre a recuperação e confira as regras ao final.
+
+Etiquetas ficam em `plan.labels[]` no mesmo snapshot. Uma ajustada tem em
+`before` o `id`, a cor, a descrição e o `exclusive` anteriores; devolva só
+ela:
+
+```bash
+set -o pipefail
+python3 - "$FORGEJO_RECUPERACAO_SNAPSHOT" "$FORGEJO_RECUPERACAO_REPO" prioridade/alta <<'PY_ETIQUETA' > /tmp/forgejo-etiqueta-anterior.json
+import json, sys
+from pathlib import Path
+snapshot = json.loads(Path(sys.argv[1]).read_text())
+assert snapshot['repository'] == f'nextlevelcode/{sys.argv[2]}'
+etiqueta = next(e for e in snapshot['plan']['labels'] if e['name'].lower() == sys.argv[3])
+assert etiqueta['before'] is not None, 'Etiqueta não existia; apagar é decisão própria.'
+print(json.dumps(etiqueta['before']))
+PY_ETIQUETA
+ID=$(python3 -c 'import json; print(json.load(open("/tmp/forgejo-etiqueta-anterior.json")).pop("id"))')
+python3 -c 'import json; d=json.load(open("/tmp/forgejo-etiqueta-anterior.json")); d.pop("id"); d.pop("name"); print(json.dumps(d))' \
+  | gt api --user nextlevelcode -X PATCH "repos/nextlevelcode/${FORGEJO_RECUPERACAO_REPO}/labels/$ID" --input - > /dev/null
+gt api --user nextlevelcode "repos/nextlevelcode/${FORGEJO_RECUPERACAO_REPO}/labels/$ID"
+```
+
+Confira: a cor, a descrição e o `exclusive` voltaram aos do snapshot. Etiqueta com
+`before: null` foi criada pelo role; apagá-la é decisão própria, e ela some
+das issues que a usam. Como nas regras, ajuste o YAML antes da próxima
+aplicação.
 
 ### Verificações locais
 

@@ -82,7 +82,7 @@ usadas depois.
 | `playbooks/forgejo-runner-rede.yml` | `proxmox` | bridge e filtro exclusivos da VM do CI |
 | `playbooks/forgejo-runner-conferir.yml` | `forgejo_runners` | só confere o isolamento da VM (Proxmox, VM, container de teste, drops do filtro), sem mudar nada nem ligar o runner; o mesmo que o gancho do `proxmox-atualizar.yml` roda ([guia](docs/forgejo-runner.md)) |
 | `playbooks/forgejo-runner.yml` | `forgejo_runners` | rede e DNS da VM (cloud-init só no primeiro boot, ADR 0035), Docker, firewall e serviço do CI; registro e imagem declarados em `group_vars/forgejo_runners` (ADR 0034, [guia](docs/forgejo-runner.md)) |
-| `playbooks/forgejo-repositorios.yml` | `localhost` | colaboradores e proteção de branches pela API; execução própria, fora do `site.yml` |
+| `playbooks/forgejo-repositorios.yml` | `localhost` | colaboradores, proteção de branches, preferências de merge e etiquetas pela API; execução própria, fora do `site.yml` |
 | `playbooks/vaultwarden.yml` | `vaultwarden` | stack do Vaultwarden + backup Borg |
 | `playbooks/bread-of-life.yml` | `bread-of-life` | sincronização Bread of Life, com HTTPS pelo Caddy do Proxmox e backup Borg (`docs/bread-of-life.md`) |
 | `playbooks/observabilidade.yml` | `observabilidade` | Prometheus, Loki, Grafana (`grafana.lab`) com as regras de alerta, o ntfy dos avisos (`ntfy.lab`), a entrega do relatório pelo Matrix e o investigador, sem backup (ADR 0037, 0038, 0047 e 0048, [guia](docs/observabilidade.md)) |
@@ -175,7 +175,7 @@ linha.
 | `caddy` | binário custom (DNS-01) + Caddyfile + systemd drop-in; `caddy_caddyfile_template` escolhe o Caddyfile do host (Proxmox, VPS ou Pi); binário amd64 ou arm64 pela arquitetura |
 | `compose_stack` | ciclo do compose de todo role de serviço: diretório (`tasks_from: dir`), render do `compose.yml.j2` de quem chamou, `up` com `pull: missing` ou standby (`docs/padrao-de-role.md`, "Compose") |
 | `forgejo` | compose do Forgejo + Postgres |
-| `forgejo_repositorios` | permissões e proteção pela API, executado na estação de operação |
+| `forgejo_repositorios` | permissões, proteção, preferências de merge e etiquetas pela API, executado na estação de operação |
 | `vaultwarden` | compose do Vaultwarden |
 | `bread_of_life` | servidor de sincronização do Bread of Life e proxy HTTPS no Tailscale; backup Borg parando o servidor e conferindo o SQLite (`conferir-sqlite.sh`), que o restore também usa |
 | `pi_host` | base do Pi: LUKS no crypttab/fstab, `secure-unlock`, Docker com data-root cifrado, redes, disk-guard, watchdog de hardware no systemd (pula LXC) |

@@ -25,6 +25,27 @@ forgejo_repositorios_regra_main: &regra_main
   unprotected_file_patterns: ''
   apply_to_admins: true
 
+# Etiquetas das issues: o que cada uma significa e quando usar está em
+# docs/fluxo-de-mudanca.md ("Issues: etiquetas e dependências"). O role só cria
+# e ajusta cor, descrição e exclusive (quando declarado); etiqueta fora desta
+# lista fica como está.
+forgejo_repositorios_etiquetas: &etiquetas
+  # exclusive: a issue só tem uma etiqueta do escopo prioridade/.
+  - name: prioridade/alta
+    color: '#d73a4a'
+    description: Risco que cresce parado ou trava outra issue
+    exclusive: true
+  - name: prioridade/baixa
+    color: '#c5def5'
+    description: Melhoria sem prazo, pode esperar sem custo
+    exclusive: true
+  - name: estudo
+    color: '#5319e7'
+    description: Planejamento ou avaliação antes de virar mudança
+  - name: aguardando
+    color: '#fbca04'
+    description: Depende de algo de fora, como uma versão upstream
+
 # Preferências e proteção compartilhadas. A aplicação pode selecionar um repositório por vez.
 forgejo_repositorios:
   - owner: nextlevelcode
@@ -32,6 +53,7 @@ forgejo_repositorios:
     settings: &padroes_merge
       default_merge_style: squash
       default_delete_branch_after_merge: true
+    labels: *etiquetas
     collaborators:
       agent: write
     rules: &protecao_main
@@ -42,6 +64,7 @@ forgejo_repositorios:
   - owner: nextlevelcode
     name: lab
     settings: *padroes_merge
+    labels: *etiquetas
     collaborators:
       agent: write
     rules: *protecao_main
@@ -51,6 +74,7 @@ forgejo_repositorios:
   - owner: nextlevelcode
     name: claude-config
     settings: *padroes_merge
+    labels: *etiquetas
     collaborators:
       agent: write
     rules:
@@ -63,6 +87,7 @@ forgejo_repositorios:
   - owner: nextlevelcode
     name: carreira
     settings: *padroes_merge
+    labels: *etiquetas
     collaborators:
       agent: write
     rules:
@@ -75,6 +100,7 @@ forgejo_repositorios:
   - owner: nextlevelcode
     name: nextlevelcode.pro
     settings: *padroes_merge
+    labels: *etiquetas
     collaborators:
       agent: write
     rules:
@@ -88,6 +114,7 @@ forgejo_repositorios:
   - owner: nextlevelcode
     name: animacoes
     settings: *padroes_merge
+    labels: *etiquetas
     collaborators:
       agent: write
     rules:
@@ -100,6 +127,7 @@ forgejo_repositorios:
   - owner: nextlevelcode
     name: ops
     settings: *padroes_merge
+    labels: *etiquetas
     collaborators:
       agent: read
     rules:

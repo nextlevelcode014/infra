@@ -100,6 +100,33 @@ copiados. Preserve a origem e os resultados históricos ao atualizar a cópia.
 Novo código relevante exige repetir os cenários afetados; sem repetição,
 registre “não reexecutado”.
 
+## Issues: etiquetas e dependências
+
+Vale para os repositórios declarados em
+`ansible/vars/forgejo-repositorios.yml`, que recebem as mesmas etiquetas
+pelo role `forgejo_repositorios` ([`ansible/docs/forgejo.md`](../ansible/docs/forgejo.md#etiquetas-das-issues)).
+Etiqueta nova entra no YAML, e não pela web.
+
+| Etiqueta | Quando usar |
+|---|---|
+| `prioridade/alta` | O risco cresce enquanto a issue espera: componente parado ou encerrado, backup sem restore testado, serviço sem redundância. Ou a issue trava outra |
+| `prioridade/baixa` | Melhoria que pode esperar sem custo |
+| `estudo` | Fase de planejamento ou avaliação, antes de virar mudança |
+| `aguardando` | Depende de algo de fora: uma versão upstream, uma decisão externa |
+
+Sem etiqueta de prioridade, a prioridade é normal. As duas de prioridade são
+exclusivas: o Forgejo troca uma pela outra em vez de deixar as duas. `estudo` e `aguardando`
+podem se somar a uma prioridade.
+
+"Bloqueia" não é etiqueta: use a **dependência nativa** do Forgejo
+(*Depends on* / *Blocks*, na barra lateral da issue). Ela fica nas duas
+issues e impede fechar a dependente enquanto a outra está aberta. Cite a
+relação também no corpo quando ela for o motivo da prioridade.
+
+O agente propõe as etiquetas e a dependência ao abrir ou triar uma issue, e
+o responsável confirma. Mudar a prioridade de uma issue existente é decisão
+do responsável.
+
 ## Revisão, merge e aplicação
 
 O PR apresenta problema, resultado, evidências e limites; os guias guardam
@@ -115,4 +142,7 @@ provisionamento ou operações em serviços e dados.
 Após o squash, registre no PR o SHA resultante e confira a correspondência
 do conteúdo operacional testado, pois os SHAs serão diferentes. A aplicação
 precisa de escopo e autorização próprios, conforme o guia do serviço.
+Os comandos de aplicação que o PR traz são copiados do guia do serviço, com
+o mesmo `--limit`: um playbook cujo grupo inclui o staging (como o
+`pi_hosts`, que tem o `rpi` e o `pi_staging`) roda nos dois sem ele.
 Registre depois o resultado observado e eventuais verificações pendentes.

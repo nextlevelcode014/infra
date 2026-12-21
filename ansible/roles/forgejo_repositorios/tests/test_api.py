@@ -30,6 +30,8 @@ SITE = next(r for r in REPOSITORIOS if r['name'] == 'nextlevelcode.pro')
 ANIMACOES = next(r for r in REPOSITORIOS if r['name'] == 'animacoes')
 PREFIXO = '/api/v1/repos/nextlevelcode/infra'
 TOKEN = 'token-ficticio-somente-testes'
+ETIQUETAS = DESEJADO['labels']
+CRIAR_ETIQUETAS = ['POST'] * len(ETIQUETAS)
 
 
 class PlanejamentoTest(unittest.TestCase):
@@ -59,19 +61,70 @@ class PlanejamentoTest(unittest.TestCase):
         atual['push_whitelist_usernames'] = None
         membros = [{'item': {'key': 'agent'}, 'status': 204}]
         permissoes = [{'item': {'key': 'agent'}, 'status': 200, 'json': {'permission': 'write'}}]
-        self.assertFalse(planejamento.planejar(repo, [atual], membros, permissoes, {**repo['settings'], 'allow_squash_merge': True})['changed'])
+        etiquetas = [{**e, 'id': i} for i, e in enumerate(ETIQUETAS)]
+        self.assertFalse(planejamento.planejar(repo, [atual], membros, permissoes, {**repo['settings'], 'allow_squash_merge': True}, etiquetas)['changed'])
         del atual['enable_push']
         with self.assertRaises(AnsibleFilterError):
-            planejamento.planejar(repo, [atual], membros, permissoes, {**repo['settings'], 'allow_squash_merge': True})
+            planejamento.planejar(repo, [atual], membros, permissoes, {**repo['settings'], 'allow_squash_merge': True}, etiquetas)
+
+
+class EtiquetasTest(unittest.TestCase):
+    def test_todos_os_repositorios_declaram_as_mesmas_etiquetas(self):
+        self.assertTrue(ETIQUETAS)
+        for repo in REPOSITORIOS:
+            with self.subTest(repo=repo['name']):
+                self.assertEqual(repo['labels'], ETIQUETAS)
+
+    def test_recusa_etiqueta_invalida_ou_duplicada(self):
+        validas = copy.deepcopy(ETIQUETAS)
+        casos = [
+            validas + [validas[0]],
+            [{**validas[0], 'color': 'vermelho'}],
+            [{**validas[0], 'name': 'Prioridade Alta'}],
+            [{**validas[0], 'campo_futuro': True}],
+            [{'name': 'x', 'color': '#000000'}],
+            [{'name': 'estudo', 'color': '#000000', 'description': '', 'exclusive': True}],
+            [{**validas[0], 'exclusive': 'sim'}],
+        ]
+        for etiquetas in casos:
+            with self.subTest(etiquetas=etiquetas), self.assertRaises(AnsibleFilterError):
+                planejamento.validar([{**DESEJADO, 'labels': etiquetas}])
+
+    def test_compara_cor_sem_cerquilha_e_nome_sem_caixa(self):
+        atuais = [{'id': i + 1, 'name': e['name'].upper(), 'color': e['color'].lstrip('#').upper(),
+                   'description': e['description'], 'exclusive': e.get('exclusive', False)}
+                  for i, e in enumerate(ETIQUETAS)]
+        atuais.append({'id': 99, 'name': 'outra', 'color': '000000', 'description': ''})
+        plano = planejamento.planejar_etiquetas(ETIQUETAS, atuais)
+        self.assertFalse(any(x['changed'] for x in plano))
+        atuais[0]['color'] = 'ffffff'
+        plano = planejamento.planejar_etiquetas(ETIQUETAS, atuais)
+        self.assertEqual([x['fields'] for x in plano if x['changed']], [['color']])
+        self.assertEqual(plano[0]['before']['id'], 1)
+        atuais[0]['color'] = ETIQUETAS[0]['color'].lstrip('#')
+        atuais[0]['exclusive'] = False
+        plano = planejamento.planejar_etiquetas(ETIQUETAS, atuais)
+        self.assertEqual([x['fields'] for x in plano if x['changed']], [['exclusive']])
+
+    def test_recusa_resposta_ambigua_da_api(self):
+        dupla = [{'id': 1, 'name': 'estudo', 'color': '000000'}, {'id': 2, 'name': 'Estudo', 'color': '000000'}]
+        # Cabem as existentes, mas não junto com as que seriam criadas.
+        cheia = [{'id': i, 'name': f'e{i}', 'color': '000000'}
+                 for i in range(planejamento.LIMITE_ETIQUETAS - len(ETIQUETAS))]
+        for atuais in [dupla, cheia, None, [{'name': 'estudo'}]]:
+            with self.subTest(atuais=atuais), self.assertRaises(AnsibleFilterError):
+                planejamento.planejar_etiquetas(ETIQUETAS, atuais)
 
 
 class ApiFicticia(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
-    def responder(self, status, dados=None):
+    def responder(self, status, dados=None, total=None):
         corpo = json.dumps(dados).encode() if dados is not None else b''
         self.send_response(status)
+        if total is not None:
+            self.send_header('X-Total-Count', str(total))
         self.send_header('Content-Type', 'application/json')
         self.send_header('Content-Length', str(len(corpo)))
         self.end_headers()
@@ -82,7 +135,7 @@ class ApiFicticia(BaseHTTPRequestHandler):
         api.chamadas.append((self.command, self.path))
         if self.headers.get('Authorization') != f'token {TOKEN}':
             return self.responder(401, {'message': TOKEN})
-        partes = self.path.split('/')
+        partes = self.path.split('?')[0].split('/')
         if partes[:5] != ['', 'api', 'v1', 'repos', 'nextlevelcode'] or len(partes) < 6:
             return self.responder(404)
         nome = partes[5]
@@ -95,6 +148,9 @@ class ApiFicticia(BaseHTTPRequestHandler):
                 return self.responder(200, {**estado.configuracao, 'permissions': {'admin': estado.admin}})
             if rota == '/branch_protections':
                 return self.responder(200, list(estado.regras.values()))
+            if rota == '/labels':
+                todas = list(estado.etiquetas.values())
+                return self.responder(200, todas[:estado.pagina], len(todas))
             if rota.startswith('/collaborators/'):
                 usuario = rota.split('/')[2]
                 if rota.endswith('/permission'):
@@ -117,6 +173,17 @@ class ApiFicticia(BaseHTTPRequestHandler):
             nome = rota.split('/')[2]
             estado.regras[nome].update(corpo)
             return self.responder(200, estado.regras[nome])
+        if self.command == 'POST' and rota == '/labels':
+            nova = {'exclusive': False, **corpo, 'id': len(estado.etiquetas) + 100,
+                    'color': corpo['color'].lstrip('#')}
+            if not estado.ignorar_etiqueta:
+                estado.etiquetas[nova['id']] = nova
+            return self.responder(201, nova)
+        if self.command == 'PATCH' and rota.startswith('/labels/'):
+            etiqueta = estado.etiquetas[int(rota.split('/')[2])]
+            if not estado.ignorar_etiqueta:
+                etiqueta.update({**corpo, 'color': corpo['color'].lstrip('#')})
+            return self.responder(200, etiqueta)
         if self.command == 'PUT' and rota.startswith('/collaborators/'):
             if not estado.ignorar_colaborador:
                 estado.membros[rota.split('/')[2]] = corpo['permission']
@@ -138,7 +205,8 @@ class PlaybookTest(unittest.TestCase):
         def novo_estado():
             return SimpleNamespace(regras={}, membros={'outro': 'read'}, admin=True,
                                    negar=False, ignorar=False, ignorar_colaborador=False,
-                                   ignorar_configuracao=False,
+                                   ignorar_configuracao=False, ignorar_etiqueta=False,
+                                   etiquetas={}, pagina=50,
                                    configuracao={**DESEJADO['settings'], 'allow_squash_merge': True,
                                                  'description': 'preservar'})
         self.infra = novo_estado()
@@ -209,8 +277,10 @@ class PlaybookTest(unittest.TestCase):
         self.assertFalse(self.escritas())
         self.assertFalse((self.raiz / 'backup').exists())
         self.executar()
-        self.assertEqual(self.escritas(), ['POST', 'PUT'])
+        self.assertEqual(self.escritas(), ['POST', 'PUT'] + CRIAR_ETIQUETAS)
         self.assertEqual(self.infra.regras['main'], DESEJADO['rules'][0])
+        self.assertEqual(sorted(e['name'] for e in self.infra.etiquetas.values()),
+                         sorted(e['name'] for e in ETIQUETAS))
         self.assertEqual(self.infra.membros, {'outro': 'read', 'agent': 'write'})
         backups = list((self.raiz / 'backup').glob('*/*.json'))
         self.assertEqual(len(backups), 1)
@@ -231,7 +301,7 @@ class PlaybookTest(unittest.TestCase):
         anterior = {'default_merge_style': 'merge', 'default_delete_branch_after_merge': False}
         self.infra.configuracao.update(anterior)
         self.infra.regras['main'] = {'rule_name': 'main', 'enable_status_check': False}
-        somente_settings = {**DESEJADO, 'rules': [], 'collaborators': {}}
+        somente_settings = {**DESEJADO, 'rules': [], 'collaborators': {}, 'labels': []}
         extras = {'forgejo_repositorios': [somente_settings]}
         self.assertIn('changed=1', self.executar(check=True, extras=extras))
         self.assertFalse(self.escritas())
@@ -268,7 +338,7 @@ class PlaybookTest(unittest.TestCase):
         self.assertFalse(self.escritas())
         self.assertTrue(self.infra.regras['main']['enable_push'])
         self.executar()
-        self.assertEqual(self.escritas(), ['PATCH', 'PUT'])
+        self.assertEqual(self.escritas(), ['PATCH', 'PUT'] + CRIAR_ETIQUETAS)
         self.assertFalse(self.infra.regras['main']['enable_push'])
         self.assertEqual(self.infra.regras['main']['campo_futuro'], 'preservar')
         self.assertTrue(self.infra.regras['outra']['enable_push'])
@@ -338,7 +408,7 @@ class PlaybookTest(unittest.TestCase):
         self.executar(check=True, extras=extras)
         self.assertFalse(self.escritas())
         self.executar(extras=extras)
-        self.assertEqual(self.escritas(), ['PATCH', 'PUT'])
+        self.assertEqual(self.escritas(), ['PATCH', 'PUT'] + CRIAR_ETIQUETAS)
         self.assertEqual(self.claude_config.regras['main'], regra)
         self.assertEqual(self.claude_config.membros['agent'], 'write')
         self.api.chamadas.clear()
@@ -348,7 +418,7 @@ class PlaybookTest(unittest.TestCase):
     def test_aplica_todos_os_repositorios_com_estados_e_snapshots_independentes(self):
         extras = {'forgejo_repositorios_alvos': []}
         self.executar(extras=extras)
-        self.assertEqual(self.escritas(), ['POST', 'PUT'] * 7)
+        self.assertEqual(self.escritas(), (['POST', 'PUT'] + CRIAR_ETIQUETAS) * 7)
         self.assertEqual(self.infra.regras['main'], DESEJADO['rules'][0])
         self.assertEqual(self.lab.regras['main'], LAB['rules'][0])
         self.assertEqual(self.claude_config.regras['main'], CLAUDE_CONFIG['rules'][0])
@@ -366,6 +436,52 @@ class PlaybookTest(unittest.TestCase):
         self.api.chamadas.clear()
         self.assertIn('changed=0', self.executar(extras=extras))
         self.assertFalse(self.escritas())
+
+
+    def _infra_sem_outras_mudancas(self):
+        self.infra.regras['main'] = copy.deepcopy(DESEJADO['rules'][0])
+        self.infra.membros['agent'] = 'write'
+
+    def test_ajusta_etiqueta_existente_e_preserva_as_nao_declaradas(self):
+        self._infra_sem_outras_mudancas()
+        primeira = ETIQUETAS[0]
+        self.infra.etiquetas = {
+            7: {'id': 7, 'name': primeira['name'], 'color': '000000', 'description': 'antiga'},
+            8: {'id': 8, 'name': 'bug', 'color': 'ee0701', 'description': 'preservar'},
+        }
+        self.assertIn('changed=', self.executar(check=True))
+        self.assertFalse(self.escritas())
+        self.executar()
+        # Cria as ausentes antes de ajustar as existentes.
+        self.assertEqual(self.escritas(), ['POST'] * (len(ETIQUETAS) - 1) + ['PATCH'])
+        self.assertIn(('PATCH', PREFIXO + '/labels/7'), self.api.chamadas)
+        self.assertEqual(self.infra.etiquetas[7]['color'], primeira['color'].lstrip('#'))
+        self.assertEqual(self.infra.etiquetas[7]['description'], primeira['description'])
+        self.assertTrue(self.infra.etiquetas[7]['exclusive'])
+        self.assertEqual(self.infra.etiquetas[8], {'id': 8, 'name': 'bug', 'color': 'ee0701',
+                                                   'description': 'preservar'})
+        snapshot, = self.api.backup.glob('*/*.json')
+        antes = json.loads(snapshot.read_text())['plan']['labels']
+        self.assertEqual(antes[0]['before']['description'], 'antiga')
+        self.api.chamadas.clear()
+        self.assertIn('changed=0', self.executar())
+        self.assertFalse(self.escritas())
+
+    def test_recusa_lista_de_etiquetas_cortada_antes_de_escrever(self):
+        self._infra_sem_outras_mudancas()
+        self.infra.etiquetas = {i: {'id': i, 'name': f'e{i}', 'color': '000000', 'description': ''}
+                                for i in range(3)}
+        self.infra.pagina = 2
+        self.executar(check=True, sucesso=False)
+        self.executar(sucesso=False)
+        self.assertFalse(self.escritas())
+
+    def test_detecta_sucesso_http_sem_aplicacao_da_etiqueta(self):
+        self._infra_sem_outras_mudancas()
+        self.infra.ignorar_etiqueta = True
+        self.executar(sucesso=False)
+        self.assertEqual(self.escritas(), CRIAR_ETIQUETAS)
+        self.assertFalse(self.infra.etiquetas)
 
 
 if __name__ == '__main__':
