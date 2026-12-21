@@ -239,7 +239,9 @@ o que já foi aplicado e o snapshot antes de repetir.
    agentes de desenvolvimento; não são a identidade do runner de CI.
 
 2. **Token de operação.** Na conta que administra o repositório, gere um
-   token em **Settings → Applications**, com escopo `write:repository`.
+   token em **Settings → Applications**, com os escopos `write:repository`
+   (proteções, colaboradores e preferências) e `write:issue` (etiquetas: a
+   API delas pertence às issues, e sem o escopo a leitura já dá 403).
    Em acesso a repositórios, selecione **All (public, private, and limited)**:
    tokens para repositórios específicos têm limitações administrativas,
    incluindo a inclusão de colaboradores. O token acompanha o alcance da
@@ -622,6 +624,11 @@ depois das permissões, e são reconsultadas ao final. O role lê uma página
 só: falha antes de escrever se o total do cabeçalho `X-Total-Count` não
 bater com a lista recebida, ou se as existentes mais as que criaria
 chegarem a 50, em vez de comparar uma lista cortada.
+
+O token de operação precisa do escopo `write:issue`. Um 403 em *Ler as
+etiquetas existentes* indica que ele falta: gere outro token com os dois
+escopos ("Token de operação", acima), troque o valor no SOPS e revogue o
+antigo depois que a simulação passar.
 
 Para aplicar só as etiquetas, rode o playbook em todos os declarados. As
 regras, os colaboradores e as preferências já estão aplicados, então a
