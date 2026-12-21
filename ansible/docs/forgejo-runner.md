@@ -131,7 +131,19 @@ troca em janela autorizada, porque ela afeta a resolução dos jobs.
    ```
 
    Confira com `ssh -J root@<proxmox_host> ubuntu@10.70.0.2 resolvectl dns eth0`
-   que a lista é a nova.
+   que a lista é a nova. Teste também cada resolvedor sozinho, trocando os
+   IPs pelos do YAML: a conferência do passo 5 passa mesmo com um deles fora,
+   porque o resolved usa o outro.
+
+   ```bash
+   ssh -J root@<proxmox_host> ubuntu@10.70.0.2 'for ip in 86.54.11.100 1.1.1.1; do
+     for modo in notcp tcp; do
+       echo "$ip $modo: $(dig +short +$modo +time=3 +tries=1 @$ip forge.nextlevelcode.pro A | tail -1)"
+     done
+   done'
+   ```
+
+   Confira: as quatro linhas trazem o mesmo IP.
 4. De `terraform/`, alinhe o state ao YAML:
    `tofu apply -target=proxmox_virtual_environment_vm.forgejo_runner`.
    O plan deve mostrar só o DNS do `initialization`. Ele muda o drive do

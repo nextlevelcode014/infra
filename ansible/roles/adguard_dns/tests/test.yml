@@ -42,8 +42,8 @@
                 protection_enabled: true
               user_rules: ['||example.invalid^']
               dns:
-                upstream_dns: ['https://dns.quad9.net/dns-query']
-                bootstrap_dns: ['9.9.9.9']
+                upstream_dns: ['https://dns.example/dns-query']
+                bootstrap_dns: ['192.0.2.53']
                 upstream_mode: parallel
                 upstream_dns_file: ''
                 cache_size: 4194304

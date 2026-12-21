@@ -34,6 +34,15 @@ O bootstrap do Terraform usa os mesmos IPs, por DNS comum/53, antes do Ansible.
 Ambos respondem a consultas UDP/53 e DoT autenticado. Não usar IP de serviço exclusivamente
 DoT/DoH como nameserver comum do Terraform.
 
+O par DNS4EU e Cloudflare está em cinco lugares. Para trocar de provedor, mude
+todos:
+
+- `roles/lxc_dns/defaults/main.yml` (LXCs);
+- `roles/adguard_dns/defaults/main.yml` (AdGuard);
+- `terraform/local.tf` (bootstrap dos LXCs);
+- `vars/rede-runner.yml` (runner: [passos](forgejo-runner.md#atualizar-os-resolvedores-do-runner));
+- `roles/uptime_kuma/templates/compose.yml.j2` (Uptime Kuma).
+
 ## Antes de aplicar
 
 - Ubuntu LXC com resolved instalado, networkd **já ativo** e arquivo

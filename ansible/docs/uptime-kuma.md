@@ -349,7 +349,7 @@ com o motivo. Site que o Caddy restringe por IP precisa deixar a VPS ler a
 rota do monitor, como o `/health` do Bread of Life. Os tipos usados são `http`, `dns`, `ping` e `port` (campos em
 <https://autokuma.bigboot.dev/dev/entity-types/>).
 
-- O container resolve por **DNS público** (Quad9 e Cloudflare), não pelo
+- O container resolve por **DNS público** (DNS4EU e Cloudflare), não pelo
   MagicDNS: assim o monitor do Funnel vê o que a internet vê. Por isso ping e
   porta usam o IP Tailscale; os `*.lab` são públicos e resolvem normalmente.
 - Sonarr, Radarr e Prowlarr usam `/ping`: a raiz redireciona para

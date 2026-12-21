@@ -138,7 +138,7 @@ Monitor *Backup FMD*. Restore: `docs/fmd-restore.md`.
   tailnet:
 
   ```bash
-  for ip in $(dig +short @9.9.9.9 fmd.<tailnet>.ts.net A); do
+  for ip in $(dig +short @1.1.1.1 fmd.<tailnet>.ts.net A); do
     curl -sS -m 20 --resolve fmd.<tailnet>.ts.net:443:$ip -o /dev/null \
       -w "$ip %{http_code}\n" https://fmd.<tailnet>.ts.net/api/v1/version
   done
