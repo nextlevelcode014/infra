@@ -314,8 +314,8 @@ borgmatic, e cada backup avisa um monitor push no Uptime Kuma, com token
 derivado da senha do Borg (`docs/backup.md`). O que não é segredo
 (caminho da chave, passcommand, opções de SSH, retenção, compressão, horário
 de cada host) fica em `borg_*` no `group_vars/all/vars.yml`; o SOPS guarda
-só repo, senha, chave e known_host (ainda com o nome histórico `vault_forgejo_borg_*`;
-o repositório do Immich já usa `vault_borg_immich_*`).
+só repo, senha, chave e known_host (`vault_borg_*`; os do repositório do
+Immich são `vault_borg_immich_*`).
 
 Os segredos moram no `inventory/group_vars/all.sops.yaml` (ADR 0052,
 [`docs/segredos.md`](../docs/segredos.md)), e os mapas do Mailserver no

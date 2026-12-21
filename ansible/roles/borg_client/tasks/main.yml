@@ -12,7 +12,7 @@
 
 - name: Instalar chave SSH do Borg
   ansible.builtin.copy:
-    content: "{{ vault_forgejo_borg_ssh_private_key }}"
+    content: "{{ vault_borg_ssh_private_key }}"
     dest: "{{ borg_ssh_key }}"
     owner: root
     group: root
@@ -21,7 +21,7 @@
 
 - name: Instalar arquivo da senha do Borg
   ansible.builtin.copy:
-    content: "{{ vault_forgejo_borg_password }}"
+    content: "{{ vault_borg_password }}"
     dest: "{{ borg_password_file }}"
     owner: root
     group: root

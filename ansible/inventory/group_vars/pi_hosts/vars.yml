@@ -61,7 +61,7 @@ gluetun_dependents:
 # compartilhado.
 borg_known_hosts:
   - host: "{{ borg_host }}"
-    key: "{{ vault_forgejo_borg_known_host_key }}"
+    key: "{{ vault_borg_known_host_key }}"
   - host: "{{ borg_immich_repo | urlsplit('hostname') }}"
     key: "{{ vault_borg_immich_known_host_key }}"
 
