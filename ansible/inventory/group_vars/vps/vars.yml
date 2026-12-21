@@ -160,3 +160,8 @@ alloy_unidades:
 # de fora: despeja segredos no log quando um arquivo falha ao parsear.
 alloy_containers:
   - {container: uptime-kuma, servico: uptime-kuma}
+
+# Aviso de reboot do vps-atualizar.yml (role atualizar_maquina).
+atualizar_maquina_reboot_como: >-
+  Reinicie quando puder ficar um minuto sem a VPS (Uptime Kuma e os domínios
+  públicos): ssh hetzner@hetzner sudo reboot (docs/vps.md, "Atualizar").

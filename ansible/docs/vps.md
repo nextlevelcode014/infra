@@ -48,12 +48,19 @@ repositórios de terceiros, como o do Docker) e as imagens das stacks.
 ansible-playbook playbooks/vps-atualizar.yml
 ```
 
-Faz, nesta ordem: `apt dist-upgrade`, `pull` das imagens de cada stack
-(Anubis e Uptime Kuma), `up -d` de cada uma (recria só o container cuja
-imagem mudou) e apaga as imagens antigas. Só troca imagem: config nova
-continua sendo o playbook do serviço. Imagem com versão exata (Anubis,
-AutoKuma) não muda aqui; sobe trocando a variável (`docs/anubis.md` e
-`docs/uptime-kuma.md`, "Atualizar").
+Usa o role `atualizar_maquina`, o mesmo do Proxmox (ADR 0033). Faz, nesta
+ordem: `apt dist-upgrade`, `pull` das imagens de cada stack (todo
+`/opt/*/compose.yml`, então uma stack nova entra sem mudar o playbook),
+`up -d` de cada uma (recria só o container cuja imagem mudou) e apaga as
+imagens antigas. A stack sem container rodando quando o playbook confere
+fica de fora, como o Mailserver desativado: o `up -d` a religaria. A
+conferência vem antes do `pull`, então não rode na hora de um backup que
+para o container. Stack em crash loop também fica de fora; ela sobe pelo
+playbook do serviço. Só troca imagem: config nova continua sendo o playbook do
+serviço. Imagem com versão exata (Anubis, AutoKuma, Mailserver) não muda
+aqui; sobe trocando a variável (`docs/anubis.md` e `docs/uptime-kuma.md`,
+"Atualizar"; no Mailserver, `mailserver_image` em
+`roles/mailserver/defaults/main.yml`).
 
 Quando o pacote do Docker atualiza, o `dockerd` reinicia e todo container da
 VPS cai por alguns segundos, o Uptime Kuma junto: os monitores podem mandar

@@ -338,7 +338,11 @@ fica fora (é do `pi-atualizar.yml`), e o lab não está no inventário.
 
 Em cada máquina: `apt dist-upgrade`; com Docker, `pull` e `up -d` das stacks
 de `/opt/*/compose.yml` (recria só o container cuja imagem mudou), registro
-das versões e `prune`. Imagem com versão exata (Forgejo, Vaultwarden) não muda
+das versões e `prune`. Stack sem nenhum container rodando quando o
+playbook confere (antes do `pull`) fica de fora e aparece num aviso: o
+`up -d` a religaria, e ela pode estar parada de propósito. Não rode na hora
+de um backup que para o container, e suba uma stack em crash loop pelo
+playbook do serviço. Imagem com versão exata (Forgejo, Vaultwarden) não muda
 aqui; sobe trocando a variável (`docs/forgejo.md`, `docs/vaultwarden.md`). O
 Caddy também não: `playbooks/caddy.yml -e caddy_upgrade=true`
 (`docs/caddy.md`). Nem o Alloy do host, que não vem de repositório do apt:

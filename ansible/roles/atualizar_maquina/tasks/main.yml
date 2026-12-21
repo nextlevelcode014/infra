@@ -42,28 +42,57 @@
   register: atualizar_maquina_stacks
   when: atualizar_maquina_docker.stat.exists
 
+# Stack sem nenhum container rodando fica de fora: o up -d a religaria. É a
+# parada de propósito (um serviço desativado que deixou o compose.yml). A
+# conferência é uma foto antes do pull: um backup que pare o container
+# depois dela ainda é religado pelo up -d. Restarting não conta como
+# rodando, então a stack em crash loop também fica de fora.
+- name: Ver quais stacks têm container rodando
+  ansible.builtin.command:
+    cmd: docker compose -f {{ item.path }} ps --quiet --status running
+  loop: "{{ atualizar_maquina_stacks.files }}"
+  loop_control:
+    label: "{{ item.path | dirname }}"
+  register: atualizar_maquina_rodando
+  changed_when: false
+  check_mode: false
+  when: atualizar_maquina_docker.stat.exists
+
+- name: Avisar das stacks paradas, que ficam de fora
+  ansible.builtin.debug:
+    msg: "Sem container rodando, fora da atualização: {{ atualizar_maquina_paradas | join(', ') }}"
+  vars:
+    atualizar_maquina_paradas: >-
+      {{ atualizar_maquina_rodando.results
+         | rejectattr('stdout', 'truthy')
+         | map(attribute='item.path') | map('dirname') | list }}
+  when:
+    - atualizar_maquina_docker.stat.exists
+    - atualizar_maquina_paradas | length > 0
+
 - name: Atualizar as stacks
   when:
     - atualizar_maquina_docker.stat.exists
-    - atualizar_maquina_stacks.files | length > 0
+    - atualizar_maquina_ativas | length > 0
+  vars:
+    atualizar_maquina_ativas: >-
+      {{ atualizar_maquina_rodando.results
+         | selectattr('stdout', 'truthy')
+         | map(attribute='item.path') | map('dirname') | list }}
   block:
     - name: Baixar as imagens novas
       community.docker.docker_compose_v2_pull:
-        project_src: "{{ item.path | dirname }}"
+        project_src: "{{ item }}"
         files: [compose.yml]
-      loop: "{{ atualizar_maquina_stacks.files }}"
-      loop_control:
-        label: "{{ item.path | dirname }}"
+      loop: "{{ atualizar_maquina_ativas }}"
 
     # up -d recria só o container cuja imagem mudou.
     - name: Recriar os containers com imagem nova
       community.docker.docker_compose_v2:
-        project_src: "{{ item.path | dirname }}"
+        project_src: "{{ item }}"
         files: [compose.yml]
         state: present
-      loop: "{{ atualizar_maquina_stacks.files }}"
-      loop_control:
-        label: "{{ item.path | dirname }}"
+      loop: "{{ atualizar_maquina_ativas }}"
 
 # Antes do prune: o log guarda o digest da imagem que ele vai apagar.
 - name: Comparar as versões dos containers
@@ -112,9 +141,4 @@
     msg: >-
       {{ inventory_hostname }}: {{ atualizar_maquina_reboot.stdout_lines | join('; ') }}.
       {{ atualizar_maquina_reboot_como }}
-  vars:
-    atualizar_maquina_reboot_como: >-
-      {{ 'Reinicie o container quando puder: pct reboot ' ~ lxc_vmid ~ ' no Proxmox.'
-         if ansible_facts.virtualization_type == 'lxc'
-         else 'Reinicie quando puder ficar sem ela (docs/proxmox.md, "Atualizar").' }}
   when: atualizar_maquina_reboot.stdout | length > 0

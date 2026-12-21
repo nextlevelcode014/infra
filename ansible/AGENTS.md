@@ -109,7 +109,7 @@ usadas depois.
 | `playbooks/immich.yml` | `pi_hosts` | Immich do Pi + backup Borg |
 | `playbooks/pi-completo.yml` | `pi_hosts` | Pi inteiro na ordem certa; com `-e pi_restaurar_tudo=RESTAURAR_PI` traz os dados do Borg antes (`docs/pi-reconstrucao.md`) |
 | `playbooks/pi-atualizar.yml` | `pi_hosts` | atualização sob demanda: `apt dist-upgrade` + pull + `up -d` das stacks + dependentes do gluetun + prune; só imagem, sem config; registra as versões antes e depois; não reinicia, avisa se o SO pedir |
-| `playbooks/vps-atualizar.yml` | `vps` | o mesmo na VPS (Anubis, Uptime Kuma), sem gluetun nem LUKS (`docs/vps.md`, "Atualizar") |
+| `playbooks/vps-atualizar.yml` | `vps` | o mesmo na VPS, com o role `atualizar_maquina` (stacks de `/opt/*/compose.yml`), sem gluetun nem LUKS (`docs/vps.md`, "Atualizar") |
 | `playbooks/proxmox-atualizar.yml` | `lxc` + `forgejo_runners` (sem `pi_hosts`), depois `proxmox` | o mesmo para tudo do Proxmox, com o role `atualizar_maquina`: a escolha é o `--limit`; ganchos por grupo (o runner espera o job e confere a rede) (`docs/proxmox.md`, "Atualizar"; ADR 0033) |
 | `playbooks/pi-lab-limpar.yml` | `pi_staging` | depois de um ensaio: derruba as stacks, apaga os dados restaurados e as credenciais do Borg do pi-lab |
 | `playbooks/*-restore.yml` | o grupo do serviço | restore Borg explícito (ver `docs/`) |
@@ -190,7 +190,7 @@ linha.
 | `anubis` | Anubis da VPS, uma instância por serviço (`anubis_instances`), com `metricas_porta` opcional para o Caddy repassar o `/metrics`; `tasks_from: policy` só renderiza a política, para um Anubis em outra stack (FMD) |
 | `vps_host` | base de toda VPS: UFW (só 80/443 + `tailscale0`), sshd sem senha nem root, fail2ban de fallback; `common`, `atualizacao_seguranca` e `reboot_watch` no `meta` |
 | `atualizacao_seguranca` | `unattended-upgrades` só com a origem de segurança, sem reboot; no Debian troca a lista do pacote (`#clear`), que inclui o point release. VPS, host do Proxmox, LXCs e VM do runner |
-| `atualizar_maquina` | fluxo do `proxmox-atualizar.yml` para uma máquina: gancho de antes, `apt dist-upgrade`, stacks de `/opt/*/compose.yml` com registro de versões, gancho de depois, aviso de reboot (kernel novo no Debian). O gancho é um role em `atualizar_maquina_ganchos`, com `tasks/atualizar-antes.yml` e `tasks/atualizar-depois.yml` |
+| `atualizar_maquina` | fluxo do `proxmox-atualizar.yml` e do `vps-atualizar.yml` para uma máquina: gancho de antes, `apt dist-upgrade`, stacks de `/opt/*/compose.yml` com container rodando (as paradas ficam de fora) e registro de versões, gancho de depois, aviso de reboot (kernel novo no Debian), com o como reiniciar em `atualizar_maquina_reboot_como`. O gancho é um role em `atualizar_maquina_ganchos`, com `tasks/atualizar-antes.yml` e `tasks/atualizar-depois.yml` |
 | `registro_versoes` | nome, imagem, digest e versão de cada container antes (`tasks_from: antes`) e depois (`tasks_from: depois`) de uma atualização; log em `/var/log/atualizar` |
 | `reboot_watch` | timer de hora em hora que avisa um monitor push quando o reboot está pendente há 3+ dias (no Debian, kernel novo em `/boot`), o `apt-daily-upgrade` falhou ou um repositório do apt não responde; dependência do `vps_host`, do `pi_host` e do `proxmox_host`; pula LXC, menos com `reboot_watch_em_lxc` (o `lxc.yml` liga, só com o apt); instala o `curl` do aviso, que o template Debian dos LXCs não traz |
 | `mailserver` | Docker Mailserver na VPS, certificado DNS-01, acesso pela tailnet e backup Borg |
