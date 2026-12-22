@@ -2,7 +2,8 @@
 # Atualização sob demanda de uma máquina Debian/Ubuntu, no molde do
 # pi-atualizar.yml (ADR 0003, 0033): apt dist-upgrade; se tiver Docker,
 # registro de versões, pull + up -d das stacks e prune; aviso de reboot, sem
-# reiniciar. Usado pelo proxmox-atualizar.yml e pelo vps-atualizar.yml.
+# reiniciar. Usado pelo proxmox-atualizar.yml e pelo vps-atualizar.yml; o
+# pi-atualizar.yml usa só as tasks pacotes e esperar-borgmatic (tasks_from).
 
 # Role com os ganchos da máquina, declarado no group_vars do grupo. Vazio,
 # ela segue só o fluxo comum. Com um nome, o role precisa ter

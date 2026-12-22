@@ -53,14 +53,19 @@ ordem: `apt dist-upgrade`, `pull` das imagens de cada stack (todo
 `/opt/*/compose.yml`, então uma stack nova entra sem mudar o playbook),
 `up -d` de cada uma (recria só o container cuja imagem mudou) e apaga as
 imagens antigas. A stack sem container rodando quando o playbook confere
-fica de fora, como o Mailserver desativado: o `up -d` a religaria. A
-conferência vem antes do `pull`, então não rode na hora de um backup que
-para o container. Stack em crash loop também fica de fora; ela sobe pelo
-playbook do serviço. Só troca imagem: config nova continua sendo o playbook do
+fica de fora, como o Mailserver desativado: o `up -d` a religaria. Stack em
+crash loop também fica de fora; ela sobe pelo playbook do serviço. Se houver
+um backup rodando, o playbook espera ele terminar antes do `up -d` e, passada
+1 h, falha sem mexer nas stacks. A que o backup já tinha parado na
+conferência sai no aviso das paradas: repita o playbook quando ele terminar.
+Só troca imagem: config nova continua sendo o playbook do
 serviço. Imagem com versão exata (Anubis, AutoKuma, Mailserver) não muda
 aqui; sobe trocando a variável (`docs/anubis.md` e `docs/uptime-kuma.md`,
 "Atualizar"; no Mailserver, `mailserver_image` em
 `roles/mailserver/defaults/main.yml`).
+
+Quando o pacote do Tailscale atualiza, a conexão cai e volta sozinha, e o
+playbook segue (`docs/pi.md`, "Se a conexão cair").
 
 Quando o pacote do Docker atualiza, o `dockerd` reinicia e todo container da
 VPS cai por alguns segundos, o Uptime Kuma junto: os monitores podem mandar

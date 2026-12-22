@@ -25,11 +25,8 @@
     tasks_from: antes
   when: atualizar_maquina_docker.stat.exists
 
-- name: Atualizar os pacotes do SO
-  ansible.builtin.apt:
-    update_cache: true
-    upgrade: dist
-    autoremove: true
+- name: Atualizar os pacotes
+  ansible.builtin.include_tasks: pacotes.yml
 
 # A lista sai do disco, não de uma variável: a play é a mesma para LXC, VM e
 # host, e cada um tem as stacks que os playbooks de serviço criaram.
@@ -43,10 +40,9 @@
   when: atualizar_maquina_docker.stat.exists
 
 # Stack sem nenhum container rodando fica de fora: o up -d a religaria. É a
-# parada de propósito (um serviço desativado que deixou o compose.yml). A
-# conferência é uma foto antes do pull: um backup que pare o container
-# depois dela ainda é religado pelo up -d. Restarting não conta como
-# rodando, então a stack em crash loop também fica de fora.
+# parada de propósito (um serviço desativado que deixou o compose.yml), ou a
+# que um backup parou agora: ela fica para a próxima rodada. Restarting não
+# conta como rodando, então a stack em crash loop também fica de fora.
 - name: Ver quais stacks têm container rodando
   ansible.builtin.command:
     cmd: docker compose -f {{ item.path }} ps --quiet --status running
@@ -85,6 +81,10 @@
         project_src: "{{ item }}"
         files: [compose.yml]
       loop: "{{ atualizar_maquina_ativas }}"
+
+    # Colada no up -d: um backup pode ter começado durante o pull.
+    - name: Esperar o backup
+      ansible.builtin.include_tasks: esperar-borgmatic.yml
 
     # up -d recria só o container cuja imagem mudou.
     - name: Recriar os containers com imagem nova

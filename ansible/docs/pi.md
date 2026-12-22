@@ -146,13 +146,33 @@ Faz, nesta ordem: `apt dist-upgrade`, `pull` das imagens de cada stack,
 dependentes do gluetun e apaga as imagens antigas do LUKS. Só troca imagem:
 config nova continua sendo o playbook do serviço (ou o `pi-completo.yml`).
 Não reinicia: se o SO pedir reboot, o playbook avisa no fim, e o reboot fica
-com você porque derruba tudo até o `secure-unlock`.
+com você porque derruba tudo até o `secure-unlock`. Se houver um backup do
+borgmatic rodando, espera ele terminar antes do `up -d` e, passada 1 h, falha
+sem mexer nas stacks.
 
 No fim, mostra o que mudou, por container (`jellyfin: 10.10.3 → 10.10.5
 (9c2e… → b71d…)`), e grava o log completo em `/var/log/atualizar/<data>.log`:
 nome, imagem, digest e versão de cada container antes e depois (role
 `registro_versoes`). A versão vem do label da imagem, ou da tag quando a
 imagem não tem label; o digest é o que identifica de verdade.
+
+**Se a conexão cair.** O Ansible entra pelo Tailscale SSH, e atualizar o
+pacote do Tailscale reinicia o `tailscaled`. O apt continua no Pi, e o
+playbook reconecta e espera o resultado: não interrompa. Se ele parar mesmo
+assim (o notebook dormiu, a rede caiu), o apt pode ainda estar rodando. Veja
+antes de repetir:
+
+```bash
+ssh ubuntu@nextlevelcode 'pgrep -a "apt|dpkg"; sudo tail -5 /var/log/apt/history.log; sudo dpkg --audit'
+```
+
+- **Aparece um `apt-get` ou `dpkg`:** ainda está rodando. Pode repetir o
+  playbook: ele espera o lock por até 10 min e, se passar disso, falha
+  dizendo qual processo o segura. Não apague o lock nem mate o apt.
+- **Não aparece, e o histórico termina em `End-Date`:** terminou. Repita o
+  playbook para fazer o que faltou (as stacks).
+- **Não aparece, e o `dpkg --audit` lista algum pacote:** a instalação ficou pela metade.
+  Rode `sudo dpkg --configure -a` no Pi e repita o playbook.
 
 Para voltar uma imagem: pegue o digest de antes no log, troque a tag por ele
 (`image: <repo>@sha256:<digest>`) na variável do role, ou no `compose.yml.j2`

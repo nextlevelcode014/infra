@@ -40,12 +40,10 @@
         name: registro_versoes
         tasks_from: antes
 
-    - name: Atualizar os pacotes do SO
-      ansible.builtin.apt:
-        update_cache: true
-        upgrade: dist
-        autoremove: true
-      register: pi_atualizar_apt
+    - name: Atualizar os pacotes
+      ansible.builtin.include_role:
+        name: atualizar_maquina
+        tasks_from: pacotes
 
     # Nem toda stack existe em todo host (o exit-node não vai ao pi-lab).
     - name: Ver quais stacks existem neste host
@@ -62,6 +60,12 @@
       loop_control:
         label: "{{ item.item | dirname }}"
       when: item.stat.exists
+
+    # O backup do Arr e o do FMD param containers que o up -d religaria.
+    - name: Esperar o backup
+      ansible.builtin.include_role:
+        name: atualizar_maquina
+        tasks_from: esperar-borgmatic
 
     # up -d recria só o container cuja imagem mudou. O gluetun vem primeiro
     # na lista, então os dependentes já o encontram recriado.

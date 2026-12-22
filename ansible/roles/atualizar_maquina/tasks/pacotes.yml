@@ -1,0 +1,22 @@
+---
+# dist-upgrade que sobrevive à queda da conexão. Também usado pelo
+# pi-atualizar.yml (include_role com tasks_from: pacotes).
+#
+# No Pi, na VPS e no host do Proxmox o Ansible entra pelo Tailscale SSH, e
+# atualizar o pacote tailscale reinicia o tailscaled no meio do apt. O apt
+# continua: a sessão roda no scope dela, fora do cgroup do serviço. Quem se
+# perdia era o Ansible. Com async ele pergunta pelo resultado de tempos em
+# tempos, tolera a conexão cair entre uma pergunta e outra, e só segue com o
+# apt terminado.
+#
+# O async é um teto que mata o apt se estourar: fica bem acima do normal
+# (poucos minutos). O lock_timeout é a espera por outro apt em andamento (o
+# unattended-upgrades, ou uma execução anterior deste playbook).
+- name: Atualizar os pacotes do SO
+  ansible.builtin.apt:
+    update_cache: true
+    upgrade: dist
+    autoremove: true
+    lock_timeout: 600
+  async: 3600
+  poll: 10

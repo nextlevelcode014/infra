@@ -1,0 +1,18 @@
+---
+# Trava antes do up -d: um backup que para o container (down ou stop em volta
+# do borg create) não pode tê-lo religado no meio da cópia. Também usado pelo
+# pi-atualizar.yml (include_role com tasks_from: esperar-borgmatic).
+#
+# Olha o processo, não o borgmatic.service, para pegar também o backup rodado
+# à mão. O pgrep sai com 1 quando não acha nenhum, que é também o caso da
+# máquina sem borgmatic. Passada 1 h, falha sem mexer nas stacks.
+- name: Esperar o backup em andamento terminar
+  ansible.builtin.command:
+    argv: [pgrep, -x, borgmatic]
+  register: atualizar_maquina_borgmatic
+  until: atualizar_maquina_borgmatic.rc == 1
+  retries: 120
+  delay: 30
+  changed_when: false
+  failed_when: atualizar_maquina_borgmatic.rc != 1
+  when: not ansible_check_mode

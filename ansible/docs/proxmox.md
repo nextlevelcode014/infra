@@ -454,14 +454,19 @@ Em cada máquina: `apt dist-upgrade`; com Docker, `pull` e `up -d` das stacks
 de `/opt/*/compose.yml` (recria só o container cuja imagem mudou), registro
 das versões e `prune`. Stack sem nenhum container rodando quando o
 playbook confere (antes do `pull`) fica de fora e aparece num aviso: o
-`up -d` a religaria, e ela pode estar parada de propósito. Não rode na hora
-de um backup que para o container, e suba uma stack em crash loop pelo
-playbook do serviço. Imagem com versão exata (Forgejo, Vaultwarden) não muda
+`up -d` a religaria, e ela pode estar parada de propósito. Suba uma stack em
+crash loop pelo playbook do serviço. Se houver um backup do borgmatic
+rodando, o playbook espera ele terminar antes do `up -d` e, passada 1 h,
+falha sem mexer nas stacks. A que o backup já tinha parado na conferência sai
+nesse aviso: repita o playbook quando ele terminar. Imagem com versão exata (Forgejo, Vaultwarden) não muda
 aqui; sobe trocando a variável (`docs/forgejo.md`, `docs/vaultwarden.md`). O
 Caddy também não: `playbooks/caddy.yml -e caddy_upgrade=true`
 (`docs/caddy.md`). Nem o Alloy do host, que não vem de repositório do apt:
 sobe com `alloy_versao` e `alloy_pacote_sha256` (`roles/alloy/defaults/main.yml`)
 e o `playbooks/alloy-proxmox.yml`.
+
+No host, quando o pacote do Tailscale atualiza, a conexão cai e volta
+sozinha, e o playbook segue (`docs/pi.md`, "Se a conexão cair").
 
 Quando o pacote do Docker atualiza, o `dockerd` reinicia e os containers do
 LXC caem por alguns segundos: Forgejo, Vaultwarden e Bread of Life podem
