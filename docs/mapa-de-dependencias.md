@@ -81,7 +81,7 @@ Aparelho fora da tailnet (emprestado, celular novo, Tailscale fora):
 | KeePass `.kdbx` copiado no aparelho | — |
 
 Aparelho **novo dentro da tailnet** já abre os `*.lab`, o Vaultwarden e o
-Git por SSH, mas não administra nada: as portas 22, 8006 e 8080 só aceitam os IPs de
+Git por SSH, mas não administra nada: as portas 22, 8006 e a 8080 do Pi só aceitam os IPs de
 `infra-admin-1` e `infra-admin-2` na ACL (`tailscale/policy.hujson`).
 Transformar o aparelho em estação de operação é trocar um desses IPs no
 console, à mão: a ACL real só existe lá, o repo guarda placeholders.

@@ -62,12 +62,12 @@ vazia processa todos os declarados, e alvo inexistente interrompe antes da API.
 
 Cada host do grupo `lxc` chega com `ansible_host` (IP fixo na `vmbr1`, a bridge
 só do Proxmox; o SSH salta por ele, `group_vars/lxc/vars.yml`),
-`ansible_user=root`, `ansible_ssh_private_key_file` e `lxc_vmid` — os três
-primeiros definidos em `inventory.tf`, em `../terraform/`.
+`ansible_user=root`, `ansible_ssh_private_key_file` e `lxc_vmid` — os quatro
+definidos em `inventory.tf`, em `../terraform/`.
 
-`requirements.yml` traz collections que hoje não são usadas por nenhum
-playbook (`community.proxmox`, `geerlingguy.pip`). Ficam de propósito: serão
-usadas depois.
+`requirements.yml` traz itens que nenhum playbook usa: a collection
+`community.proxmox` e os roles `geerlingguy.pip` e `geerlingguy.security`.
+Ficam de propósito: serão usados depois.
 
 ## O papel de cada playbook
 
@@ -194,7 +194,7 @@ linha.
 | `atualizacao_seguranca` | `unattended-upgrades` só com a origem de segurança, sem reboot; no Debian troca a lista do pacote (`#clear`), que inclui o point release. VPS, host do Proxmox, LXCs e VM do runner |
 | `atualizar_maquina` | fluxo do `proxmox-atualizar.yml` e do `vps-atualizar.yml` para uma máquina: gancho de antes, `apt dist-upgrade`, stacks de `/opt/*/compose.yml` com container rodando (as paradas ficam de fora) e registro de versões, gancho de depois, aviso de reboot (kernel novo no Debian), com o como reiniciar em `atualizar_maquina_reboot_como`. O gancho é um role em `atualizar_maquina_ganchos`, com `tasks/atualizar-antes.yml` e `tasks/atualizar-depois.yml`. `tasks_from: pacotes` (apt que sobrevive à queda da conexão) e `tasks_from: esperar-borgmatic` (trava antes do `up -d`) também servem ao `pi-atualizar.yml` |
 | `registro_versoes` | nome, imagem, digest e versão de cada container antes (`tasks_from: antes`) e depois (`tasks_from: depois`) de uma atualização; log em `/var/log/atualizar` |
-| `reboot_watch` | timer de hora em hora que avisa um monitor push quando o reboot está pendente há 3+ dias (no Debian, kernel novo em `/boot`), o `apt-daily-upgrade` falhou ou um repositório do apt não responde; dependência do `vps_host`, do `pi_host` e do `proxmox_host`; pula LXC, menos com `reboot_watch_em_lxc` (o `lxc.yml` liga, só com o apt); instala o `curl` do aviso, que o template Debian dos LXCs não traz |
+| `reboot_watch` | timer de hora em hora que avisa um monitor push quando o reboot está pendente há 3+ dias (no Debian, kernel novo em `/boot`), o `apt-daily-upgrade` falhou ou um repositório do apt não responde; dependência do `vps_host`, do `pi_host` e do `proxmox_host`; pula LXC, menos com `reboot_watch_em_lxc` (o `lxc.yml` liga, só com o apt); instala o `curl` do aviso, que o template dos LXCs não traz |
 | `mailserver` | Docker Mailserver na VPS, certificado DNS-01, acesso pela tailnet e backup Borg |
 | `observabilidade` | Prometheus, Loki, Grafana e ntfy em compose, com o Loki atrás de um Caddy que de fora só aceita o envio, cada fonte no seu tenant pelo IP de origem (ADR 0040 e 0041); painéis, fontes e regras de alerta provisionados por arquivo, alvos em `observabilidade_alvos`; o hash dos usuários do ntfy sai do próprio ntfy; a `entrega-matrix` (Go, mautrix-go com `goolm`) é construída no LXC, com tag pelo resumo do código, e fica fora do `up` até a chave de recuperação estar no SOPS (ADR 0047); o `investigador` e a `saida` (Smokescreen) também são construídos no LXC, o investigador fica fora do `up` sem o token do Claude no SOPS, e o role cria a conta de serviço Viewer do MCP pela API (ADR 0048) |
 | `alloy` | Alloy lendo o journal do host só com o grupo `systemd-journal`; unidades em `alloy_unidades`, containers com o driver `journald` em `alloy_containers` (pelo nome, ADR 0049), o kernel em `alloy_kernel_servico`; tira as cores ANSI; descarta a linha mais velha do que o Loki aceita; `tasks_from: pacote` instala pelo `.deb` em vez do container, para host sem Docker (ADR 0061) |
@@ -230,14 +230,14 @@ Vale não repetir:
   timesyncd onde ele existe; o chrony fica como a distro entregou.
 - **Fatos com prefixo `ansible_` estão depreciados.** Use
   `ansible_facts.virtualization_type`; a forma antiga sai no ansible-core 2.24.
-- **Uma mesma auth key serve para os três containers.** Se ela for efêmera
+- **Uma mesma auth key serve para todos os LXCs.** Se ela for efêmera
   ou de uso único, só o primeiro host sobe. O role `artis3n.tailscale.machine`
   já cuida do `no_log`; não precisa repetir.
 - **O Compose interpola `$` no `.env` e no `env_file`.** Uma senha com `$v7`
   vira a variável `v7` (vazia) e chega cortada, com só um aviso ("The "v7"
   variable is not set"). Em template que gera `.env` ou valor do compose, use
-  `| replace('$', '$$')`. Já pegou o `ADMIN_TOKEN` do Vaultwarden e a senha do
-  admin do Uptime Kuma (AutoKuma com `authIncorrectCreds`).
+  `| replace('$', '$$')`. No AutoKuma, o sintoma é
+  `authIncorrectCreds`.
 - **O AutoKuma trata todo valor como template Tera** (mesma sintaxe `{% %}` /
   `{{ }}` do Liquid e do Jinja). Valor com essa sintaxe precisa ir em
   `{% raw %}…{% endraw %}`; senão a entidade falha ao parsear e o AutoKuma
@@ -295,9 +295,8 @@ Vale não repetir:
   systemd recusa o segundo). Vale para qualquer unit de pacote que receba
   segredo por `EnvironmentFile`: confira o `ExecStart` antes.
 - **Serviço que escuta no IP Tailscale falha no boot** com `bind: cannot
-  assign requested address` se subir antes do `tailscaled` atribuir o IP. O
-  Caddy do Pi ficou fora até o restart manual. `Restart=on-failure` com
-  `RestartSec` resolve sem depender da ordem do boot.
+  assign requested address` se subir antes do `tailscaled` atribuir o IP.
+  `Restart=on-failure` com `RestartSec` resolve sem depender da ordem do boot.
 
 ## ACL do Tailscale
 

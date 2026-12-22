@@ -45,14 +45,15 @@ e Cloudflare por DNS comum (o Ansible depois configura TLS), datastore
 `local-lvm`, template Ubuntu 26.04. A bridge não é do Terraform: quem a cria é
 o Ansible (`playbooks/proxmox.yml`), e ela tem que existir antes do `apply`.
 Mudar o DNS de bootstrap de um container que existe **reinicia o container**:
-o provider aplica o `nameserver` com reboot (visto em 2026-12-10, ADR 0050).
+o provider aplica o `nameserver` com reboot (ADR 0050).
 Em serviço de produção, aplique fora de hora e um container por vez
 (`-target=module.<nome>`).
 Da sua máquina não há rota até `10.50.0.0/24`: o SSH salta pelo Proxmox
 (ADR 0009, `../ansible/docs/proxmox.md`, "Rede dos LXCs").
 
-`destroy` apaga o container **e os discos** (`purge_on_destroy`). Só há dados
- descartáveis aqui, mas confirme antes de destruir em produção.
+`destroy` apaga o container **e os discos** (`purge_on_destroy`). Forgejo,
+Vaultwarden e Bread of Life guardam dados reais ali, e a volta é o restore do
+Borg (`../ansible/docs/`): confirme antes de destruir em produção.
 
 ## VM do runner
 
