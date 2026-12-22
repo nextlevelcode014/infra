@@ -23,15 +23,16 @@ classificação, e qualquer comando que falhar interrompe a verificação.
 | Ansible, incluindo roles, inventário e dependências | `ansible-playbook -i localhost, --syntax-check` no `site.yml` e nos playbooks. Regressões de DNS, Forgejo e AdGuard | Inventário fictício; só no syntax-check, padrões de hosts sem correspondência são ignorados. API HTTP simulada em loopback e arquivos descartáveis. O teste DNS usa `systemctl --root` numa árvore temporária |
 | `verificar.py` | Todos os checks locais (o Go só com `--go`) | Mesmo efeito dos checks individuais |
 | `.forgejo/workflows/` | Todos os checks locais | Mudança na orquestração da CI deve validar os componentes que ela pode selecionar |
-| Markdown, política Tailscale ou `.gitignore` | Conferência de valores privados no diff | Revisão da política Tailscale é manual |
-| Config do Claude Code (`.claude/`) | Conferência de valores privados no diff | Revisão do hook é manual; os casos ensaiados ficam no PR |
-| Chaves do SOPS (`.sops.yaml` da raiz) | Conferência de valores privados no diff | Revisão manual da lista de chaves age (ADR 0052) |
+| Markdown, política Tailscale ou `.gitignore` | Conferência de valores privados | Revisão da política Tailscale é manual |
+| Config do Claude Code (`.claude/`) | Conferência de valores privados | Revisão do hook é manual; os casos ensaiados ficam no PR |
+| Chaves do SOPS (`.sops.yaml` da raiz) | Conferência de valores privados | Revisão manual da lista de chaves age (ADR 0052) |
 | Arquivo cifrado (`*.sops.yaml`) | Trava do SOPS, nos dois perfis: todo valor e comentário como `ENC[...]`, bloco `sops:` presente e nada de topo depois dele | Lê o arquivo em cada commit que o altera, ou da árvore de trabalho no `privacidade` sem head. Dentro de `ansible/`, seleciona também os checks do Ansible |
 
 A conferência de privacidade roda nos dois perfis. Ela busca nomes de
-tailnet e IPv4 Tailscale nas linhas acrescentadas, com exceções para os
-endereços genéricos e para o domínio fictício do teste DNS. Mostra apenas os
-caminhos suspeitos. Junto com ela roda a trava do SOPS em cada
+tailnet e IPv4 Tailscale nas linhas acrescentadas e, por commit, na mensagem
+e na autoria, com exceções para os endereços genéricos e, nas linhas, para o
+domínio fictício do teste DNS. Mostra apenas os caminhos suspeitos e o SHA do
+commit, nunca o conteúdo da linha ou da mensagem. Junto com ela roda a trava do SOPS em cada
 `*.sops.yaml` alterado (a linha "Arquivo cifrado" da tabela). Revise também os demais dados sensíveis antes de publicar.
 
 Para rodar só essa conferência, sem a cópia do checkout:
@@ -43,9 +44,13 @@ python3 verificar.py privacidade origin/main HEAD
 
 Com uma revisão, ela compara a revisão com a árvore de trabalho, incluindo o
 que ainda não foi commitado nos arquivos rastreados. Com duas, confere cada
-commit que a segunda tem a mais que a primeira, contra o primeiro pai, e diz
-qual commit recusou; confere também o resultado, contra o ancestral comum. O
-perfil `pr` faz o mesmo. A mensagem do commit não é conferida: revise-a.
+commit que a segunda tem a mais que a primeira, o diff contra o primeiro pai,
+a mensagem e a autoria, e diz qual commit recusou; confere também o resultado,
+contra o ancestral comum. O perfil `pr` faz o mesmo. A mensagem só é conferida
+nessa segunda forma, e quem a barra é o hook antes do push. Sem o hook, rode-a
+à mão antes de empurrar: a CI só confere depois de publicado. O texto do PR e
+a mensagem do squash, escritos na web, não são conferidos: revise-os.
+
 O hook do Claude Code em `.claude/hooks/grep-de-vazamento.sh` usa a
 primeira forma antes do `git commit` e a segunda, a partir do ancestral comum
 com a default, antes do `git push`. Saída `1` indica valor suspeito.
@@ -53,8 +58,9 @@ com a default, antes do `git push`. Saída `1` indica valor suspeito.
 O recorte é por commit porque o push publica o histórico da branch: um valor
 posto num commit e tirado no seguinte continua lá, mesmo com squash merge. Se
 um commit for recusado antes do push, reescreva a branch (`git rebase -i`)
-para tirar o valor dele; um commit por cima não resolve. Se já foi publicado,
-reescrever não desfaz o vazamento: trate o valor como exposto.
+para tirar o valor dele, do diff ou da mensagem; um commit por cima não
+resolve. Se já foi publicado, reescrever não desfaz o vazamento: trate o valor
+como exposto.
 
 ## Execução em pull requests
 

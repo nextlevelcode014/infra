@@ -35,25 +35,36 @@ def git(*args):
     return subprocess.check_output(["git", "-C", REPO, *args])
 
 
+def tem_valor_privado(texto, dominios_ficticios=()):
+    texto = texto.replace("100.64.0.0/10", "")
+    dominios = set(TAILNET.findall(texto.lower())) - set(dominios_ficticios)
+    return bool(dominios or set(IP_TAILSCALE.findall(texto)) - IPS_GENERICOS)
+
+
 def conferir_privacidade(base, head=None):
     """Sem head, compara a base com a árvore de trabalho (arquivos rastreados).
 
-    Com head, confere cada commit de base..head, e não só o resultado: o push
-    publica o histórico, então o valor posto num commit e tirado no seguinte
-    já vazou, mesmo com squash merge. Merge é comparado com o primeiro pai, e
-    por isso o resultado também é conferido: um merge que mantém o valor que a
-    base já tirou não acrescenta linha nenhuma em relação a esse pai.
+    Com head, confere o diff, a mensagem e a autoria de cada commit de
+    base..head, e não só o resultado: o push publica o histórico, então o valor
+    posto num commit e tirado no seguinte já vazou, mesmo com squash merge.
+    Merge é comparado com o primeiro pai, e por isso o resultado também é
+    conferido: um merge que mantém o valor que a base já tirou não acrescenta
+    linha nenhuma em relação a esse pai.
     """
     if head is None:
         conferir_diff(base)
         return
     erros = []
     for commit in git("rev-list", "--reverse", f"{base}..{head}", "--").decode().split():
+        # Só o SHA identifica o commit: a mensagem pode trazer o valor, e o log
+        # da CI é público. A autoria entra porque, sem user.email, o git monta
+        # o e-mail com o nome completo da máquina.
+        textos = git("show", "-s", "--format=%an%n%ae%n%cn%n%ce%n%B", commit, "--")
+        if tem_valor_privado(textos.decode(errors="replace")):
+            erros.append(f"commit {commit[:12]}: Possível valor privado na mensagem ou na autoria")
         try:
             conferir_diff(f"{commit}^", commit)
         except ValueError as erro:
-            # Só o SHA: o título do commit pode trazer o valor, e o log da CI
-            # é público.
             erros.append(f"commit {commit[:12]}: {erro}")
     try:
         conferir_diff(git("merge-base", base, head).decode().strip(), head)
@@ -80,11 +91,8 @@ def conferir_diff(base, head=None):
         elif linha.startswith("@@ "):
             em_bloco = True
         elif em_bloco and linha.startswith("+"):
-            texto = linha[1:].replace("100.64.0.0/10", "")
-            dominios = set(TAILNET.findall(texto.lower()))
-            if arquivo in FIXTURES_DNS:
-                dominios.discard("test-tailnet" + ".ts.net")
-            if dominios or set(IP_TAILSCALE.findall(texto)) - IPS_GENERICOS:
+            ficticios = {"test-tailnet" + ".ts.net"} if arquivo in FIXTURES_DNS else ()
+            if tem_valor_privado(linha[1:], ficticios):
                 suspeitos.add(arquivo)
     if suspeitos:
         raise ValueError("Possível valor privado em " + ", ".join(sorted(suspeitos)))

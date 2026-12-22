@@ -15,9 +15,9 @@
 #             `git add x && git commit` e `-a`, que o índice sozinho não mostra
 #             quando o hook roda. Arquivo novo adicionado no mesmo comando
 #             escapa daqui, e por isso o push existe.
-#   push   -> cada commit que a branch tem a mais que a default do origin,
-#             porque o push publica o histórico, e não só o resultado. Esse é
-#             o portão que garante a regra.
+#   push   -> cada commit que a branch tem a mais que a default do origin
+#             (diff, mensagem e autoria), porque o push publica o histórico, e
+#             não só o resultado. Esse é o portão que garante a regra.
 #
 # Contrato: o Claude Code manda um JSON no stdin. Saída 0 libera; saída 2
 # bloqueia e o stderr volta ao modelo como motivo. Falha inesperada libera:

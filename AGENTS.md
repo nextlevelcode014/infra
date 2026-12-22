@@ -33,7 +33,8 @@ vez por máquina, e de novo quando o `.codex/hooks.json` mudar, abra uma
 sessão nova do Codex no infra, rode `/hooks` e confie no
 `grep-de-vazamento`. Não dá para roteirizar: a confiança é dada na
 interface do Codex. Fora desses dois, ou sem a confiança, confira antes de
-commitar: `python3 verificar.py privacidade HEAD`.
+commitar, com `python3 verificar.py privacidade HEAD`, e antes do push, com
+`python3 verificar.py privacidade origin/main HEAD`, que lê também as mensagens.
 
 **Opsec é o estilo do que se publica aqui** (ADR 0065). Além do segredo,
 só entra o que serve a quem lê. O porquê técnico fica (ADR, comentário,
