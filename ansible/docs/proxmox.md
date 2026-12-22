@@ -341,10 +341,10 @@ vmbr2 10.60.0.1/24 ─► VMs do lab 10.60.0.100-199 (VMID 900-999)
 ```
 
 O role `proxmox_host` grava a `vmbr2` em `/etc/network/interfaces.d/vmbr2` e
-o `/usr/local/sbin/lab-isolamento`, que sobe e desce com ela: NAT e as
-chains `LAB-FORWARD` e `LAB-INPUT` no topo do `FORWARD` e do `INPUT`. A
-faixa está no `defaults` do role e no `modules/proxmox-vm` do lab; mudar num
-é mudar no outro.
+a tabela `lab_rede` do nftables em `/etc/lab-rede.nft`, com o NAT e o
+isolamento (ADR 0069). Ela carrega antes de a bridge subir. A faixa está no
+`defaults` do role e no `modules/proxmox-vm` do lab; mudar num é mudar no
+outro.
 
 1. **Aplicar** (é o mesmo playbook do host):
 
@@ -355,30 +355,44 @@ faixa está no `defaults` do role e no `modules/proxmox-vm` do lab; mudar num
    Confira:
 
    ```bash
-   ssh root@<proxmox_host> 'ip -br addr show vmbr2; iptables -S LAB-FORWARD; iptables -S LAB-INPUT; iptables -S FORWARD | head -2; iptables -t nat -S POSTROUTING | grep 10.60.0.0'
+   ssh root@<proxmox_host> 'ip -br addr show vmbr2; nft list table inet lab_rede'
    ```
 
-   Mostra a `vmbr2` com `10.60.0.1/24`, as duas chains com as regras de
-   `DROP`, o `-j LAB-FORWARD` como primeira regra do `FORWARD` e o
-   `MASQUERADE` saindo pela `vmbr0`.
+   Mostra a `vmbr2` com `10.60.0.1/24` e a tabela com `priority filter - 10`
+   nas chains de entrada e de encaminhamento, os `drop` e o `masquerade`
+   saindo pela `vmbr0`.
 
 2. **Trocar a permissão de rede do `lab@pve`** da `vmbr0` para a `vmbr2`. É
    ACL do Proxmox, como root, e mora no `docs/proxmox.md` do lab (seção 2):
    lá estão os dois comandos e como conferir.
 
 3. **Conferir o isolamento** de dentro de uma VM do lab já criada na `vmbr2`
-   (o `README` do experimento diz o IP):
+   (o `README` do experimento diz o IP). Troque `<ts_ip>` pelo IP Tailscale do
+   Caddy, que responde na 443 a quem está na tailnet, e use uma VM que não
+   esteja na tailnet, ou o caminho testado é o dela:
 
    ```bash
    ssh -J root@<proxmox_host> lab@10.60.0.101 \
      'curl -sS -o /dev/null -w "%{http_code}\n" https://deb.debian.org;
-      for alvo in 10.50.0.200:443 10.60.0.1:8006 10.60.0.1:22; do
+      for alvo in <ts_ip>:443 10.50.0.200:443 10.60.0.1:8006 10.60.0.1:22; do
         timeout 3 bash -c "</dev/tcp/${alvo%:*}/${alvo#*:}" 2>/dev/null && echo "ABERTO $alvo" || echo "fechado $alvo";
       done'
    ```
 
-   Tem que mostrar `200` (a internet funciona) e `fechado` nos três: o Caddy
-   na `vmbr1`, a API e o SSH do host.
+   Tem que mostrar `200` (a internet funciona) e `fechado` nos quatro: o Caddy
+   pela tailnet e pela `vmbr1`, a API e o SSH do host. Só o `fechado` não
+   prova que foi a regra. Rode antes e depois do teste e compare:
+
+   ```bash
+   ssh root@<proxmox_host> 'nft list chain inet lab_rede saida_do_lab; nft list chain inet lab_rede chegada_ao_host'
+   ```
+
+   Têm que subir o `oifname != "vmbr0"` da `saida_do_lab` (o Caddy, pelos dois
+   caminhos) e o `drop` da `chegada_ao_host` (a API e o SSH). Os outros podem
+   ficar em zero.
+
+   Se a VM perdeu a rede depois de aplicar, veja se ela continua na bridge
+   (`ip -br link show master vmbr2`, no host); se sumiu, reinicie a VM.
 
 ## Atualizar
 
@@ -560,9 +574,10 @@ Não reinicia. Se falta reboot, o playbook avisa no fim:
   ssh root@<proxmox_host> reboot
   ```
 
-  Confira: `ssh root@<proxmox_host> 'uname -r; pct list; nft list table inet
-  lxc_rede'` mostra o kernel novo, os LXCs `running` e a tabela que protege a
-  `vmbr1` (se faltar: `nft -f /etc/lxc-rede.nft`), e o monitor *Atualizações Proxmox* fica verde.
+  Confira: `ssh root@<proxmox_host> 'uname -r; pct list; nft list tables'`
+  mostra o kernel novo, os LXCs `running` e as tabelas `lxc_rede` e
+  `lab_rede` (se faltar uma: `nft -f /etc/lxc-rede.nft` ou
+  `nft -f /etc/lab-rede.nft`), e o monitor *Atualizações Proxmox* fica verde.
   A VM do runner não sobe sozinha (`on_boot = false`). Antes do reboot do
   host, desative o runner como no item acima; depois, `qm start 300`,
   rode o `forgejo-runner-conferir.yml` e religue com `enable --now`.

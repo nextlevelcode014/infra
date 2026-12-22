@@ -38,14 +38,22 @@
 # ip_forward ligado bastaria uma rota para chegarem à vmbr1 (ADR 0021). O
 # ip_forward e o source do interfaces.d já são exigidos pela rede dos LXCs.
 
-- name: Instalar o isolamento da rede do lab
+# Antes da bridge, que carrega este arquivo ao subir.
+- name: Instalar as regras da rede do lab
   ansible.builtin.template:
-    src: lab-isolamento.sh.j2
-    dest: "{{ proxmox_lab_isolamento_script }}"
+    src: lab-rede.nft.j2
+    dest: "{{ proxmox_lab_regras }}"
     owner: root
     group: root
-    mode: "0700"
-  notify: Aplicar o isolamento do lab
+    mode: "0644"
+    validate: nft -c -f %s
+
+# Em toda execução, como a dos LXCs: repõe a tabela se alguém a tirou.
+- name: Aplicar as regras da rede do lab
+  ansible.builtin.command:
+    argv: [nft, -f, "{{ proxmox_lab_regras }}"]
+  changed_when: false
+  when: not ansible_check_mode
 
 - name: Configurar a bridge do lab
   ansible.builtin.template:

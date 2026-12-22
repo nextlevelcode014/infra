@@ -1,6 +1,6 @@
 # 0021. O lab mora numa bridge própria, que só sai para a internet
 
-- **Status:** Aceita, complementada pela 0068
+- **Status:** Aceita, complementada pela 0068, substituída em parte pela 0069 (o script de firewall)
 - **Data:** 2026-10-31
 
 ## Contexto
