@@ -147,6 +147,11 @@ relê tudo do Proxmox e da Hetzner, e objeto criado lá entra pelo import.
 ele só existiria no state: o import não o traz de volta, e perder o state
 seria perder o segredo. Segredo vai no SOPS do Ansible (`../docs/segredos.md`).
 
+`.terraform.lock.hcl` **é** versionado: é ele que fixa as versões dos
+providers. As entradas são do registry do OpenTofu
+(`registry.opentofu.org`); depois de `tofu init -upgrade`, rode
+`tofu providers lock -platform=linux_amd64` para gravar os hashes.
+
 ### Configurar uma máquina
 
 Feito uma vez por máquina.
@@ -220,43 +225,3 @@ por import, o mesmo de "Estado". Da raiz do repo:
    Confira o plano de import (`0 to destroy`), aplique nas duas e repita o
    `tofu plan`: `No changes.` Commit do `state.sops.yaml` no fluxo de
    sempre.
-
-### Deixar o HCP Terraform
-
-Até o ADR 0050 o state morava no HCP Terraform (ADR 0019). A HashiCorp
-suspendeu o serviço em 2026-12-09 (boletim HCSEC-2026-64), então a conta só
-se apaga quando ele voltar. Passo manual: o console exige login com 2FA, e
-apagar conta não tem API. Em ordem:
-
-1. No clone principal, depois do merge, tire o ponteiro para o backend
-   `cloud` antes do primeiro `tofu init`, e siga "Configurar uma máquina",
-   passo 3:
-
-   ```bash
-   rm -rf terraform/.terraform terraform/hetzner/.terraform
-   ```
-
-   O `.terraform/` só guarda esse ponteiro e os providers; o state nunca
-   esteve ali.
-2. `app.terraform.io` → org `NextLevelCode` → workspace `infra-proxmox` →
-   **Settings → Destruction and Deletion** → *Delete from HCP Terraform*.
-   **Não** use *Queue destroy plan*: é o botão que pede para destruir a
-   infra. Repita para `infra-hetzner`.
-3. **Settings → General** da org → *Delete this organization*.
-4. **Account settings → Tokens**: revogue o token do `terraform login`. Na
-   máquina, apague a cópia local:
-
-   ```bash
-   rm ~/.terraform.d/credentials.tfrc.json
-   ```
-
-5. Apague a conta (**Account settings**), e tire o login do HCP da entrada
-   `infra` do KeePass.
-
-Confira: a org não aparece mais em `app.terraform.io`, e
-`ls ~/.terraform.d/credentials.tfrc.json` responde que o arquivo não existe.
-
-`.terraform.lock.hcl` **é** versionado: é ele que fixa as versões dos
-providers. As entradas são do registry do OpenTofu
-(`registry.opentofu.org`); depois de `tofu init -upgrade`, rode
-`tofu providers lock -platform=linux_amd64` para gravar os hashes.

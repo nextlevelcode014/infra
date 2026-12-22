@@ -107,5 +107,4 @@ que só existe no state não volta pelo import.
   do infra falha no passo do `tofu`. Com as duas ferramentas na imagem, a
   troca não quebra a CI do `lab` nem a de PR ainda baseado no `main` antigo.
 - A conta do HCP Terraform se apaga quando o serviço voltar, com o token de
-  usuário revogado (`terraform/AGENTS.md`, "Deixar o HCP Terraform"). O ADR
-  0019 fica como **Substituída por 0050**.
+  usuário revogado. O ADR 0019 fica como **Substituída por 0050**.
