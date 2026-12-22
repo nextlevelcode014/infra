@@ -57,7 +57,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0018](0018-notebook-volta-pelo-nextcloud-sem-chave-privada-em-disco.md) | O notebook volta pelo Nextcloud, sem chave privada em disco | Aceita |
 | [0019](0019-state-do-terraform-no-hcp-terraform.md) | O state do Terraform mora no HCP Terraform, com execução local | Substituída por 0050 |
 | [0020](0020-pastas-pessoais-moram-no-nextcloud-com-link-na-casa.md) | As pastas pessoais moram no Nextcloud, com link no lugar de sempre | Aceita |
-| [0021](0021-lab-numa-bridge-propria-que-so-sai-para-a-internet.md) | O lab mora numa bridge própria, que só sai para a internet | Aceita |
+| [0021](0021-lab-numa-bridge-propria-que-so-sai-para-a-internet.md) | O lab mora numa bridge própria, que só sai para a internet | Aceita, complementada pela 0068 |
 | [0022](0022-dns-do-adguard-declarado-com-provedores-independentes.md) | DNS do AdGuard declarado, com provedores independentes | Aceita, substituída em parte pela 0067 (provedores, modo e bootstrap) |
 | [0023](0023-dns-publico-dos-lxcs-independente-do-pi.md) | DNS público dos LXCs independente do Pi | Aceita |
 | [0024](0024-contrato-de-evidencias-compartilhado-com-o-lab.md) | Contrato de evidências compartilhado com o lab | Aceita |
@@ -104,6 +104,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0065](0065-opsec-no-que-se-publica.md) | Opsec é o estilo do que se publica: só entra o que serve a quem lê | Aceita |
 | [0066](0066-todo-site-lab-tem-monitor-do-servico.md) | Todo site `*.lab` tem monitor do serviço | Proposta |
 | [0067](0067-adguard-usa-dns4eu-com-cloudflare-de-fallback.md) | O AdGuard consulta o DNS4EU e só recorre à Cloudflare quando ele falha | Aceita |
+| [0068](0068-ninguem-de-fora-abre-conexao-com-os-lxcs-pela-bridge.md) | Ninguém de fora abre conexão com os LXCs pela bridge | Aceita |
 
 ## Modelo
 

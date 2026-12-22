@@ -1,6 +1,6 @@
 # 0021. O lab mora numa bridge própria, que só sai para a internet
 
-- **Status:** Aceita
+- **Status:** Aceita, complementada pela 0068
 - **Data:** 2026-10-31
 
 ## Contexto

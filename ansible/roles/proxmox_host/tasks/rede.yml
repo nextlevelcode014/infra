@@ -26,6 +26,24 @@
     sysctl_file: /etc/sysctl.d/90-lxc-nat.conf
     sysctl_set: true
 
+# Antes da bridge, que carrega este arquivo ao subir.
+- name: Instalar as regras da rede dos LXCs
+  ansible.builtin.template:
+    src: lxc-rede.nft.j2
+    dest: "{{ proxmox_lxc_regras }}"
+    owner: root
+    group: root
+    mode: "0644"
+    validate: nft -c -f %s
+
+# Em toda execução, e não por handler: repõe a tabela que alguém tirou, ou que
+# um play interrompido deixou de carregar. A troca é atômica.
+- name: Aplicar as regras da rede dos LXCs
+  ansible.builtin.command:
+    argv: [nft, -f, "{{ proxmox_lxc_regras }}"]
+  changed_when: false
+  when: not ansible_check_mode
+
 - name: Configurar a bridge dos LXCs
   ansible.builtin.template:
     src: lxc-bridge.j2

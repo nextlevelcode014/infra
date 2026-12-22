@@ -59,7 +59,9 @@ LAN qualquer (DHCP) ─► vmbr0  Proxmox  vmbr1 10.50.0.1/24 ─► LXCs 10.50.
 
 O role `proxmox_host` grava a `vmbr1` em `/etc/network/interfaces.d/vmbr1`
 (com a regra de NAT no `post-up`), liga o `net.ipv4.ip_forward` e sobe só a
-`vmbr1` com `ifup`. A `vmbr0` fica no `/etc/network/interfaces`, onde o
+`vmbr1` com `ifup`. A tabela `lxc_rede` do nftables, carregada no `pre-up`,
+descarta conexão nova de fora para a `vmbr1` (ADR 0068): os LXCs abrem
+conexão para fora, e quem chega a eles vem pela tailnet ou salta pelo host. A `vmbr0` fica no `/etc/network/interfaces`, onde o
 instalador do Proxmox a pôs, e o Ansible não toca nela: um erro ali corta o
 acesso ao host. A faixa está no `defaults` do role e no `../terraform/local.tf`;
 mudar num é mudar no outro.
@@ -104,6 +106,41 @@ depois o `tofu apply`, depois o `lxc.yml`.
 
    Mostra a `vmbr1` com `10.50.0.1/24`, `net.ipv4.ip_forward = 1` e a regra
    `MASQUERADE` saindo pela `vmbr0`.
+
+   Confira também a tabela que protege a `vmbr1`:
+
+   ```bash
+   ssh root@<proxmox_host> nft list table inet lxc_rede
+   ```
+
+   Mostra `priority filter - 10`, `oifname != "vmbr1" accept` e termina em
+   `drop`. Para provar com tráfego, com os LXCs no ar, use um Linux na mesma
+   LAN do Proxmox:
+
+   ```bash
+   sudo ip route add 10.50.0.0/24 via <ip_do_proxmox_na_lan>
+   curl -sk -o /dev/null --connect-timeout 5 https://10.50.0.200; echo "rc=$?"
+   sudo ip route del 10.50.0.0/24
+   ```
+
+   Deve dar `rc=28` (tempo esgotado), e o contador do `drop` sobe.
+
+   Se um LXC perder a rede depois de aplicar, veja primeiro se ele continua
+   ligado na bridge:
+
+   ```bash
+   ssh root@<proxmox_host> ip -br link show master vmbr1
+   ```
+
+   Se a `veth<vmid>i0` dele sumiu, `pct reboot <vmid>` no host. Se está lá,
+   tire a tabela, sem reiniciar nada:
+
+   ```bash
+   ssh root@<proxmox_host> nft destroy table inet lxc_rede
+   ```
+
+   Ela volta na próxima subida da `vmbr1` ou no próximo `proxmox.yml`. Para
+   religar antes: `ssh root@<proxmox_host> nft -f /etc/lxc-rede.nft`.
 
    Depois, com o host já na tailnet, o `node_exporter` que a observabilidade
    coleta (ADR 0042); sem ele, a *Alvo sem coleta* dispara para `proxmox`:
@@ -523,8 +560,9 @@ Não reinicia. Se falta reboot, o playbook avisa no fim:
   ssh root@<proxmox_host> reboot
   ```
 
-  Confira: `ssh root@<proxmox_host> 'uname -r; pct list'` mostra o kernel
-  novo e os LXCs `running`, e o monitor *Atualizações Proxmox* fica verde.
+  Confira: `ssh root@<proxmox_host> 'uname -r; pct list; nft list table inet
+  lxc_rede'` mostra o kernel novo, os LXCs `running` e a tabela que protege a
+  `vmbr1` (se faltar: `nft -f /etc/lxc-rede.nft`), e o monitor *Atualizações Proxmox* fica verde.
   A VM do runner não sobe sozinha (`on_boot = false`). Antes do reboot do
   host, desative o runner como no item acima; depois, `qm start 300`,
   rode o `forgejo-runner-conferir.yml` e religue com `enable --now`.

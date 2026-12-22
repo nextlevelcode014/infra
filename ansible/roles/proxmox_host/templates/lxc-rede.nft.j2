@@ -1,0 +1,21 @@
+# Gerido pelo Ansible (role proxmox_host). Rede dos LXCs: ADR 0068.
+# Troca só esta tabela, em uma transação.
+#
+# Os LXCs abrem conexão para fora; de fora ninguém abre com eles pela
+# {{ proxmox_lxc_bridge }}. Quem chega aos serviços vem pela tailnet, que
+# cada LXC termina em si mesmo, e o SSH de administração salta pelo host:
+# sai dele (output) e não passa por aqui.
+#
+# A prioridade vem antes da filter do iptables, onde a ordem entre as chains
+# de cada programa não é garantida. Um drop aqui é definitivo.
+destroy table inet lxc_rede
+table inet lxc_rede {
+    chain encaminhamento {
+        type filter hook forward priority -10; policy accept;
+        oifname != "{{ proxmox_lxc_bridge }}" accept
+        # LXC com LXC: só aparece aqui com o br_netfilter ligado.
+        iifname "{{ proxmox_lxc_bridge }}" accept
+        ct state established,related counter accept
+        counter drop
+    }
+}
