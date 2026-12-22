@@ -11,10 +11,16 @@ appdata_dir: "{{ secure_mount_dir }}/appdata"
 # /var/lib/containerd (na raiz!) ignorando o data-root; com o snapshotter
 # desligado (overlay2) elas também vão para o volume cifrado. A chave é uma
 # válvula de escape temporária do Docker: rever em upgrades.
+# O padrão do json-file cresce sem limite. O limite só vale para container
+# criado depois dele (docs/docker-daemon.md, "Recriar os containers do Pi").
 pi_docker_daemon_config:
   data-root: "{{ secure_mount_dir }}/docker"
   features:
     containerd-snapshotter: false
+  log-driver: json-file
+  log-opts:
+    max-size: 10m
+    max-file: "3"
 docker_daemon_config: "{{ pi_docker_daemon_config }}"
 
 # Dono dos arquivos dos containers (usuário ubuntu do Pi).
@@ -67,8 +73,8 @@ borg_known_hosts:
 
 # Alloy (playbooks/alloy-pi.yml, só no rpi): o que do journal do Pi vai ao
 # Loki da observabilidade. Kernel e systemd, para os travamentos do #61: o
-# Loki guarda o que chegou antes de o Pi congelar. Os containers não estão
-# no journal (driver json-file do Docker).
+# Loki guarda o que chegou antes de o Pi congelar. Os containers ficam
+# fora de propósito (ADR 0070).
 alloy_kernel_servico: kernel-pi
 alloy_unidades:
   - {unidade: init.scope, servico: systemd-pi}

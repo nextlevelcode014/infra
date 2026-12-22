@@ -85,7 +85,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0046](0046-kuma-avisa-tambem-pelo-matrix-sem-cifra.md) | O Uptime Kuma avisa também pelo Matrix, numa sala sem cifra no matrix.org | Aceita |
 | [0047](0047-relatorio-do-investigador-pelo-matrix-com-cifra.md) | O relatório do investigador vai pelo Matrix, numa sala cifrada, por um container de entrega em Go | Aceita |
 | [0048](0048-investigador-sem-saida-direta.md) | O investigador roda sem saída direta: só o MCP por dentro e a API da Anthropic por um proxy com lista | Aceita, complementada pela 0049 |
-| [0049](0049-log-de-container-pelo-driver-journald.md) | Log de container vai ao Loki pelo driver journald, escolhido pelo nome | Aceita |
+| [0049](0049-log-de-container-pelo-driver-journald.md) | Log de container vai ao Loki pelo driver journald, escolhido pelo nome | Aceita, complementada pela 0070 |
 | [0050](0050-state-local-cifrado-no-opentofu-refeito-por-import.md) | O state é local e cifrado pelo OpenTofu, e se refaz por import | Aceita |
 | [0051](0051-go-da-entrega-matrix-conferido-fora-da-ci.md) | O Go da entrega-matrix é conferido no Podman, fora da CI, com `--go` | Aceita |
 | [0052](0052-segredos-de-maquina-no-sops-com-age.md) | Segredos de máquina no SOPS com age, versionados e cifrados | Aceita, complementada pela 0056 |
@@ -106,6 +106,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0067](0067-adguard-usa-dns4eu-com-cloudflare-de-fallback.md) | O AdGuard consulta o DNS4EU e só recorre à Cloudflare quando ele falha | Aceita |
 | [0068](0068-ninguem-de-fora-abre-conexao-com-os-lxcs-pela-bridge.md) | Ninguém de fora abre conexão com os LXCs pela bridge | Aceita |
 | [0069](0069-isolamento-do-lab-numa-tabela-propria-do-nftables.md) | O isolamento do lab mora numa tabela própria do nftables | Aceita |
+| [0070](0070-log-dos-containers-do-pi-fica-no-pi.md) | O log dos containers do Pi fica no Pi, com limite | Aceita |
 
 ## Modelo
 

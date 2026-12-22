@@ -7,7 +7,7 @@ O conteúdo inteiro é o `docker_daemon_config` do grupo:
 | Host | Onde | Opções | Quem chama o role |
 |---|---|---|---|
 | LXCs | `group_vars/lxc` | `dns` | `lxc_dns` |
-| Pi | `group_vars/pi_hosts` | `data-root`, `features` | `pi_host` |
+| Pi | `group_vars/pi_hosts` | `data-root`, `features`, `log-driver`, `log-opts` | `pi_host` |
 | pi-lab | `group_vars/pi_staging` | as dos dois acima | `pi_host` e `lxc_dns` |
 | VPS | `group_vars/vps` | `log-driver`, `log-opts` | `vps_host` |
 | VM do runner | `group_vars/forgejo_runners` | `ipv6`, `log-driver`, `log-opts` | `forgejo_runner` |
@@ -51,7 +51,7 @@ inclusive. Aplique um host por vez, começando pelo pi-lab.
    ```
 
    `active`, e os containers `Up`. Opção de log só vale para container criado
-   depois: recrie a stack para adotá-la.
+   depois: recrie a stack para adotá-la (no Pi, a seção seguinte).
 
    Se o playbook parou depois de gravar o arquivo e antes de reiniciar, rodar
    de novo não reinicia: o conteúdo já está igual. Compare a hora do arquivo
@@ -61,6 +61,56 @@ inclusive. Aplique um host por vez, começando pelo pi-lab.
    stat -c %y /etc/docker/daemon.json; systemctl show docker -p ActiveEnterTimestamp
    sudo systemctl restart docker
    ```
+
+## Recriar os containers do Pi
+
+Uma vez, depois de mudar uma opção de log. Faça à mão, numa hora quieta: cada
+stack cai enquanto é recriada, o DNS do AdGuard inclusive, e o log antigo dos
+containers é apagado. No Pi:
+
+1. Confira que não há backup rodando, nem o do borgmatic nem o do Nextcloud
+   AIO. Eles param containers, e recriar as stacks os religaria no meio da
+   cópia:
+
+   ```bash
+   pgrep -a borgmatic; docker ps --filter name=nextcloud-aio-borgbackup --format '{{.Names}} {{.Status}}'
+   ```
+
+   Sem saída, siga.
+
+2. Recrie as stacks. O gluetun vem primeiro, porque o qBittorrent e o SearXNG
+   usam a rede dele. O `--pull never` mantém as imagens atuais. O `sudo` do
+   `test` é necessário: o `ubuntu` não lê os diretórios das stacks.
+
+   ```bash
+   for s in gluetun arr searxng adguard fmd immich exit-node coturn-turn alloy nextcloud-aio; do
+     if sudo test -f /opt/$s/compose.yml; then
+       sudo docker compose -f /opt/$s/compose.yml up -d --force-recreate --pull never || echo "FALHOU: $s"
+     else
+       echo "SEM STACK: $s"
+     fi
+   done
+   ```
+
+   Confira: nenhuma linha `FALHOU` nem `SEM STACK`.
+
+3. Os outros containers do Nextcloud são criados pelo AIO, e o compose não os
+   conhece. Na interface dele (`docs/nextcloud.md`), use *Stop containers* e
+   depois *Start containers*, que os recria. O *Start* também baixa a versão
+   nova das imagens, se houver.
+
+4. Liste o que ainda está sem limite, o que ficou parado e o que não está
+   saudável:
+
+   ```bash
+   docker ps -aq | xargs docker inspect -f '{{.Name}} {{.HostConfig.LogConfig}}' | grep -v max-size
+   docker ps -a --format '{{.Names}} {{.Status}}' | grep -v ' Up'
+   docker ps --filter health=unhealthy --format '{{.Names}} {{.Status}}'
+   ```
+
+   Só podem aparecer, parados, os containers que o AIO usa de vez em quando,
+   como o `nextcloud-aio-borgbackup`: ele os recria no próximo uso, já com o
+   limite.
 
 ## O playbook parou por opção não declarada
 

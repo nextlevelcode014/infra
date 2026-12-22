@@ -1,6 +1,6 @@
 # 0049. Log de container vai ao Loki pelo driver journald, escolhido pelo nome
 
-- **Status:** Aceita
+- **Status:** Aceita, complementada pela 0070
 - **Data:** 2026-12-08
 
 ## Contexto
