@@ -1,9 +1,4 @@
 ---
-# A entrada do Loki e a porta do Grafana ficam no IP Tailscale. No boot, o Docker
-# pode subir antes de o tailscaled atribuir o IP, e o container falharia com
-# "cannot assign requested address" sem tentar de novo. Com nonlocal_bind o
-# bind passa, e a porta começa a responder quando o IP chega. Vale só para a
-# rede deste container (cada LXC tem a sua).
 # A entrada do Loki publica no IP do fato e o Alloy da VPS envia ao IP do SOPS. Se os
 # dois divergirem (LXC recriado, SOPS esquecido), os logs param sem erro.
 - name: Conferir o IP Tailscale do LXC contra o SOPS
@@ -15,12 +10,13 @@
       Sem tailscale0 ou com IP diferente do observabilidade_tailscale_ip.
       Rode antes o lxc.yml e corrija-o no SOPS (sops inventory/group_vars/all.sops.yaml, docs/observabilidade.md).
 
-- name: Permitir bind num IP que ainda não existe
-  ansible.posix.sysctl:
-    name: net.ipv4.ip_nonlocal_bind
-    value: "1"
-    sysctl_file: /etc/sysctl.d/60-observabilidade.conf
-    state: present
+# A entrada do Loki e a porta do Grafana ficam no IP Tailscale.
+- name: Publicar no IP Tailscale mesmo antes de ele existir
+  ansible.builtin.include_role:
+    name: compose_stack
+    tasks_from: bind-tailnet
+  vars:
+    compose_stack_dir: "{{ observabilidade_dir }}"
 
 - name: Preparar o diretório da stack
   ansible.builtin.include_role:

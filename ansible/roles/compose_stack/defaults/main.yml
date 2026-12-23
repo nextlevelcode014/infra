@@ -1,8 +1,10 @@
 ---
 # Ciclo do compose de todo role de serviço (ADR 0006,
-# docs/padrao-de-role.md, "Compose"). Duas entradas, com include_role:
+# docs/padrao-de-role.md, "Compose"). Três entradas, com include_role:
 #
 #   tasks_from: dir   no começo, antes da config que mora no diretório
+#   tasks_from: bind-tailnet   antes do main, se a stack publica porta no IP
+#                     Tailscale do LXC: deixa o bind passar antes de ele existir
 #   main              no fim: render do compose.yml, up ou standby
 #
 # O role que chama passa compose_stack_dir (sem padrão: é o <svc>_dir dele)

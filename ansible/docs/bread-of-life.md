@@ -118,6 +118,19 @@ o Caddy libera para o IP Tailscale da VPS só esse caminho, e o resto continua
 restrito aos aparelhos. Suspender o acesso dos clientes, abaixo, não derruba o
 monitor; parar o backend, sim.
 
+A porta fica no IP Tailscale do LXC, que no boot pode chegar depois do Docker.
+O role liga o `net.ipv4.ip_nonlocal_bind` para o container subir mesmo assim.
+Para conferir depois de mudar essa parte, reinicie o LXC. O `sysctl` deve dar
+`1` (prova que o valor volta no boot; o `/health` sozinho pode passar por
+sorte, porque é uma corrida), e o `/health` deve voltar sem ninguém subir o
+servidor. O `curl` sai de um aparelho autorizado:
+
+```bash
+ssh root@<proxmox_host> 'pct reboot 204'
+ssh root@<proxmox_host> 'pct exec 204 -- sysctl -n net.ipv4.ip_nonlocal_bind'
+curl -fsS --retry 12 --retry-delay 5 --retry-all-errors 'https://bread-of-life.lab.nextlevelcode.pro/health'
+```
+
 Para inspecionar o serviço, use no LXC
 `docker compose -f /opt/bread-of-life/compose.yml ps`.
 Para suspender o acesso, esvazie `vault_bread_of_life_client_ips` no SOPS

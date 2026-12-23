@@ -89,7 +89,10 @@ corra contra a subida (a `entrega-matrix` do role `observabilidade`).
 
 Porta publicada sempre num IP específico, nunca em `0.0.0.0`: no Pi em
 `{{ ts_ip }}` (ou `lan_ip`, se a LAN precisa), na VPS em `127.0.0.1` (o Docker
-passa por cima do UFW, ver `docs/vps.md`).
+passa por cima do UFW, ver `docs/vps.md`). Num LXC que publica no próprio IP
+Tailscale, inclua também o `compose_stack` com `tasks_from: bind-tailnet`
+antes do `up`: no boot, o Docker pode subir antes de o IP existir, e o
+container falharia sem tentar de novo.
 
 ## Base do host
 

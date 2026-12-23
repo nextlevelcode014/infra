@@ -23,6 +23,13 @@
   vars:
     bread_of_life_tailscale: "{{ bread_of_life_tailscale_status.stdout | from_json }}"
 
+- name: Publicar no IP Tailscale mesmo antes de ele existir
+  ansible.builtin.include_role:
+    name: compose_stack
+    tasks_from: bind-tailnet
+  vars:
+    compose_stack_dir: "{{ bread_of_life_dir }}"
+
 - name: Preparar diretório da stack
   ansible.builtin.include_role:
     name: compose_stack

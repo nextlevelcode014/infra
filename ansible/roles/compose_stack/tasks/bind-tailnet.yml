@@ -1,0 +1,14 @@
+---
+# Só para LXC: a stack que publica porta no IP Tailscale dele. No boot, o
+# Docker pode subir antes de o tailscaled atribuir o IP: o container falha com
+# "cannot assign requested address" e o restart: unless-stopped não tenta de
+# novo, porque ele nem chegou a rodar. Com nonlocal_bind o bind passa, e a
+# porta responde quando o IP chega. Num LXC o sysctl vale só para a rede dele;
+# no Proxmox, no Pi e na VPS mudaria o bind de todos os serviços (ADR 0042),
+# não use lá.
+- name: Permitir bind num IP que ainda não existe
+  ansible.posix.sysctl:
+    name: net.ipv4.ip_nonlocal_bind
+    value: "1"
+    sysctl_file: "/etc/sysctl.d/60-{{ compose_stack_dir | basename }}.conf"
+    state: present
