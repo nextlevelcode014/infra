@@ -552,7 +552,9 @@ SOPS, que só você edita.
    inv estado
    ```
 
-   Confira: `estado` mostra `autorizações: 3`. `autorizar 0` revoga.
+   Confira: `estado` mostra `autorizações: 3`. `autorizar 0` revoga. O
+   número define o saldo, não soma. A investigação que falha com custo zero e sem
+   nenhuma consulta do modelo devolve a dela; com custo desconhecido, não.
 
 ### Testes de saída
 
@@ -662,6 +664,7 @@ ssh root@proxmox 'pct exec 205 -- docker compose -f /opt/observabilidade/compose
 |---|---|
 | `nao_autorizado` | saldo zero: `inv autorizar N` |
 | `falhou`, `claude_credencial` | token do Claude vencido ou revogado: "Trocar ou revogar o token do Claude" |
+| `falhou`, `claude_api` | a API do modelo não respondeu, ou respondeu com erro; o texto está no relatório. Se repetir, veja `logs saida` e o estado da API |
 | `falhou`, `mcp_credencial` | o MCP recusou o token do investigador: reaplique, que o role grava de novo os dois lados |
 | `fonte_ausente`, `nenhuma fonte respondeu` | o MCP responde, mas nenhuma consulta passa; o detalhe está em `fontes`, no `estado`. Token do Grafana revogado: reaplique, que o role testa e refaz |
 | `falhou`, `erro_interno (...)` | exceção não prevista no investigador, com o tipo entre parênteses: `logs investigador` e a transcrição |

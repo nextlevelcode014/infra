@@ -286,15 +286,54 @@ class InvestigadorTest(unittest.TestCase):
         self.assertNotIn("texto livre", prompt)
         self.assertNotIn("{{", prompt)
 
-    def test_banco_de_antes_do_runbook_ganha_a_coluna(self):
+    def claude_falso(self, custo, antes=""):
+        """Um `claude` de mentira, que encerra como o CLI quando a API falha.
+        Com custo None, morre sem o evento final."""
+        falso = Path(self.tmp.name) / "claude"
+        self.ambiente.update(MODO="claude", CLAUDE=str(falso))
+        fim = {"type": "result", "subtype": "success", "is_error": True, "num_turns": 1,
+               "total_cost_usd": custo, "result": "Request timed out."}
+        falso.write_text(f"#!{sys.executable}\n{antes}\n"
+                         + ("" if custo is None else f"print({json.dumps(fim)!r})\n"))
+        falso.chmod(0o755)
+
+    def saldo(self):
+        with sqlite3.connect(self.dados / "estado.db") as conexao:
+            return conexao.execute("SELECT saldo FROM autorizacao").fetchone()[0]
+
+    def test_falha_da_api_tem_motivo_e_devolve_a_autorizacao(self):
+        self.claude_falso(0)
+        self.comando("autorizar", "3")
+        self.ambiente["JUNCAO_S"] = "0"
+        # O último caso revoga no meio da investigação: a devolução não pode
+        # desfazer o autorizar 0.
+        revogar = (f"import os, subprocess\nsubprocess.run([{sys.executable!r}, {str(INVESTIGADOR)!r},"
+                   f" 'autorizar', '0'], env={{'DADOS': {str(self.dados)!r}}}, stdout=subprocess.DEVNULL)")
+        with self.servico():
+            for numero, (custo, antes, motivo, esperado) in enumerate((
+                    (0, "", "claude_api", 3), (0.2, "", "claude_api", 2),
+                    (None, "", "claude_sem_resultado", 1), (0, revogar, "claude_api", 0)), start=1):
+                with self.subTest(custo=custo, revoga=bool(antes)):
+                    self.claude_falso(custo, antes)
+                    self.alerta("Latência alta", f"e{numero}")
+                    incidente = self.incidentes(numero)[-1]
+                    self.assertEqual((incidente["resultado"], incidente["motivo"]), ("falhou", motivo))
+                    self.assertEqual(self.saldo(), esperado)
+                time.sleep(1.1)  # a junção conta em segundos inteiros
+
+    def test_banco_antigo_ganha_as_colunas_e_devolve_a_autorizacao(self):
         with sqlite3.connect(self.dados / "estado.db") as conexao:
             conexao.execute("CREATE TABLE alertas (chave TEXT PRIMARY KEY, incidente INTEGER NOT NULL,"
                             " nome TEXT NOT NULL, regra TEXT NOT NULL, servico TEXT, inicio TEXT NOT NULL,"
                             " recebido TEXT NOT NULL, reenvios INTEGER NOT NULL DEFAULT 0)")
+            conexao.execute("CREATE TABLE autorizacao (id INTEGER PRIMARY KEY CHECK (id = 1), saldo INTEGER NOT NULL)")
+            conexao.execute("INSERT INTO autorizacao VALUES (1, 1)")
+        self.claude_falso(0)
         with self.servico():
             self.alerta("Latência alta", "d1")
             [incidente] = self.incidentes(1)
-        self.assertEqual(incidente["resultado"], "nao_autorizado")
+        self.assertEqual(incidente["motivo"], "claude_api")
+        self.assertEqual(self.saldo(), 1)
 
 
 if __name__ == "__main__":

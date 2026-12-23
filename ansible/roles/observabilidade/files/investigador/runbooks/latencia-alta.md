@@ -31,6 +31,7 @@ coleta*, para o `caddy-vps` e para o próprio Prometheus.
 |---|---|
 | `/api/healthz` lento e a coleta direta do Forgejo rápida | o trecho entre a VPS e o Forgejo: rede ou Anubis |
 | Os dois lentos | o Forgejo, o banco dele ou a rede do LXC |
+| Os dois lentos, com o mesmo atraso fixo em todo caminho, e CPU e pressão normais | a rede do LXC do Forgejo, e não o serviço |
 | Os dois lentos, com CPU ou pressão alta no painel *Hosts* | falta de recurso no Proxmox: backup, atualização ou outro LXC |
 | `/api/healthz` rápido e o p95 alto | requisições pesadas (clone, download de arquivo), não o caminho |
 | Taxa de requisições muito acima do normal | robô ou varredura |
@@ -44,7 +45,25 @@ coleta*, para o `caddy-vps` e para o próprio Prometheus.
 3. Forgejo ou banco lento: ler
    `ssh root@proxmox 'pct exec 201 -- docker logs --since 30m forgejo'` antes
    de reiniciar.
-4. Robô: conferir as decisões do Anubis no *Caminho do forge*
+4. Rede do LXC: ver se há um atraso configurado na interface (`netem` na
+   saída), que pode ter sobrado de um ensaio:
+
+   ```bash
+   ssh root@proxmox 'pct exec 201 -- tc qdisc show dev tailscale0'
+   ```
+
+   Com `netem` na saída, e sem um ensaio em andamento, remover. Depois, a
+   consulta de cima não mostra mais `netem`:
+
+   ```bash
+   ssh root@proxmox 'pct exec 201 -- tc qdisc del dev tailscale0 root'
+   ```
+
+   Sem `netem`, conferir o caminho com
+   `ssh root@proxmox 'pct exec 201 -- tailscale ping hetzner'`. As primeiras
+   respostas podem vir por `DERP`; se nenhuma vier direta, o tráfego está
+   passando pelo relay.
+5. Robô: conferir as decisões do Anubis no *Caminho do forge*
    (`ansible/docs/anubis.md`).
 
 **Resolvido quando:** o p95 fica abaixo de 1 s e o aviso de resolvido chega.

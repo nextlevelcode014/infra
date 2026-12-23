@@ -40,6 +40,8 @@ Resultados de um incidente (coluna `resultado`):
     interrompida     o serviço reiniciou com a investigação em andamento
     falhou           com o motivo: mcp_credencial, mcp_indisponivel,
                      claude_credencial (o token do Claude foi recusado),
+                     claude_api (a API do modelo não respondeu, ou
+                     respondeu com erro),
                      claude_<subtipo>, investigacao (o subprocesso
                      terminou com erro) ou erro_interno (<tipo>), uma
                      exceção não prevista neste serviço
@@ -213,7 +215,8 @@ def criar_banco():
             );
             CREATE TABLE IF NOT EXISTS autorizacao (
                 id INTEGER PRIMARY KEY CHECK (id = 1),
-                saldo INTEGER NOT NULL
+                saldo INTEGER NOT NULL,
+                definida TEXT
             );
             INSERT OR IGNORE INTO autorizacao (id, saldo) VALUES (1, 0);
             """
@@ -226,6 +229,8 @@ def criar_banco():
                 conexao.execute(f"ALTER TABLE incidentes ADD COLUMN {coluna} {tipo}")
         if "runbook" not in {linha["name"] for linha in conexao.execute("PRAGMA table_info(alertas)")}:
             conexao.execute("ALTER TABLE alertas ADD COLUMN runbook TEXT")
+        if "definida" not in {linha["name"] for linha in conexao.execute("PRAGMA table_info(autorizacao)")}:
+            conexao.execute("ALTER TABLE autorizacao ADD COLUMN definida TEXT")
 
 
 def retomar():
@@ -484,9 +489,19 @@ def checar_fontes():
 def consumir_autorizacao():
     with banco() as conexao:
         linha = conexao.execute(
-            "UPDATE autorizacao SET saldo = saldo - 1 WHERE id = 1 AND saldo > 0 RETURNING saldo"
+            "UPDATE autorizacao SET saldo = saldo - 1 WHERE id = 1 AND saldo > 0 RETURNING saldo, definida"
         ).fetchone()
-    return None if linha is None else linha["saldo"]
+    return None if linha is None else (linha["saldo"], linha["definida"])
+
+
+def devolver_autorizacao(definida):
+    """Devolve a autorização de uma investigação em que o modelo não chegou a
+    trabalhar. Só se o saldo não foi redefinido no meio: um `autorizar 0`
+    durante ela continua valendo."""
+    with banco() as conexao:
+        return conexao.execute(
+            "UPDATE autorizacao SET saldo = saldo + 1 WHERE id = 1 AND definida IS ? RETURNING saldo",
+            (definida,)).fetchone() is not None
 
 
 def executar(comando, ambiente, entrada=None):
@@ -621,6 +636,9 @@ def rodar_claude(entrada):
         return "teto_custo", f"passou de US$ {ORCAMENTO_USD}", texto, metricas
     if erros_api & ERROS_DE_CREDENCIAL or re.search(r"auth|401|oauth|log ?in", texto.lower()):
         return "falhou", "claude_credencial", texto[:300], metricas
+    if subtipo == "success":
+        # O CLI encerra assim, com is_error, quando a chamada à API falha.
+        return "falhou", "claude_api", texto[:300], metricas
     return "falhou", f"claude_{subtipo or 'erro'}", texto[:300], metricas
 
 
@@ -666,9 +684,10 @@ def investigar(incidente):
     if len(ausentes) == len(fontes):
         return {**campos, "resultado": "fonte_ausente", "motivo": "nenhuma fonte respondeu"}, alertas, corpo
 
-    saldo = consumir_autorizacao()
-    if saldo is None:
+    autorizacao = consumir_autorizacao()
+    if autorizacao is None:
         return {**campos, "resultado": "nao_autorizado", "motivo": "saldo zero"}, alertas, corpo
+    saldo, definida = autorizacao
     log("info", "investigação iniciada", incidente=incidente, saldo_restante=saldo, modo=MODO)
 
     entrada = {"incidente": incidente, "janela": [campos["janela_inicio"], campos["janela_fim"]],
@@ -677,6 +696,11 @@ def investigar(incidente):
     resultado, motivo, corpo, metricas = rodar(entrada)
     campos["duracao_s"] = round(time.monotonic() - comeco, 1)
     campos.update(metricas)
+    # Custo ausente não é custo zero: sem o evento final do CLI, não se sabe
+    # quanto gastou, e a autorização fica gasta.
+    if resultado == "falhou" and metricas.get("custo_usd") == 0 and metricas.get("ferramentas") == 0 \
+            and devolver_autorizacao(definida):
+        log("info", "autorização devolvida", incidente=incidente, motivo=motivo)
     if resultado == "concluida" and ausentes:
         resultado, motivo = "parcial", "sem " + ", ".join(ausentes)
     return {**campos, "resultado": resultado, "motivo": motivo}, alertas, corpo
@@ -927,7 +951,8 @@ def alerta_teste(nome, impressao):
 def autorizar(quantidade):
     criar_banco()
     with banco() as conexao:
-        conexao.execute("UPDATE autorizacao SET saldo = ? WHERE id = 1", (quantidade,))
+        conexao.execute("UPDATE autorizacao SET saldo = ?, definida = ? WHERE id = 1",
+                        (quantidade, agora().isoformat()))
     log("aviso", "autorizações definidas", saldo=quantidade)
     print(f"saldo: {quantidade}")
 
