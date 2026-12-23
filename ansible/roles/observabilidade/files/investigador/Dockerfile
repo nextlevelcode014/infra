@@ -27,6 +27,7 @@ RUN useradd --uid 10001 --create-home --home-dir /home/investigador \
 
 WORKDIR /app
 COPY investigador.py prompt.md mcp.json ./
+COPY runbooks/ ./runbooks/
 
 USER investigador
 ENV PYTHONUNBUFFERED=1 HOME=/home/investigador \

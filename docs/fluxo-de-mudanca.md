@@ -127,6 +127,11 @@ O agente propõe as etiquetas e a dependência ao abrir ou triar uma issue, e
 o responsável confirma. Mudar a prioridade de uma issue existente é decisão
 do responsável.
 
+## Depois de uma queda
+
+Queda real pede um postmortem curto: quando, onde e o modelo estão em
+[`postmortem.md`](postmortem.md).
+
 ## Revisão, merge e aplicação
 
 O PR apresenta problema, resultado, evidências e limites; os guias guardam

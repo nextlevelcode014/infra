@@ -316,13 +316,18 @@
         ~ lookup('ansible.builtin.file', 'investigador/Dockerfile')
         ~ lookup('ansible.builtin.file', 'investigador/investigador.py')
         ~ lookup('ansible.builtin.file', 'investigador/prompt.md')
-        ~ lookup('ansible.builtin.file', 'investigador/mcp.json'))
+        ~ lookup('ansible.builtin.file', 'investigador/mcp.json')
+        ~ (observabilidade_runbooks | map('basename') | join(' '))
+        ~ lookup('ansible.builtin.file', *observabilidade_runbooks))
         | hash('sha256') | truncate(12, true, '') }}
     observabilidade_saida_imagem: >-
       saida:{{ (observabilidade_entrega_matrix_imagem_go
         ~ lookup('ansible.builtin.file', 'saida/Dockerfile'))
         | hash('sha256') | truncate(12, true, '') }}
     observabilidade_investigador_pronto: "{{ observabilidade_investigador_claude_token | length > 0 }}"
+  vars:
+    # Entram na imagem (ADR 0071): o nome e o texto de cada um contam na tag.
+    observabilidade_runbooks: "{{ query('ansible.builtin.fileglob', 'investigador/runbooks/*.md') | sort }}"
 
 - name: Copiar o código do investigador e da saída
   ansible.builtin.copy:

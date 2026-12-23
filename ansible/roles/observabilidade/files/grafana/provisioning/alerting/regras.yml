@@ -8,6 +8,10 @@
 # nome da regra. Nesses avisos não há valor nem série: o resumo testa
 # $values.A antes de usá-lo, senão o template falha e o texto sai cru.
 #
+# Toda regra tem runbook_url, para um arquivo de files/investigador/runbooks/
+# (ADR 0071): o link vai no aviso, e o investigador recebe o texto. Regra nova
+# sem runbook, ou runbook sem regra, falha no test_investigador.py.
+#
 # 4xx fica fora (plano, decisão de 04/12/2026): só no painel até a linha de
 # base dizer qual 4xx indica algo nosso quebrado.
 apiVersion: 1
@@ -49,6 +53,7 @@ groups:
         labels:
           severidade: critico
         annotations:
+          runbook_url: https://forge.nextlevelcode.pro/nextlevelcode/infra/src/branch/main/ansible/roles/observabilidade/files/investigador/runbooks/alvo-sem-coleta.md
           summary: >-
             {{ if $values.A }}O Prometheus não consegue coletar {{ $labels.servico }}{{ else }}sem valor para avaliar a coleta{{ end }}
 
@@ -99,6 +104,7 @@ groups:
         labels:
           severidade: aviso
         annotations:
+          runbook_url: https://forge.nextlevelcode.pro/nextlevelcode/infra/src/branch/main/ansible/roles/observabilidade/files/investigador/runbooks/erros-5xx.md
           summary: >-
             {{ if $values.A }}{{ $labels.servico }} com {{ humanizePercentage $values.A.Value }} de respostas 5xx ({{ humanize $values.B.Value }} em 5 min){{ else }}sem valor para avaliar a taxa de erros{{ end }}
 
@@ -134,6 +140,7 @@ groups:
         labels:
           severidade: aviso
         annotations:
+          runbook_url: https://forge.nextlevelcode.pro/nextlevelcode/infra/src/branch/main/ansible/roles/observabilidade/files/investigador/runbooks/latencia-alta.md
           summary: >-
             {{ if $values.A }}{{ $labels.servico }} com p95 de {{ humanizeDuration $values.A.Value }}{{ else }}sem valor para avaliar a latência{{ end }}
 
@@ -174,6 +181,7 @@ groups:
         labels:
           severidade: critico
         annotations:
+          runbook_url: https://forge.nextlevelcode.pro/nextlevelcode/infra/src/branch/main/ansible/roles/observabilidade/files/investigador/runbooks/fonte-sem-logs.md
           summary: >-
             {{ if $values.A }}Nenhuma linha de {{ $labels.servico }} no Loki em 15 min{{ else }}sem valor para avaliar os logs{{ end }}
 
@@ -211,6 +219,7 @@ groups:
           severidade: aviso
           investigar: nao
         annotations:
+          runbook_url: https://forge.nextlevelcode.pro/nextlevelcode/infra/src/branch/main/ansible/roles/observabilidade/files/investigador/runbooks/fonte-sem-logs.md
           summary: >-
             {{ if $values.A }}Nenhuma linha de {{ $labels.servico }} no Loki em 26 h{{ else }}sem valor para avaliar os logs{{ end }}
 
@@ -254,6 +263,7 @@ groups:
           severidade: critico
           investigar: nao
         annotations:
+          runbook_url: https://forge.nextlevelcode.pro/nextlevelcode/infra/src/branch/main/ansible/roles/observabilidade/files/investigador/runbooks/aviso-do-kuma-falhou.md
           summary: >-
             {{ if $values.A }}O Uptime Kuma não conseguiu enviar {{ humanize $values.A.Value }} aviso(s) por {{ $labels.aviso }} em 5 min{{ else }}sem valor para avaliar os avisos do Kuma{{ end }}
 
@@ -288,6 +298,7 @@ groups:
         labels:
           severidade: critico
         annotations:
+          runbook_url: https://forge.nextlevelcode.pro/nextlevelcode/infra/src/branch/main/ansible/roles/observabilidade/files/investigador/runbooks/fonte-sem-logs.md
           summary: >-
             {{ if $values.A }}Nenhuma linha de {{ $labels.servico }} no Loki em 15 min{{ else }}sem valor para avaliar os logs{{ end }}
 
@@ -321,6 +332,7 @@ groups:
         labels:
           severidade: aviso
         annotations:
+          runbook_url: https://forge.nextlevelcode.pro/nextlevelcode/infra/src/branch/main/ansible/roles/observabilidade/files/investigador/runbooks/fonte-sem-logs.md
           summary: >-
             {{ if $values.A }}Nenhuma linha de {{ $labels.servico }} no Loki em 15 min{{ else }}sem valor para avaliar os logs{{ end }}
 
@@ -354,5 +366,6 @@ groups:
         labels:
           severidade: aviso
         annotations:
+          runbook_url: https://forge.nextlevelcode.pro/nextlevelcode/infra/src/branch/main/ansible/roles/observabilidade/files/investigador/runbooks/fonte-sem-logs.md
           summary: >-
             {{ if $values.A }}Nenhuma linha de {{ $labels.servico }} no Loki em 15 min{{ else }}sem valor para avaliar os logs{{ end }}

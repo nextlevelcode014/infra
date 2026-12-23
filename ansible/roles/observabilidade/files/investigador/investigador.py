@@ -131,10 +131,14 @@ ENTREGA_INTERVALO_S = 180
 VERSAO_MCP = "2025-06-18"
 
 # O que entra do aviso, e só depois de conferido. Anotações (o resumo do
-# alerta) ficam de fora: são texto livre e não ajudam a escolher a janela.
+# alerta) ficam de fora: são texto livre e não ajudam a escolher a janela. A
+# exceção é a runbook_url, e dela só o nome do arquivo: o texto do runbook sai
+# da imagem, nunca da URL (ADR 0071).
 NOME = re.compile(r"[\w .:()-]{1,80}")
 SERVICO = re.compile(r"[a-z0-9_-]{1,40}")
 IMPRESSAO = re.compile(r"[0-9a-f]{1,32}")
+RUNBOOK = re.compile(r"/runbooks/([a-z0-9-]{1,60})\.md")
+RUNBOOKS = os.path.join(APP, "runbooks")
 ALERTAS_DE_FONTE = {"DatasourceError", "DatasourceNoData"}
 
 tem_trabalho = threading.Event()
@@ -204,7 +208,8 @@ def criar_banco():
                 servico TEXT,
                 inicio TEXT NOT NULL,
                 recebido TEXT NOT NULL,
-                reenvios INTEGER NOT NULL DEFAULT 0
+                reenvios INTEGER NOT NULL DEFAULT 0,
+                runbook TEXT
             );
             CREATE TABLE IF NOT EXISTS autorizacao (
                 id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -219,6 +224,8 @@ def criar_banco():
         for coluna, tipo in (("custo_usd", "REAL"), ("turnos", "INTEGER"), ("ferramentas", "INTEGER")):
             if coluna not in existentes:
                 conexao.execute(f"ALTER TABLE incidentes ADD COLUMN {coluna} {tipo}")
+        if "runbook" not in {linha["name"] for linha in conexao.execute("PRAGMA table_info(alertas)")}:
+            conexao.execute("ALTER TABLE alertas ADD COLUMN runbook TEXT")
 
 
 def retomar():
@@ -268,6 +275,14 @@ def ler_momento(texto):
     return momento.astimezone(timezone.utc)
 
 
+def achar_runbook(alerta):
+    """O nome do runbook do alerta, se a imagem tiver um com esse nome."""
+    achado = RUNBOOK.search(str((alerta.get("annotations") or {}).get("runbook_url", "")))
+    if achado and os.path.isfile(os.path.join(RUNBOOKS, f"{achado[1]}.md")):
+        return achado[1]
+    return None
+
+
 def validar(alerta):
     if alerta.get("status") != "firing":
         return None
@@ -282,7 +297,7 @@ def validar(alerta):
     if servico is not None and not SERVICO.fullmatch(str(servico)):
         return None
     return {"chave": f"{impressao}|{iso(inicio)}", "nome": nome, "regra": regra,
-            "servico": servico, "inicio": iso(inicio)}
+            "servico": servico, "inicio": iso(inicio), "runbook": achar_runbook(alerta)}
 
 
 def registrar(alertas):
@@ -317,10 +332,10 @@ def registrar(alertas):
                 contagem["novos"] += 1
                 destino = "incidente novo"
             conexao.execute(
-                "INSERT INTO alertas (chave, incidente, nome, regra, servico, inicio, recebido)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO alertas (chave, incidente, nome, regra, servico, inicio, recebido, runbook)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 (alerta["chave"], incidente, alerta["nome"], alerta["regra"], alerta["servico"],
-                 alerta["inicio"], iso(recebido)),
+                 alerta["inicio"], iso(recebido), alerta["runbook"]),
             )
             log("aviso", "alerta registrado", incidente=incidente, destino=destino,
                 alerta=alerta["nome"], regra=alerta["regra"], alvo=alerta["servico"], inicio=alerta["inicio"])
@@ -496,6 +511,21 @@ def executar(comando, ambiente, entrada=None):
         return processo.returncode, saida, erro, True
 
 
+def ler_runbooks(alertas):
+    """Os runbooks dos alertas, uma vez cada, na ordem dos alertas. O título
+    de cada um desce dois níveis, para caber na seção do prompt."""
+    textos = []
+    for nome in dict.fromkeys(a["runbook"] for a in alertas if a.get("runbook")):
+        try:
+            with open(os.path.join(RUNBOOKS, f"{nome}.md")) as arquivo:
+                texto = arquivo.read().strip()
+        except FileNotFoundError:
+            # O incidente esperava quando a imagem trocou, e o runbook saiu.
+            continue
+        textos.append(re.sub(r"(?m)^#(?=#* )", "###", texto))
+    return "\n\n".join(textos) or "Nenhum runbook para estes alertas."
+
+
 def montar_prompt(entrada):
     alertas = []
     for alerta in entrada["alertas"]:
@@ -521,7 +551,8 @@ def montar_prompt(entrada):
     return (modelo.replace("{{CATALOGO}}", "\n".join(catalogo))
             .replace("{{ALERTAS}}", "\n".join(alertas))
             .replace("{{INICIO}}", entrada["janela"][0]).replace("{{FIM}}", entrada["janela"][1])
-            .replace("{{FONTES}}", fontes))
+            .replace("{{FONTES}}", fontes)
+            .replace("{{RUNBOOKS}}", ler_runbooks(entrada["alertas"])))
 
 
 def rodar_claude(entrada):
@@ -612,7 +643,7 @@ def investigar(incidente):
     relatório."""
     with banco() as conexao:
         alertas = [dict(a) for a in conexao.execute(
-            "SELECT nome, regra, servico, inicio FROM alertas WHERE incidente = ? ORDER BY inicio",
+            "SELECT nome, regra, servico, inicio, runbook FROM alertas WHERE incidente = ? ORDER BY inicio",
             (incidente,))]
     fim = agora()
     inicio = min(ler_momento(a["inicio"]) for a in alertas) - timedelta(seconds=MARGEM_S)
@@ -661,6 +692,8 @@ def relatorio(incidente, campos, alertas, corpo):
         alvo = f" ({alerta['servico']})" if alerta["servico"] else ""
         regra = f" [{alerta['regra']}]" if alerta["regra"] != alerta["nome"] else ""
         linhas.append(f"- Alerta: {alerta['nome']}{regra}{alvo}, desde {alerta['inicio']}")
+    for nome in dict.fromkeys(a["runbook"] for a in alertas if a.get("runbook")):
+        linhas.append(f"- Runbook: {nome}")
     if campos.get("fontes"):
         try:
             for nome, fonte in json.loads(campos["fontes"]).items():
@@ -693,7 +726,7 @@ def processar(incidente):
         log("erro", "falha na investigação", incidente=incidente, erro=type(erro).__name__, pilha=pilha)
         with banco() as conexao:
             alertas = [dict(a) for a in conexao.execute(
-                "SELECT nome, regra, servico, inicio FROM alertas WHERE incidente = ? ORDER BY inicio",
+                "SELECT nome, regra, servico, inicio, runbook FROM alertas WHERE incidente = ? ORDER BY inicio",
                 (incidente,))]
         campos, corpo = {"resultado": "falhou", "motivo": f"erro_interno ({type(erro).__name__})"}, ""
     texto = relatorio(incidente, campos, alertas, corpo)

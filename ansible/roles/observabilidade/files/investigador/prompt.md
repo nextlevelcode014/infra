@@ -25,6 +25,12 @@ nessa janela. Comece pelo geral (quais serviços existem, taxa, erros,
 latência, alertas) e só depois desça aos logs. Compare com um intervalo de
 antes da janela para separar o que mudou do que é normal.
 
+O runbook de cada alerta vem no fim deste texto: o que ele significa, como
+confirmar e as causas já conhecidas. Parta dele, e teste cada causa com uma
+consulta antes de adotá-la: a causa pode ser outra, fora da lista. Os
+comandos da seção *Ação* são para o responsável, porque você não tem shell.
+Na *Hipótese*, cite o passo do runbook que se aplica.
+
 Procure os painéis do serviço afetado (`search_dashboards`). Se um deles
 tiver um painel de texto *Como ler* (`get_dashboard_property` com o
 `jsonPath` dele), comece por ele: é o que já se aprendeu a olhar ali, e as
@@ -73,3 +79,7 @@ A causa mais provável, e o que a confirmaria ou derrubaria.
 
 ## Lacunas
 O que você não conseguiu ver ou confirmar.
+
+# Runbooks dos alertas
+
+{{RUNBOOKS}}

@@ -21,8 +21,14 @@ import unittest
 import urllib.error
 import urllib.request
 
+import yaml
+
 
 INVESTIGADOR = Path(__file__).resolve().parents[1] / "files/investigador/investigador.py"
+RUNBOOKS = INVESTIGADOR.parent / "runbooks"
+REGRAS = INVESTIGADOR.parents[1] / "grafana/provisioning/alerting/regras.yml"
+URL_RUNBOOKS = ("https://forge.nextlevelcode.pro/nextlevelcode/infra/src/branch/main/"
+                "ansible/roles/observabilidade/files/investigador/runbooks/")
 TOKEN_MCP = "token-mcp-ficticio"
 CHAVE_HMAC = "chave-hmac-ficticia"
 
@@ -226,22 +232,69 @@ class InvestigadorTest(unittest.TestCase):
                 self.assertEqual(erro.exception.code, 401)
                 self.assertEqual(json.loads(erro.exception.read())["erro"], motivo)
 
-    def test_prompt_lista_as_fontes_e_servicos_das_variaveis(self):
+    @staticmethod
+    def modulo(catalogo):
         spec = importlib.util.spec_from_file_location("investigador", INVESTIGADOR)
         modulo = importlib.util.module_from_spec(spec)
         antigo = dict(os.environ)
-        os.environ["CATALOGO"] = json.dumps({"servicos": {"caddy-vps": "o Caddy da VPS", "forgejo": "o Forgejo"},
-                                             "logs": {"vps": "journal do Caddy", "novo": "uma fonte nova"}})
+        os.environ["CATALOGO"] = json.dumps(catalogo)
         try:
             spec.loader.exec_module(modulo)
         finally:
             os.environ.clear()
             os.environ.update(antigo)
+        return modulo
+
+    def test_prompt_lista_as_fontes_e_servicos_das_variaveis(self):
+        modulo = self.modulo({"servicos": {"caddy-vps": "o Caddy da VPS", "forgejo": "o Forgejo"},
+                              "logs": {"vps": "journal do Caddy", "novo": "uma fonte nova"}})
         prompt = modulo.montar_prompt({"alertas": [], "janela": ["i", "f"], "fontes_ausentes": []})
         self.assertIn("- `loki-novo`: uma fonte nova", prompt)
         self.assertIn("- `forgejo`: o Forgejo", prompt)
         self.assertEqual(modulo.FONTES, ["prometheus", "loki-vps", "loki-novo"])
         self.assertNotIn("{{", prompt)
+        self.assertIn("Nenhum runbook para estes alertas.", prompt)
+
+    def test_toda_regra_tem_runbook_e_todo_runbook_tem_regra(self):
+        regras = [r for g in yaml.safe_load(REGRAS.read_text())["groups"] for r in g["rules"]]
+        self.assertTrue(regras)
+        citados = set()
+        for regra in regras:
+            with self.subTest(regra=regra["uid"]):
+                url = regra["annotations"].get("runbook_url", "")
+                self.assertTrue(url.startswith(URL_RUNBOOKS), url)
+                citados.add(url.removeprefix(URL_RUNBOOKS))
+        self.assertEqual(citados, {arquivo.name for arquivo in RUNBOOKS.iterdir()})
+
+    def test_runbook_sai_da_imagem_e_nunca_da_anotacao(self):
+        modulo = self.modulo({})
+
+        def alerta(url):
+            return {"status": "firing", "labels": {"alertname": "Latência alta"}, "fingerprint": "a1",
+                    "startsAt": "2026-01-01T00:00:00Z",
+                    "annotations": {"runbook_url": url, "summary": "texto livre"}}
+
+        conhecido = modulo.validar(alerta(URL_RUNBOOKS + "latencia-alta.md"))
+        self.assertEqual(conhecido["runbook"], "latencia-alta")
+        for url in ("", None, URL_RUNBOOKS + "inexistente.md", "https://exemplo/runbooks/../prompt.md"):
+            with self.subTest(url=url):
+                self.assertIsNone(modulo.validar(alerta(url))["runbook"])
+        # Dois alertas com o mesmo runbook: o texto entra uma vez só.
+        prompt = modulo.montar_prompt({"alertas": [conhecido, conhecido], "janela": ["i", "f"],
+                                       "fontes_ausentes": []})
+        self.assertEqual(prompt.count("### Latência alta\n"), 1)
+        self.assertNotIn("texto livre", prompt)
+        self.assertNotIn("{{", prompt)
+
+    def test_banco_de_antes_do_runbook_ganha_a_coluna(self):
+        with sqlite3.connect(self.dados / "estado.db") as conexao:
+            conexao.execute("CREATE TABLE alertas (chave TEXT PRIMARY KEY, incidente INTEGER NOT NULL,"
+                            " nome TEXT NOT NULL, regra TEXT NOT NULL, servico TEXT, inicio TEXT NOT NULL,"
+                            " recebido TEXT NOT NULL, reenvios INTEGER NOT NULL DEFAULT 0)")
+        with self.servico():
+            self.alerta("Latência alta", "d1")
+            [incidente] = self.incidentes(1)
+        self.assertEqual(incidente["resultado"], "nao_autorizado")
 
 
 if __name__ == "__main__":

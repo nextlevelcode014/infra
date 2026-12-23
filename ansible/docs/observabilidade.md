@@ -14,6 +14,7 @@ caminho do Forgejo ([plano](../../docs/planos/observabilidade.md), etapa 5).
 | Dados | volumes `observabilidade_*` do Docker, em `/opt/observabilidade` |
 | Painéis | *Infra → Caddy da VPS*, *Caminho do forge*, *Hosts* e *Caddy do Proxmox*, versionados em `roles/observabilidade/files/grafana/paineis/` |
 | Alertas | *Infra → infra* no Grafana, versionadas em `roles/observabilidade/files/grafana/provisioning/alerting/` |
+| Runbooks | um por tipo de alerta, em [`roles/observabilidade/files/investigador/runbooks/`](../roles/observabilidade/files/investigador/runbooks/); o link vai no aviso |
 | Avisos | `https://ntfy.lab.nextlevelcode.pro`, tópico `avisos`, usuário `leitor` (Caddy → `observabilidade-lxc:2586`) |
 | Relatórios | sala cifrada do `matrix.org`, pelo `entrega-matrix` (ver "Entrega pelo Matrix") |
 | Investigação | `investigador`, com o MCP do Grafana e a saída só para a API da Anthropic (ver "Investigador") |
@@ -41,7 +42,9 @@ investigador) e
 [0060](../../docs/decisoes/0060-log-do-caddy-do-proxmox-so-com-o-comeco-do-caminho.md)
 (o log do Caddy do Proxmox, no tenant dele) e
 [0061](../../docs/decisoes/0061-alloy-no-host-do-proxmox-pelo-pacote.md)
-(o Alloy do host do Proxmox, pelo pacote).
+(o Alloy do host do Proxmox, pelo pacote) e
+[0071](../../docs/decisoes/0071-runbook-por-alerta-e-postmortem-no-ops.md)
+(um runbook por alerta, e o postmortem no `ops`).
 
 ## Antes de aplicar
 
@@ -465,7 +468,8 @@ autorização, roda um `claude -p` só com as ferramentas do MCP. O relatório
 vai à sala cifrada, pela `entrega-matrix`. O aviso do ntfy não passa por
 ele: chega com o investigador parado. Regra com o rótulo `investigar: nao`
 só avisa (ADR 0049): hoje, as duas do Uptime Kuma, cuja causa o aviso já
-diz.
+diz. O runbook do alerta entra no prompt, lido da imagem (ADR 0071), e o
+relatório diz qual foi na linha `Runbook:`.
 
 A lógica dele (assinatura, junção, duplicados, autorização e cada
 resultado) tem teste local, sem modelo, que o `verificar.py` roda; depois
@@ -927,6 +931,16 @@ reaplique o `observabilidade.yml`. Teste a consulta antes no Explore. Tirar
 a regra do arquivo não a apaga do Grafana, que a guarda no banco: para
 apagar, acrescente o `uid` dela numa lista `deleteRules` no fim do
 `regras.yml` e reaplique.
+
+Regra nova leva `runbook_url` para um arquivo de
+`roles/observabilidade/files/investigador/runbooks/`, com as seções *O que
+significa*, *Confirmar*, *Causas conhecidas* e *Ação*. O teste do
+investigador recusa regra sem runbook e runbook sem regra. Mudar um runbook
+reconstrói a imagem do investigador na aplicação seguinte. Runbook apagado do
+Git continua no LXC e na imagem: apague também
+`/opt/observabilidade/investigador/runbooks/<arquivo>.md` e reaplique.
+
+Depois de uma queda real, o [postmortem](../../docs/postmortem.md).
 
 ### Mudar um painel
 
