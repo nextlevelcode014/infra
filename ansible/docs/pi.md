@@ -195,11 +195,14 @@ versão nova com mudança que quebra. Antes, confira que os monitores de
 backup estão verdes; depois:
 
 ```bash
-ssh ubuntu@nextlevelcode 'docker ps --format "{{.Names}} {{.Status}}" | grep -v "Up"'
+ssh ubuntu@nextlevelcode 'docker ps -a --format "{{.Names}} {{.Status}}" | grep -v "Up"'
 ```
 
-Sem saída, nenhum container está parado ou reiniciando. Se o SO pediu reboot,
-reinicie e destrave como em "A cada boot".
+Sem saída, nenhum container está parado ou reiniciando. O `-a` importa: sem
+ele, o `docker ps` só lista o que está rodando, e o parado não aparece. Um
+container parado de propósito também sai aqui.
+
+Se o SO pediu reboot, reinicie e destrave como em "A cada boot".
 
 Se o reboot ficar para depois, o `reboot-watch` lembra: passados **3 dias**
 do pedido, o monitor *Atualizações Raspberry Pi* cai no Uptime Kuma e manda

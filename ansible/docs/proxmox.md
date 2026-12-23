@@ -542,12 +542,15 @@ resto depois.
 Confira:
 
 ```bash
-ssh root@<proxmox_host> 'for id in 200 201 202 204; do pct exec $id -- docker ps --format "$id {{.Names}} {{.Status}}" | grep -v " Up"; done'
+ssh root@<proxmox_host> 'for id in 200 201 202 204 205; do pct exec $id -- docker ps -a --format "$id {{.Names}} {{.Status}}" | grep -v " Up"; done'
 ```
 
-Sem saída, nenhum container está parado ou reiniciando. O log de cada
-máquina com Docker fica em `/var/log/atualizar/<data>.log`, com o digest de
-antes para voltar uma imagem (`docs/pi.md`, "Atualizar").
+Sem saída, nenhum container está parado ou reiniciando. O `-a` importa: sem
+ele, o `docker ps` só lista o que está rodando, e o parado não aparece. Um
+container parado de propósito também sai aqui.
+
+O log de cada máquina com Docker fica em `/var/log/atualizar/<data>.log`,
+com o digest de antes para voltar uma imagem (`docs/pi.md`, "Atualizar").
 
 Não reinicia. Se falta reboot, o playbook avisa no fim:
 
@@ -578,6 +581,8 @@ Não reinicia. Se falta reboot, o playbook avisa no fim:
   mostra o kernel novo, os LXCs `running` e as tabelas `lxc_rede` e
   `lab_rede` (se faltar uma: `nft -f /etc/lxc-rede.nft` ou
   `nft -f /etc/lab-rede.nft`), e o monitor *Atualizações Proxmox* fica verde.
+  Repita também a conferência dos containers, acima: um LXC `running` não
+  garante que o serviço dentro dele subiu.
   A VM do runner não sobe sozinha (`on_boot = false`). Antes do reboot do
   host, desative o runner como no item acima; depois, `qm start 300`,
   rode o `forgejo-runner-conferir.yml` e religue com `enable --now`.

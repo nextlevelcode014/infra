@@ -78,10 +78,12 @@ imagem (`docs/pi.md`, "Atualizar", tem o como).
 Confira:
 
 ```bash
-ssh hetzner@hetzner 'sudo docker ps --format "{{.Names}} {{.Status}}" | grep -v "Up"'
+ssh hetzner@hetzner 'sudo docker ps -a --format "{{.Names}} {{.Status}}" | grep -v "Up"'
 ```
 
-Sem saída, nenhum container está parado ou reiniciando.
+Sem saída, nenhum container está parado ou reiniciando. O `-a` importa: sem
+ele, o `docker ps` só lista o que está rodando, e o parado não aparece. Um
+container parado de propósito também sai aqui.
 
 Não reinicia: se o SO pedir reboot, o playbook avisa no fim. A VPS não tem
 LUKS, então o reboot é só esperar um minuto, sem o Uptime Kuma e os domínios
