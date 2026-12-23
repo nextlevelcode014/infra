@@ -17,6 +17,7 @@ services:
       - --storage.tsdb.retention.time={{ observabilidade_prometheus_retencao }}
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./slos.yml:/etc/prometheus/slos.yml:ro
       - ./tokens:/etc/prometheus/tokens:ro
       - prometheus-dados:/prometheus
     ports:

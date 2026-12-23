@@ -12,7 +12,7 @@ caminho do Forgejo ([plano](../../docs/planos/observabilidade.md), etapa 5).
 | Logs | Loki atrás da `loki-entrada` em `<ts_ip do LXC>:3100`, só na tailnet e só para o envio; o Alloy da VPS (tenant `vps`: `caddy-vps` e `uptime-kuma`), o do Pi (tenant `pi`), o do LXC do Caddy do Proxmox (tenant `caddy-proxmox`) e o do host do Proxmox (tenant `proxmox`) enviam para lá |
 | Métricas | Prometheus no `127.0.0.1:9090` do LXC; coleta os alvos de `observabilidade_alvos`: os dois Caddys (`:2020`), o Anubis do forge (pelo Caddy da VPS), o Forgejo (`forgejo-lxc:3000`, com token) e o `node_exporter` do Proxmox, do Pi e da VPS (`:9100`) |
 | Dados | volumes `observabilidade_*` do Docker, em `/opt/observabilidade` |
-| Painéis | *Infra → Caddy da VPS*, *Caminho do forge*, *Hosts* e *Caddy do Proxmox*, versionados em `roles/observabilidade/files/grafana/paineis/` |
+| Painéis | *Infra → Caddy da VPS*, *Caminho do forge*, *Hosts*, *Caddy do Proxmox* e *SLOs*, versionados em `roles/observabilidade/files/grafana/paineis/` |
 | Alertas | *Infra → infra* no Grafana, versionadas em `roles/observabilidade/files/grafana/provisioning/alerting/` |
 | Runbooks | um por tipo de alerta, em [`roles/observabilidade/files/investigador/runbooks/`](../roles/observabilidade/files/investigador/runbooks/); o link vai no aviso |
 | Avisos | `https://ntfy.lab.nextlevelcode.pro`, tópico `avisos`, usuário `leitor` (Caddy → `observabilidade-lxc:2586`) |
@@ -44,7 +44,9 @@ investigador) e
 [0061](../../docs/decisoes/0061-alloy-no-host-do-proxmox-pelo-pacote.md)
 (o Alloy do host do Proxmox, pelo pacote) e
 [0071](../../docs/decisoes/0071-runbook-por-alerta-e-postmortem-no-ops.md)
-(um runbook por alerta, e o postmortem no `ops`).
+(um runbook por alerta, e o postmortem no `ops`) e
+[0072](../../docs/decisoes/0072-slos-pelas-requisicoes-reais-dos-caddys.md)
+(os SLOs e os alertas por ritmo de gasto).
 
 ## Antes de aplicar
 
@@ -945,6 +947,61 @@ Git continua no LXC e na imagem: apague também
 
 Depois de uma queda real, o [postmortem](../../docs/postmortem.md).
 
+### Acrescentar um SLO
+
+Serve para um serviço com métricas próprias num Caddy que o Prometheus já
+coleta. Um site do Caddy do Proxmox tem, pelo rótulo `host` (ADR 0044).
+
+1. **Medir a linha de base** no Explore, fonte *Prometheus*, com o seletor do
+   serviço. A fração sem erro e a fração rápida, em 30 dias:
+
+   ```promql
+   1 - sum(increase(caddy_http_request_duration_seconds_count{SELETOR, code=~"5.."}[30d])) / sum(increase(caddy_http_request_duration_seconds_count{SELETOR}[30d]))
+   sum(increase(caddy_http_request_duration_seconds_bucket{SELETOR, code!="101", le="0.5"}[30d])) / sum(increase(caddy_http_request_duration_seconds_count{SELETOR, code!="101"}[30d]))
+   ```
+
+   A primeira vazia quer dizer nenhum 5xx. Escolha uma meta abaixo do que ele
+   já entrega, com folga para as atualizações.
+2. **Acrescentar o item** em `observabilidade_slos`
+   (`roles/observabilidade/defaults/main.yml`) e o limite dele no runbook
+   `queima-do-slo.md`. Painel e alertas não mudam.
+3. **Conferir**, de dentro de `ansible/`:
+   `PROMTOOL=docker python3 roles/observabilidade/tests/test_slos.py` (ou
+   `podman`). Sem o `PROMTOOL`, a conta não é conferida.
+4. Reaplicar o `observabilidade.yml`. O painel *SLOs* mostra o serviço em
+   uns 3 min. Ao subir a stack com regra nova, ou depois de mais de 5 min
+   fora, pode chegar um `DatasourceNoData` dos SLOs, que se resolve sozinho:
+   o Grafana avaliou antes de o Prometheus gravar as séries.
+
+### Ensaiar o alerta do SLO
+
+Confere o caminho do gasto rápido até o ntfy. Deixa o Vaultwarden fora por uns
+7 min: os aplicativos seguem com o cofre em cache, mas não sincronizam. O
+Uptime Kuma também avisa, e o investigador gasta uma autorização.
+
+1. Agendar a volta antes de parar, para ele subir mesmo se a sessão cair:
+
+   ```bash
+   ssh root@proxmox 'pct exec 202 -- systemd-run --unit=ensaio-slo-fim --on-active=12min /usr/bin/docker start vaultwarden'
+   ```
+
+2. Parar:
+
+   ```bash
+   ssh root@proxmox 'pct exec 202 -- docker stop vaultwarden'
+   ```
+
+   Confira: em 5 a 8 min chega *SLO queimando rápido*, do `vaultwarden`, e o
+   painel *SLOs* mostra a queima acima de 14,4.
+3. Subir, sem esperar o timer:
+
+   ```bash
+   ssh root@proxmox 'pct exec 202 -- sh -c "docker start vaultwarden; systemctl stop ensaio-slo-fim.timer"'
+   ```
+
+   Confira: `docker ps` no LXC mostra o container `Up`, e o aviso de resolvido
+   chega em até uns 12 min.
+
 ### Mudar um painel
 
 Edição pela interface não é salva. Exporte o JSON (*Share → Export*), troque o
@@ -1068,6 +1125,9 @@ protege o Loki. Depois, nesta ordem:
 - O `node_exporter` do Proxmox mede o host inteiro: os LXCs entram somados.
   O consumo de cada container não é coletado, nem o uso do thin pool do
   Proxmox, onde ficam os discos dos LXCs.
+- O SLO do Forgejo soma tudo o que passa pelo Caddy da VPS, com a página de
+  status e o Uptime Kuma junto. Queda do Proxmox ou da VPS vira falta de dado
+  nos SLOs, e não erro contado (ADR 0072).
 - O `/metrics` do Forgejo não tem latência de requisição, só contagens. O
   painel *Caminho do forge* separa os trechos por comparação: o
   `/api/healthz` pelo caminho inteiro (log do Caddy da VPS), a coleta do

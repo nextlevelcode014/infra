@@ -1,0 +1,76 @@
+# Gerido pelo Ansible. Regras dos SLOs (ADR 0072), de observabilidade_slos.
+#
+# slo:erros:razao           fração das requisições que falhou o objetivo, na janela
+# slo:orcamento:razao       fração que pode falhar: 1 - meta
+# slo:queima:razao          quantas vezes mais rápido que o permitido se gasta;
+#                           1 acaba com o orçamento no fim dos 30 dias
+# slo:orcamento_restante:razao  1 é intacto, 0 é gasto, negativo é estourado
+#
+# Uma requisição ruim é 5xx na disponibilidade e acima do limite na latência.
+# O 101 (WebSocket) sai da latência: a duração dele é a da conexão aberta. O
+# "or ... * 0" existe porque a série de 5xx só nasce com o primeiro erro.
+{% macro razao(slo, sli, janela) %}
+{% set total = 'caddy_http_request_duration_seconds_count{' ~ slo.seletor %}
+{% if sli == 'disponibilidade' %}
+          (sum(rate({{ total }}, code=~"5.."}[{{ janela }}])) or sum(rate({{ total }}}[{{ janela }}])) * 0)
+          / sum(rate({{ total }}}[{{ janela }}]))
+{% else %}
+          1 - sum(rate(caddy_http_request_duration_seconds_bucket{{ '{' ~ slo.seletor }}, code!="101", le="{{ slo.limite_s }}"}[{{ janela }}]))
+          / sum(rate({{ total }}, code!="101"}[{{ janela }}]))
+{% endif %}
+{% endmacro %}
+{% macro erros(janelas) %}
+{% for slo in observabilidade_slos %}
+{% for sli in ['disponibilidade', 'latencia'] %}
+{% for janela in janelas %}
+      - record: slo:erros:razao
+        labels: { servico: {{ slo.servico }}, sli: {{ sli }}, janela: {{ janela }} }
+        expr: |
+{{ razao(slo, sli, janela) -}}
+{% endfor %}
+{% endfor %}
+{% endfor %}
+{% endmacro %}
+groups:
+  # O MCP do investigador só mostra séries com ambiente="producao".
+  - name: slo
+    interval: 1m
+    labels: { ambiente: {{ observabilidade_ambiente }} }
+    rules:
+{% for slo in observabilidade_slos %}
+{% for sli in ['disponibilidade', 'latencia'] %}
+      - record: slo:orcamento:razao
+        labels: { servico: {{ slo.servico }}, sli: {{ sli }} }
+        expr: vector({{ (1 - slo[sli]) | round(6) }})
+{% endfor %}
+{% endfor %}
+{{ erros(['5m', '30m', '1h', '6h']) -}}
+{# #}
+      # A menor das duas janelas: a longa diz que o gasto pesa, a curta que ele
+      # ainda acontece, e o alerta se resolve logo depois do conserto. O and
+      # exige a curta com valor: sem tráfego ela é NaN ou some, e o min, que
+      # ignora os dois, avisaria só pela longa, de um erro que já passou.
+      - record: slo:queima:razao
+        labels: { ritmo: rapido }
+        expr: >-
+          min without (janela) (slo:erros:razao{janela=~"5m|1h"})
+          / on (servico, sli) slo:orcamento:razao
+          and on (servico, sli) (slo:erros:razao{janela="5m"} >= 0)
+      - record: slo:queima:razao
+        labels: { ritmo: lento }
+        expr: >-
+          min without (janela) (slo:erros:razao{janela=~"30m|6h"})
+          / on (servico, sli) slo:orcamento:razao
+          and on (servico, sli) (slo:erros:razao{janela="30m"} >= 0)
+
+  # À parte e mais espaçado: cada avaliação lê 30 dias de amostras.
+  - name: slo-30d
+    interval: 2m
+    labels: { ambiente: {{ observabilidade_ambiente }} }
+    rules:
+{{ erros(['30d']) -}}
+{# #}
+      - record: slo:orcamento_restante:razao
+        expr: >-
+          1 - (sum without (janela) (slo:erros:razao{janela="30d"})
+          / on (servico, sli) slo:orcamento:razao)

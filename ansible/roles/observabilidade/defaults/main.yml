@@ -13,7 +13,8 @@ observabilidade_ntfy_image: "binwiederhier/ntfy:v2.38.3"
 observabilidade_caddy_image: "caddy:2.11.9"
 
 # Retenção de partida. O plano pede medir o crescimento com a coleta real
-# antes de fixar (docs/observabilidade.md, "Medir").
+# antes de fixar (docs/observabilidade.md, "Medir"). Abaixo de 30d, a janela
+# dos SLOs encurta junto, sem erro (ADR 0072).
 observabilidade_prometheus_retencao: 30d
 observabilidade_loki_retencao: 720h
 
@@ -168,6 +169,26 @@ observabilidade_alvos:
     alvo: "hetzner.{{ tailnet }}:{{ node_exporter_porta }}"
     servico: vps
     descricao: a VPS da Hetzner, pelo node_exporter
+
+# SLOs (ADR 0072), em 30 dias, medidos nas requisições reais que passam pelos
+# Caddys. As regras saem do prometheus-slos.yml.j2; o painel SLOs e os alertas
+# valem para todos sem mudança. Serviço novo entra aqui, depois de medir a
+# linha de base dele (docs/observabilidade.md, "Acrescentar um SLO").
+# seletor escolhe as séries de caddy_http_request_duration_seconds. limite_s é
+# até quanto uma resposta conta como rápida: tem que ser uma das faixas do
+# histograma do Caddy, escrita como no rótulo le ("0.5", "1.0").
+# O do forgejo é o Caddy da VPS inteiro, porque ele não separa por site.
+observabilidade_slos:
+  - servico: forgejo
+    seletor: 'servico="caddy-vps", server!="metricas", handler!="metrics"'
+    limite_s: "1.0"
+    disponibilidade: 0.995
+    latencia: 0.99
+  - servico: vaultwarden
+    seletor: 'servico="caddy-proxmox", host="vault.{{ caddy_domain }}"'
+    limite_s: "0.5"
+    disponibilidade: 0.995
+    latencia: 0.99
 
 # A própria stack, buscada dentro do compose (prometheus.yml.j2). O servico
 # é também o nome do job.

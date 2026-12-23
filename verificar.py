@@ -370,6 +370,8 @@ def verificar(copia, caminhos, args, temporario, ambiente):
         executar([sys.executable, "roles/lxc_dns/tests/test_estado.py", "-v"], pasta, env)
         executar([sys.executable, "roles/forgejo_repositorios/tests/test_api.py", "-v"], pasta, env)
         executar([sys.executable, "roles/observabilidade/tests/test_investigador.py", "-v"], pasta, env)
+        # A conta no promtool pede container: opt-in, por PROMTOOL (ADR 0027).
+        executar([sys.executable, "roles/observabilidade/tests/test_slos.py", "-v"], pasta, env)
         executar([sys.executable, "roles/mailserver/tests/test_contas.py", "-v"], pasta, env)
         executar([sys.executable, "roles/mailserver/tests/test_migracao_dns.py", "-v"], pasta, env)
         executar([sys.executable, "roles/uptime_kuma/tests/test_cobertura.py", "-v"], pasta, env)

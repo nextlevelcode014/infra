@@ -4,6 +4,10 @@ global:
   scrape_interval: 15s
   evaluation_interval: 15s
 
+# Os SLOs (ADR 0072).
+rule_files:
+  - /etc/prometheus/slos.yml
+
 scrape_configs:
 {% for job, alvos in observabilidade_alvos | groupby('job') %}
   # Buscado daqui, e não enviado pelo alvo: se o alvo cai, up vai a 0

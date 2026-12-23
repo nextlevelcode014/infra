@@ -144,6 +144,73 @@ groups:
           summary: >-
             {{ if $values.A }}{{ $labels.servico }} com p95 de {{ humanizeDuration $values.A.Value }}{{ else }}sem valor para avaliar a latência{{ end }}
 
+      # Os SLOs (ADR 0072). A conta e as janelas estão nas regras do Prometheus
+      # (prometheus-slos.yml.j2); aqui fica só o limite. 14,4x por 1 h gasta 2 %
+      # do orçamento de 30 dias, e 6x por 6 h gasta 5 %. Sem for: a janela
+      # longa já exige que o erro pese, e a curta, que ele ainda aconteça.
+      - uid: infra-slo-rapido
+        title: SLO queimando rápido
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: slo:queima:razao{ritmo="rapido"}
+              instant: true
+              range: false
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              datasource: { type: __expr__, uid: __expr__ }
+              conditions:
+                - evaluator: { type: gt, params: [14.4] }
+        noDataState: NoData
+        execErrState: Error
+        for: 0s
+        labels:
+          severidade: critico
+        annotations:
+          runbook_url: https://forge.nextlevelcode.pro/nextlevelcode/infra/src/branch/main/ansible/roles/observabilidade/files/investigador/runbooks/queima-do-slo.md
+          summary: >-
+            {{ if $values.A }}{{ $labels.servico }} gasta o orçamento de {{ $labels.sli }} {{ humanize $values.A.Value }}x mais rápido que o permitido (na última hora){{ else }}sem valor para avaliar os SLOs{{ end }}
+
+      # A degradação que se arrasta, abaixo do limite de cima.
+      - uid: infra-slo-lento
+        title: SLO queimando devagar
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: slo:queima:razao{ritmo="lento"}
+              instant: true
+              range: false
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              datasource: { type: __expr__, uid: __expr__ }
+              conditions:
+                - evaluator: { type: gt, params: [6] }
+        noDataState: NoData
+        execErrState: Error
+        for: 0s
+        labels:
+          severidade: aviso
+        annotations:
+          runbook_url: https://forge.nextlevelcode.pro/nextlevelcode/infra/src/branch/main/ansible/roles/observabilidade/files/investigador/runbooks/queima-do-slo.md
+          summary: >-
+            {{ if $values.A }}{{ $labels.servico }} gasta o orçamento de {{ $labels.sli }} {{ humanize $values.A.Value }}x mais rápido que o permitido (nas últimas 6 h){{ else }}sem valor para avaliar os SLOs{{ end }}
+
       # O Alloy não é coletado pelo Prometheus: se ele para, os logs só param
       # de chegar, sem up a 0. Mesmo de madrugada chegam ~1 linha/s (o runner
       # do Forgejo consulta o FetchTask) e, sem o runner, as do Uptime Kuma

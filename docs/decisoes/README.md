@@ -108,6 +108,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0069](0069-isolamento-do-lab-numa-tabela-propria-do-nftables.md) | O isolamento do lab mora numa tabela própria do nftables | Aceita |
 | [0070](0070-log-dos-containers-do-pi-fica-no-pi.md) | O log dos containers do Pi fica no Pi, com limite | Aceita |
 | [0071](0071-runbook-por-alerta-e-postmortem-no-ops.md) | Todo alerta tem um runbook, que o investigador também recebe, e o postmortem fica no `ops` | Aceita |
+| [0072](0072-slos-pelas-requisicoes-reais-dos-caddys.md) | Os SLOs saem das requisições reais dos Caddys, com alerta por ritmo de gasto | Aceita |
 
 ## Modelo
 
