@@ -21,6 +21,9 @@ services:
       SPOOF_PROTECTION: "1"
       POSTMASTER_ADDRESS: postmaster@{{ mailserver_dominio }}
       SSL_TYPE: letsencrypt
+      # Só o envio: exige TLS com certificado válido quando o destino publica
+      # MTA-STS em modo enforce. Sem a política, segue o TLS oportunista.
+      ENABLE_MTA_STS: "1"
       ENABLE_RSPAMD: "1"
       ENABLE_AMAVIS: "0"
       ENABLE_SPAMASSASSIN: "0"

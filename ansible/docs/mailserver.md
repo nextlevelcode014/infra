@@ -470,6 +470,49 @@ prévia com dados fictícios. A regressão de DNS usa uma API simulada em
 loopback para cobrir a prévia, os lotes de mudança, a releitura e os estados
 recusados.
 
+## TLS no envio (MTA-STS)
+
+O TLS entre servidores é oportunista: se o destino não oferece STARTTLS, ou
+se alguém no caminho esconde a oferta, a mensagem sai em texto puro. Com
+`ENABLE_MTA_STS`, o Postfix consulta a política do domínio de destino. Se
+ela estiver em modo `enforce`, a mensagem só sai com TLS e certificado
+válido para o MX; senão, espera na fila. Destino sem política continua no
+TLS oportunista.
+
+Vale só para o envio. O recebimento é outro mecanismo: a política que o
+próprio domínio publica em DNS e HTTPS.
+
+Depois de aplicar o `playbooks/mailserver.yml`, consulte a política de um
+destino que a publica:
+
+```bash
+ssh hetzner@hetzner 'sudo docker compose -f /opt/mailserver/compose.yml exec -T mailserver postmap -q gmail.com socketmap:unix:/var/run/mta-sts/daemon.sock:postfix'
+```
+
+Confira uma resposta que começa com `secure match=`. Resposta vazia quer
+dizer que a política não foi encontrada: confira o DNS e a saída HTTPS do
+container. Erro de conexão no socket quer dizer que o `mta-sts-daemon` está
+parado, e o Postfix adia o envio até ele voltar. Veja a causa:
+
+```bash
+ssh hetzner@hetzner 'sudo docker compose -f /opt/mailserver/compose.yml exec -T mailserver supervisorctl status mta-sts-daemon'
+ssh hetzner@hetzner 'sudo docker compose -f /opt/mailserver/compose.yml exec -T mailserver tail -20 /var/log/supervisor/mta-sts-daemon.log'
+```
+
+A mensagem adiada espera na fila, sem gerar aviso de devolução até o prazo
+do Postfix expirar (`maximal_queue_lifetime`); só então volta ao remetente.
+Veja o motivo de cada adiamento e, depois de corrigir a causa, reenvie:
+
+```bash
+ssh hetzner@hetzner 'sudo docker compose -f /opt/mailserver/compose.yml exec -T mailserver postqueue -p'
+ssh hetzner@hetzner 'sudo docker compose -f /opt/mailserver/compose.yml exec -T mailserver postqueue -f'
+```
+
+Confira que a fila esvazia.
+
+Para desligar, volte `ENABLE_MTA_STS` para `"0"` no
+[`compose.yml.j2`](../roles/mailserver/templates/compose.yml.j2) e reaplique.
+
 ## Relatórios DMARC
 
 Os três domínios publicam o mesmo DMARC (`mailserver_dmarc` em

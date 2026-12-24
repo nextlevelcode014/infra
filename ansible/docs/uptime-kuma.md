@@ -396,6 +396,10 @@ caixa `monitor@`, que ninguém lê. Sentiu falta de um aviso, olhe lá:
 ssh hetzner@hetzner 'sudo docker compose -f /opt/mailserver/compose.yml exec -T mailserver doveadm mailbox status -u monitor@nextlevelcode.pro messages INBOX'
 ```
 
+Caixa sem novidade não prova a entrega: a mensagem pode estar adiada na fila,
+que só gera bounce quando expira. Veja a fila em
+[TLS no envio](mailserver.md#tls-no-envio-mta-sts).
+
 ### Aviso pelo Matrix
 
 O segundo caminho, ligado nos mesmos monitores que o e-mail: o Kuma faz um
