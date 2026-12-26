@@ -27,6 +27,7 @@ modelo.
 | Serviço | Host | Doc | Restore |
 |---|---|---|---|
 | AdGuard | Pi | `adguard.md` | `adguard-restore.md` |
+| Audiobookshelf | Pi | `audiobookshelf.md` | `audiobookshelf-restore.md` |
 | Anubis | VPS | `anubis.md` | — |
 | Docker Mailserver | VPS | `mailserver.md` | seção no próprio doc |
 | Bread of Life | LXC | `bread-of-life.md` | `bread-of-life-restore.md` |

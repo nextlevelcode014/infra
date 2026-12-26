@@ -1,0 +1,11 @@
+---
+# Confirmação explícita: -e audiobookshelf_restore_confirmation=RESTORE_AUDIOBOOKSHELF,
+# ou a da reconstrução do Pi inteiro (pi-completo.yml):
+# -e pi_restaurar_tudo=RESTAURAR_PI.
+audiobookshelf_restore_confirmation: "{{ 'RESTORE_AUDIOBOOKSHELF' if (pi_restaurar_tudo | default('')) == 'RESTAURAR_PI' else '' }}"
+audiobookshelf_restore_work_dir: "{{ secure_mount_dir }}/restore/audiobookshelf"
+audiobookshelf_restore_source_host: ubuntu
+
+# Mesmos caminhos do role audiobookshelf.
+audiobookshelf_restore_data_dir: "{{ appdata_dir }}/audiobookshelf"
+audiobookshelf_restore_stack_dir: /opt/audiobookshelf

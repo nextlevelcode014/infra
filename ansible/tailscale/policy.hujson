@@ -137,6 +137,7 @@
                 "tcp:8084",  // adguard (web)
                 "tcp:8085",  // fmd (publicada pelo sidecar)
                 "tcp:2283",  // immich
+                "tcp:13378", // audiobookshelf
                 "tcp:11000", // nextcloud (apache do AIO)
             ],
         },

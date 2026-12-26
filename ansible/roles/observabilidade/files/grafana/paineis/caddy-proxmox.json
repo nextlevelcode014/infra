@@ -199,7 +199,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (host, le) (rate(caddy_http_request_duration_seconds_bucket{servico=\"caddy-proxmox\", server!=\"metricas\", handler!=\"metrics\", host!~\"(ntfy|jellyfin)[.].*\"}[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (host, le) (rate(caddy_http_request_duration_seconds_bucket{servico=\"caddy-proxmox\", server!=\"metricas\", handler!=\"metrics\", host!~\"(ntfy|jellyfin|audiobook)[.].*\"}[5m])))",
           "legendFormat": "{{host}}"
         }
       ],
@@ -210,7 +210,7 @@
         "overrides": []
       },
       "id": 3,
-      "description": "Sem ntfy e Jellyfin, cujas conexões ficam abertas por horas e puxariam o p95 para cima. Site com pouco tráfego dá p95 ruidoso, e site com WebSocket ou streaming (Nextcloud, Immich, Vaultwarden, Grafana, Dozzle) pode ficar alto sem lentidão. Serve de linha de base para uma regra de latência (ADR 0042) depois de conferir um dia inteiro de cada site."
+      "description": "Sem ntfy, Jellyfin e Audiobookshelf, cujas conexões ficam abertas por horas e puxariam o p95 para cima. Site com pouco tráfego dá p95 ruidoso, e site com WebSocket ou streaming (Nextcloud, Immich, Vaultwarden, Grafana, Dozzle) pode ficar alto sem lentidão. Serve de linha de base para uma regra de latência (ADR 0042) depois de conferir um dia inteiro de cada site."
     },
     {
       "type": "timeseries",
@@ -232,7 +232,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (host, le) (rate(caddy_http_request_duration_seconds_bucket{servico=\"caddy-proxmox\", server!=\"metricas\", handler!=\"metrics\", host=~\"(ntfy|jellyfin)[.].*\"}[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (host, le) (rate(caddy_http_request_duration_seconds_bucket{servico=\"caddy-proxmox\", server!=\"metricas\", handler!=\"metrics\", host=~\"(ntfy|jellyfin|audiobook)[.].*\"}[5m])))",
           "legendFormat": "{{host}}"
         }
       ],
@@ -243,7 +243,7 @@
         "overrides": []
       },
       "id": 7,
-      "description": "ntfy (assinatura que não termina) e Jellyfin (streaming). O valor mede quanto a conexão ficou aberta, não lentidão."
+      "description": "ntfy (assinatura que não termina), Jellyfin e Audiobookshelf (streaming). O valor mede quanto a conexão ficou aberta, não lentidão."
     },
     {
       "type": "timeseries",
@@ -269,7 +269,7 @@
           "legendFormat": "em andamento"
         }
       ],
-      "description": "Conexões longas (ntfy, Jellyfin) ficam aqui o tempo todo.",
+      "description": "Conexões longas (ntfy, Jellyfin, Audiobookshelf) ficam aqui o tempo todo.",
       "id": 4
     }
   ]

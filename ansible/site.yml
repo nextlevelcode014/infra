@@ -33,6 +33,7 @@
 - import_playbook: playbooks/immich.yml
 - import_playbook: playbooks/adguard.yml
 - import_playbook: playbooks/fmd.yml
+- import_playbook: playbooks/audiobookshelf.yml
 - import_playbook: playbooks/exit-node.yml
 - import_playbook: playbooks/nextcloud.yml
 - import_playbook: playbooks/pi-recuperacao.yml

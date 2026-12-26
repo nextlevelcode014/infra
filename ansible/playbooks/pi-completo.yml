@@ -21,6 +21,8 @@
   when: (pi_restaurar_tudo | default('')) == 'RESTAURAR_PI'
 - import_playbook: fmd-restore.yml
   when: (pi_restaurar_tudo | default('')) == 'RESTAURAR_PI'
+- import_playbook: audiobookshelf-restore.yml
+  when: (pi_restaurar_tudo | default('')) == 'RESTAURAR_PI'
 
 # --- Serviços ---------------------------------------------------------------
 - import_playbook: gluetun.yml
@@ -29,6 +31,7 @@
 - import_playbook: adguard.yml
 - import_playbook: fmd.yml
 - import_playbook: immich.yml
+- import_playbook: audiobookshelf.yml
 - import_playbook: exit-node.yml
 - import_playbook: nextcloud.yml
 - import_playbook: pi-recuperacao.yml

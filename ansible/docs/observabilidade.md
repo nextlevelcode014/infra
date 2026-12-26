@@ -1136,7 +1136,7 @@ protege o Loki. Depois, nesta ordem:
   de `observabilidade_caddy_proxmox_hosts` (ADR 0044). Site novo feito à mão
   no Caddyfile e esquecido na lista some do painel sem erro, e o 404 de um
   nome inexistente não chega ao Prometheus.
-- O p95 por site mede até a conexão fechar. Fora o ntfy e o Jellyfin, que
+- O p95 por site mede até a conexão fechar. Fora o ntfy, o Jellyfin e o Audiobookshelf, que
   ficam à parte, sites com WebSocket ou streaming (Nextcloud, Immich,
   Vaultwarden, Grafana, Dozzle) podem ficar altos sem lentidão: confira o
   p95 de um dia inteiro antes de usar um deles como linha de base (#170).

@@ -16,7 +16,7 @@ O que é só do Pi:
 | O quê | Onde deve estar |
 |---|---|
 | Clone deste repo (`infra`) | no seu computador. Se o Forgejo estiver fora, é o único |
-| Backups Borg (`arr-*`, `adguard-*`, `fmd-*`; `immich-*` no repositório `immich`) | BorgBase (senha e chave estão no SOPS; abrem com uma chave age, [`docs/segredos.md`](../../docs/segredos.md), "No dia ruim") |
+| Backups Borg (`arr-*`, `adguard-*`, `fmd-*`, `audiobookshelf-*`; `immich-*` no repositório `immich`) | BorgBase (senha e chave estão no SOPS; abrem com uma chave age, [`docs/segredos.md`](../../docs/segredos.md), "No dia ruim") |
 | Senha de criptografia do backup do Nextcloud AIO | no KeePass, como em `docs/fora-da-infra.md`. O AIO pede para restaurar |
 | Backup do Nextcloud | BorgBase, repositório `nextcloud-aio` (`docs/nextcloud.md`, "Backup") |
 
@@ -75,8 +75,8 @@ ansible-playbook playbooks/pi-completo.yml --limit rpi \
 | Etapa | O que acontece |
 |---|---|
 | `pi.yml` | Docker com data-root no LUKS, redes, disk-guard, `secure-unlock` |
-| restores | Arr, AdGuard e FMD (com o estado do nó do Funnel) voltam do Borg |
-| serviços | gluetun, Arr, SearXNG, AdGuard, FMD, Immich, exit-node, Nextcloud |
+| restores | Arr, AdGuard, FMD (com o estado do nó do Funnel) e Audiobookshelf voltam do Borg |
+| serviços | gluetun, Arr, SearXNG, AdGuard, FMD, Immich, Audiobookshelf, exit-node, Nextcloud |
 | `pi-recuperacao.yml` | Forgejo e Vaultwarden em standby, **sem** restore |
 | `caddy-pi.yml` | Caddy reserva do `*.lab`, só no IP Tailscale; atende quando o `*.lab` da Cloudflare aponta para o Pi |
 | `node-exporter.yml`, `alloy-pi.yml` | métricas e logs do Pi para a observabilidade; o `alloy-pi.yml` para se o IP Tailscale do Pi não for o do SOPS |
@@ -106,7 +106,7 @@ sobem vazios.
 ```bash
 ssh ubuntu@nextlevelcode.<tailnet>.ts.net 'docker ps --format "{{.Names}} {{.Status}}" | sort'
 dig +short @<ip-tailscale-novo> doubleclick.net
-for h in jellyfin immich nextcloud searxng adguard fmd; do
+for h in jellyfin immich nextcloud searxng adguard fmd audiobook; do
   curl -s -o /dev/null -w "$h: %{http_code}\n" https://$h.lab.nextlevelcode.pro/
 done
 ```

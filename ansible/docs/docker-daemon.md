@@ -83,7 +83,7 @@ containers é apagado. No Pi:
    `test` é necessário: o `ubuntu` não lê os diretórios das stacks.
 
    ```bash
-   for s in gluetun arr searxng adguard fmd immich exit-node coturn-turn alloy nextcloud-aio; do
+   for s in gluetun arr searxng adguard fmd immich audiobookshelf exit-node coturn-turn alloy nextcloud-aio; do
      if sudo test -f /opt/$s/compose.yml; then
        sudo docker compose -f /opt/$s/compose.yml up -d --force-recreate --pull never || echo "FALHOU: $s"
      else

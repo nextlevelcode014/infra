@@ -101,6 +101,7 @@ caddy_lab_pi_routes:
   # e WebSocket (notify_push, Talk, whiteboard) passam sem ajuste.
   - {host: nextcloud, port: 11000}
   - {host: searxng, port: 8082}  # publicada pelo gluetun
+  - {host: audiobook, port: 13378}  # Audiobookshelf; WebSocket sem ajuste
 
 # Vaultwarden
 # Acessível apenas pelo Caddy interno em *.lab.nextlevelcode.pro. O
@@ -145,7 +146,7 @@ borg_backup_retention:
 # depois falhar com "Failed to create/acquire the lock".
 borg_lock_wait: 600
 # Um timer do borgmatic por host, que roda os serviços dele em sequência (no
-# Pi: adguard, arr, fmd, immich). Entre hosts a trava ainda é disputada, então
+# Pi: adguard, arr, audiobookshelf, fmd, immich). Entre hosts a trava ainda é disputada, então
 # os horários ficam escalonados. Chave = inventory_hostname.
 borg_backup_times:
   forgejo: "02:00"

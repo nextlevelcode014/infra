@@ -24,7 +24,7 @@ flowchart TD
         VW["vaultwarden-lxc"]
         PI["Raspberry Pi<br/>LUKS: secure-unlock a cada boot"]
         ADG["AdGuard<br/>DNS da LAN e da tailnet"]
-        PISVC["Jellyfin, *arr, Immich,<br/>Nextcloud, FMD, SearXNG"]
+        PISVC["Jellyfin, *arr, Immich,<br/>Nextcloud, FMD, SearXNG,<br/>Audiobookshelf"]
         RES["Caddy reserva + standby<br/>de Forgejo e Vaultwarden"]
     end
 

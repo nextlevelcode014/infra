@@ -1,0 +1,81 @@
+---
+- name: Exigir confirmação explícita do restore
+  ansible.builtin.assert:
+    that: audiobookshelf_restore_confirmation == "RESTORE_AUDIOBOOKSHELF"
+    fail_msg: >-
+      Restore bloqueado. Use
+      -e audiobookshelf_restore_confirmation=RESTORE_AUDIOBOOKSHELF
+      (ou -e pi_restaurar_tudo=RESTAURAR_PI na reconstrução do Pi).
+
+- name: Extrair o backup do Audiobookshelf
+  ansible.builtin.include_role:
+    name: borg_restore
+  vars:
+    borg_restore_prefix: audiobookshelf
+    borg_restore_source_host: "{{ audiobookshelf_restore_source_host }}"
+    borg_restore_work_dir: "{{ audiobookshelf_restore_work_dir }}"
+    borg_restore_paths:
+      - "{{ audiobookshelf_restore_data_dir }}/config"
+      - "{{ audiobookshelf_restore_data_dir }}/metadata"
+      - "{{ audiobookshelf_restore_data_dir }}/livros"
+    # As três pastas são trocadas abaixo: sem uma delas, para antes de apagar.
+    borg_restore_required_files:
+      - "{{ audiobookshelf_restore_data_dir }}/config/absdatabase.sqlite"
+      - "{{ audiobookshelf_restore_data_dir }}/metadata"
+      - "{{ audiobookshelf_restore_data_dir }}/livros"
+
+# O borg_restore aceita rc 1 (aviso), porque há serviço com caminho opcional.
+# Aqui os três são obrigatórios, e um arquivo que não coube no disco também
+# pode sair como aviso: melhor parar antes de apagar os dados atuais.
+- name: Bloquear extração com aviso
+  ansible.builtin.assert:
+    that: borg_restore_extract.rc == 0
+    fail_msg: >-
+      O borg extraiu {{ borg_restore_archive }} com aviso, e o que veio pode
+      estar incompleto. Nada foi trocado. Confira o espaço em
+      {{ secure_mount_dir }} (docs/audiobookshelf-restore.md).
+
+- name: Verificar se a stack já existe na máquina
+  ansible.builtin.stat:
+    path: "{{ audiobookshelf_restore_stack_dir }}/compose.yml"
+  register: audiobookshelf_restore_stack_file
+
+- name: Parar o Audiobookshelf antes de substituir os dados
+  community.docker.docker_compose_v2:
+    project_src: "{{ audiobookshelf_restore_stack_dir }}"
+    files: [compose.yml]
+    state: stopped
+  when: audiobookshelf_restore_stack_file.stat.exists
+
+# mv, e não cp: a extração está no mesmo volume, e não há uma terceira cópia
+# dos livros. Falha no meio deixa o app parado; rodar de novo extrai outra vez.
+- name: Substituir os dados pelos do backup
+  ansible.builtin.shell: |
+    set -eu
+    mkdir -p "{{ audiobookshelf_restore_data_dir }}"
+    rm -rf "{{ audiobookshelf_restore_data_dir }}/{{ item }}"
+    mv "{{ audiobookshelf_restore_work_dir }}/extracted/{{ (audiobookshelf_restore_data_dir ~ '/' ~ item) | regex_replace('^/', '') }}" "{{ audiobookshelf_restore_data_dir }}/{{ item }}"
+  loop: [config, metadata, livros]
+  changed_when: true
+
+# O container roda como puid e precisa escrever nas três.
+- name: Ajustar o dono dos dados
+  ansible.builtin.file:
+    path: "{{ audiobookshelf_restore_data_dir }}/{{ item }}"
+    state: directory
+    recurse: true
+    owner: "{{ puid }}"
+    group: "{{ pgid }}"
+  loop: [config, metadata, livros]
+
+- name: Subir o Audiobookshelf restaurado
+  community.docker.docker_compose_v2:
+    project_src: "{{ audiobookshelf_restore_stack_dir }}"
+    files: [compose.yml]
+    state: present
+  when: audiobookshelf_restore_stack_file.stat.exists
+
+- name: Remover a área temporária
+  ansible.builtin.file:
+    path: "{{ audiobookshelf_restore_work_dir }}"
+    state: absent

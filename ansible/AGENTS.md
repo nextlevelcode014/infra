@@ -93,6 +93,7 @@ Ficam de propósito: serão usados depois.
 | `playbooks/pi-recuperacao.yml` | `pi_hosts` | Forgejo e Vaultwarden em standby no Pi (parados, prontos para o restore); com `proxmox_fora: true`, no ar e com backup |
 | `playbooks/adguard.yml` | `pi_hosts` | AdGuard do Pi: DNS na LAN e na tailnet, web pelo Caddy, backup Borg |
 | `playbooks/fmd.yml` | `pi_hosts` | FMD do Pi: Funnel público para emergência (atrás do Anubis) + fmd.lab pelo Caddy, backup Borg |
+| `playbooks/audiobookshelf.yml` | `pi_hosts` | Audiobookshelf do Pi (audiolivros e podcasts), em `audiobook.lab` pelo Caddy, lendo os livros do qBittorrent; backup Borg ([guia](docs/audiobookshelf.md)) |
 | `playbooks/exit-node.yml` | `rpi` | exit node Tailscale saindo pela ProtonVPN (nunca no pi-lab) |
 | `playbooks/nextcloud.yml` | `rpi` | mastercontainer do Nextcloud AIO + coturn + `tailscale serve` do host |
 | `playbooks/vps.yml` | `vps` | base da VPS: UFW, sshd endurecido, atualização automática, fail2ban; os playbooks da VPS já a aplicam |
@@ -188,6 +189,7 @@ linha.
 | `adguard` | AdGuard do Pi; DNS em `lan_ip` e `ts_ip`, sem sidecar |
 | `adguard_dns` | upstreams, fallback, bootstrap, modo e timeout declarados; compartilhado pelo deploy e restore, preserva as demais opções |
 | `fmd` | FMD do Pi; sidecar com Funnel opcional (`fmd_tailscale_sidecar`), Anubis no caminho do Funnel (`fmd_anubis`) |
+| `audiobookshelf` | Audiobookshelf do Pi, sem root e com a pasta dos torrents só leitura; o backup deixa de fora o que dá para baixar de novo |
 | `exit_node` | exit node `vpn-exit` saindo pela ProtonVPN, com config WireGuard própria |
 | `nextcloud` | mastercontainer do AIO (os outros containers são do próprio AIO), coturn e o serve do host |
 | `anubis` | Anubis da VPS, uma instância por serviço (`anubis_instances`), com `metricas_porta` opcional para o Caddy repassar o `/metrics`; `tasks_from: policy` só renderiza a política, para um Anubis em outra stack (FMD) |

@@ -34,7 +34,8 @@ Use os [checks locais](docs/verificacoes-locais.md) para verificar a revisão do
 │ Proxmox (`pve`, notebook)  │   │ Raspberry Pi 5 (`nextlevelcode`)   │
 │ LXCs: Caddy (*.lab),       │   │ LUKS em /mnt/secure; Jellyfin e    │
 │ Forgejo, Vaultwarden,      │   │ *arr, AdGuard, FMD, SearXNG,       │
-│ pi-lab (staging do Pi)     │   │ Immich, Nextcloud, exit node;      │
+│ pi-lab (staging do Pi)     │   │ Immich, Nextcloud, exit node,      │
+│                            │   │ Audiobookshelf;                    │
 │                            │   │ reserva do Forgejo e Vaultwarden   │
 └────────────────────────────┘   └────────────────────────────────────┘
 ```

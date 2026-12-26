@@ -1,0 +1,29 @@
+---
+audiobookshelf_dir: /opt/audiobookshelf
+# Versão exata: o app migra o banco ao subir, e voltar a imagem não desfaz a
+# migração (ADR 0005).
+audiobookshelf_image: ghcr.io/advplyr/audiobookshelf:2.37.2
+
+# No LUKS: config (o SQLite, com contas e progresso), metadata (capas),
+# livros (os próprios, enviados pela interface) e podcasts.
+audiobookshelf_data_dir: "{{ appdata_dir }}/audiobookshelf"
+
+# Onde o qBittorrent grava os livros baixados. É o caminho real, e não o
+# /mnt/media-stack: assim o role não depende do symlink da stack Arr.
+audiobookshelf_torrents_dir: "{{ appdata_dir }}/mnt/media-stack/data/media/audiobooks"
+
+# Porta para o Caddy, no IP Tailscale do Pi.
+audiobookshelf_web_port: 13378
+
+# Teto, não consumo: ocioso o app usa uns 100 MB. O ffmpeg (conversão e
+# embutir capítulos) roda dentro do container, e um pico não pode derrubar os
+# vizinhos.
+audiobookshelf_mem_limit: 1g
+
+# Refeito pelo app. O backups/ são os zips internos dele, que repetem o banco
+# e as capas que o Borg já leva.
+audiobookshelf_backup_excludes:
+  - "{{ audiobookshelf_data_dir }}/metadata/cache"
+  - "{{ audiobookshelf_data_dir }}/metadata/logs"
+  - "{{ audiobookshelf_data_dir }}/metadata/streams"
+  - "{{ audiobookshelf_data_dir }}/metadata/backups"

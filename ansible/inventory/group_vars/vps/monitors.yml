@@ -57,6 +57,7 @@ uptime_kuma_monitors:
   - {id: qbittorrent, group: pi, type: http, name: qBittorrent, url: "https://qbittorrent.lab.nextlevelcode.pro"}
   - {id: searxng, group: pi, type: http, name: SearXNG, url: "https://searxng.lab.nextlevelcode.pro"}
   - {id: immich, group: pi, type: http, name: Immich, url: "https://immich.lab.nextlevelcode.pro/api/server/ping"}
+  - {id: audiobookshelf, group: pi, type: http, name: Audiobookshelf, url: "https://audiobook.lab.nextlevelcode.pro/healthcheck"}
   # O backup diário do AIO para os containers por ~4 min por volta da 01:00 e o
   # status.php dá 502; com 6 retries (~7 min) isso não vira e-mail.
   - {id: nextcloud, group: pi, type: http, name: Nextcloud, url: "https://nextcloud.lab.nextlevelcode.pro/status.php", max_retries: 6}
@@ -94,6 +95,7 @@ uptime_kuma_backups:
   arr: Stack Arr
   adguard: AdGuard
   fmd: FMD
+  audiobookshelf: Audiobookshelf
   immich: Immich
   uptime-kuma: Uptime Kuma
   bread-of-life: Bread of Life

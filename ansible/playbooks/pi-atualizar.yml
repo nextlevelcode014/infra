@@ -22,6 +22,7 @@
       - /opt/adguard/compose.yml
       - /opt/fmd/compose.yml
       - /opt/immich/compose.yml
+      - /opt/audiobookshelf/compose.yml
       - /opt/exit-node/compose.yml
       - /opt/coturn-turn/compose.yml
       - /opt/alloy/compose.yml
@@ -61,7 +62,7 @@
         label: "{{ item.item | dirname }}"
       when: item.stat.exists
 
-    # O backup do Arr e o do FMD param containers que o up -d religaria.
+    # O backup do Arr, o do FMD e o do Audiobookshelf param containers que o up -d religaria.
     - name: Esperar o backup
       ansible.builtin.include_role:
         name: atualizar_maquina

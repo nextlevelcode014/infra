@@ -1,0 +1,55 @@
+---
+- name: Preparar o diretório da stack
+  ansible.builtin.include_role:
+    name: compose_stack
+    tasks_from: dir
+  vars:
+    compose_stack_dir: "{{ audiobookshelf_dir }}"
+
+# Antes do up: diretório que falta o Docker cria como root, e o container
+# roda como puid. O dos torrents pode ainda não existir num Pi novo.
+- name: Criar os diretórios de dados no volume cifrado
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ puid }}"
+    group: "{{ pgid }}"
+    mode: "0755"
+  loop:
+    - "{{ audiobookshelf_data_dir }}"
+    - "{{ audiobookshelf_data_dir }}/config"
+    - "{{ audiobookshelf_data_dir }}/metadata"
+    - "{{ audiobookshelf_data_dir }}/livros"
+    - "{{ audiobookshelf_data_dir }}/podcasts"
+    - "{{ audiobookshelf_torrents_dir }}"
+
+- name: Subir o Audiobookshelf
+  ansible.builtin.include_role:
+    name: compose_stack
+  vars:
+    compose_stack_dir: "{{ audiobookshelf_dir }}"
+
+# Parado durante o create, para o SQLite sair consistente. Livros baixados e
+# podcasts ficam de fora, e o livros/ tem limite de tamanho (ADR 0074).
+- name: Configurar o backup do Audiobookshelf
+  ansible.builtin.include_role:
+    name: borg_client
+    tasks_from: backup
+  vars:
+    borg_backup_name: audiobookshelf
+    borg_backup_sources:
+      - "{{ audiobookshelf_data_dir }}/config"
+      - "{{ audiobookshelf_data_dir }}/metadata"
+      - "{{ audiobookshelf_data_dir }}/livros"
+    borg_backup_excludes: "{{ audiobookshelf_backup_excludes }}"
+    borg_backup_commands:
+      - before: action
+        when: [create]
+        run:
+          - docker compose -f {{ audiobookshelf_dir }}/compose.yml stop audiobookshelf
+      - after: action
+        when: [create]
+        run: &audiobookshelf_backup_up
+          - docker compose -f {{ audiobookshelf_dir }}/compose.yml start audiobookshelf
+      - after: error
+        run: *audiobookshelf_backup_up

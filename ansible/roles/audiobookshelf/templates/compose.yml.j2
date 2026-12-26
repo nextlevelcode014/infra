@@ -1,0 +1,27 @@
+# Gerido pelo Ansible — não editar à mão. Porta só no IP Tailscale do Pi,
+# para o Caddy (audiobook.lab.nextlevelcode.pro).
+services:
+  audiobookshelf:
+    image: {{ audiobookshelf_image }}
+    container_name: audiobookshelf
+    restart: unless-stopped
+    user: "{{ puid }}:{{ pgid }}"
+    environment:
+      # O padrão é a 80.
+      - PORT=13378
+      - TZ={{ timezone }}
+    ports:
+      - "{{ ts_ip }}:{{ audiobookshelf_web_port }}:13378"
+    volumes:
+      - {{ audiobookshelf_data_dir }}/config:/config
+      - {{ audiobookshelf_data_dir }}/metadata:/metadata
+      - {{ audiobookshelf_data_dir }}/livros:/livros
+      - {{ audiobookshelf_data_dir }}/podcasts:/podcasts
+      # Só leitura: o arquivo é do qBittorrent, que continua semeando dele.
+      - {{ audiobookshelf_torrents_dir }}:/torrents:ro
+    # Só escreve nos volumes acima e no /tmp.
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: {{ audiobookshelf_mem_limit }}
