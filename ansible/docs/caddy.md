@@ -28,7 +28,8 @@ no SOPS com o nome da tabela (`inventory/group_vars/all.sops.yaml`,
 
 O Caddy da VPS grava log de acesso no bloco dos domínios públicos, e o do
 Proxmox, no `*.lab` (abaixo). O do Pi não grava. O da VPS
-vai ao journal, junto do log do serviço, em JSON. A query string sai trocada
+vai ao journal, junto do log do serviço, em JSON. O site fica fora, de
+propósito ([ADR 0073](../../docs/decisoes/0073-site-estatico-no-caddy-da-vps.md)). A query string sai trocada
 por `?REDACTED` e os cabeçalhos são apagados; o `User-Agent` fica no campo
 `user_agent`. O log padrão, onde sai o de erro, leva o mesmo filtro
 ([ADR 0036](../../docs/decisoes/0036-log-de-acesso-do-caddy-sem-query-string-nem-cabecalhos.md)).

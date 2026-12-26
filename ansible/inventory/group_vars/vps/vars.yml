@@ -30,6 +30,10 @@ caddy_vps_private_sites:
   - host: uptime
     upstream: 127.0.0.1:3001
 
+# O site público (nextlevelcode.pro): o playbooks/site-publico.yml publica
+# aqui, e o Caddy serve o link atual desta pasta (docs/site-publico.md).
+site_publico_dir: /srv/site
+
 # Anubis na frente dos domínios públicos (playbooks/anubis.yml). O target é o
 # Forgejo pela tailnet (o forgejo-lxc, ou o Pi com proxmox_fora); o Caddy fala
 # com o Anubis.

@@ -29,7 +29,7 @@ flowchart TD
     end
 
     subgraph vps["VPS Hetzner"]
-        ANUBIS["Caddy + Anubis<br/>forge e status públicos"]
+        ANUBIS["Caddy + Anubis<br/>forge, site e status públicos"]
         KUMA["Uptime Kuma"]
         MAIL["Mailserver"]
     end
@@ -53,14 +53,14 @@ precisa dele. Quem tem muitas setas saindo é ponto único de falha.
 
 | Se cair... | Cai junto | Continua de pé | Doc |
 |---|---|---|---|
-| **Energia ou internet de casa** | Proxmox, Pi e tudo do `*.lab`; DNS da tailnet (AdGuard); `forge` dá 502 | VPS: status page, Uptime Kuma (avisa por e-mail pelo Mailserver e pelo Matrix), Mailserver recebendo | — |
+| **Energia ou internet de casa** | Proxmox, Pi e tudo do `*.lab`; DNS da tailnet (AdGuard); `forge` dá 502 | VPS: o site, status page, Uptime Kuma (avisa por e-mail pelo Mailserver e pelo Matrix), Mailserver recebendo | — |
 | **Proxmox** | Forgejo, Vaultwarden, Bread of Life, runner e **todo o `*.lab`**, inclusive os sites do Pi (o curinga aponta para o `caddy-lxc`) | Pi e os serviços dele por IP Tailscale; VPS | [`pi-recuperacao.md`](../ansible/docs/pi-recuperacao.md) |
 | **Pi reiniciado** (queda de luz, reboot) | Todos os containers do Pi até o `secure-unlock`, inclusive o **AdGuard**: LAN e tailnet ficam sem DNS | Proxmox e os LXCs (DNS próprio, ADR 0023); VPS | [`pi.md`](../ansible/docs/pi.md), "A cada boot" |
 | **Pi perdido** (SSD, hardware) | O mesmo, e os dados locais | Backups no BorgBase | [`pi-reconstrucao.md`](../ansible/docs/pi-reconstrucao.md) |
 | **Mailserver** | E-mail dos avisos do Uptime Kuma (`Cannot send notification to E-mail` no log; o aviso chega pelo Matrix, e o Grafana avisa a falha pelo ntfy) e do 2FA do Vaultwarden; correio de `nextlevelcode.pro` | O Uptime Kuma monitorando, a status page; o resto da VPS | [`mailserver.md`](../ansible/docs/mailserver.md) |
 | **matrix.org** | Avisos do Uptime Kuma pelo Matrix (`Cannot send notification to Matrix` no log; o Grafana avisa a falha pelo ntfy) | O e-mail dos avisos | [`uptime-kuma.md`](../ansible/docs/uptime-kuma.md), "Aviso pelo Matrix" |
-| **VPS** | `forge` público, status page, Uptime Kuma (**ninguém avisa** que algo caiu), Mailserver, sites `*.lab` da VPS | Tudo de casa, pela tailnet | [`vps.md`](../ansible/docs/vps.md), "VPS nova" |
-| **Tailscale** (serviço ou sua conta) | Todo acesso privado: `*.lab`, Vaultwarden, SSH, Git, IMAP/SMTP dos clientes de correio (ADR 0028), Ansible | O que é público: `forge`, status page, Funnel do FMD; os consoles externos | — |
+| **VPS** | `forge` público, o site, status page, Uptime Kuma (**ninguém avisa** que algo caiu), Mailserver, sites `*.lab` da VPS | Tudo de casa, pela tailnet | [`vps.md`](../ansible/docs/vps.md), "VPS nova" |
+| **Tailscale** (serviço ou sua conta) | Todo acesso privado: `*.lab`, Vaultwarden, SSH, Git, IMAP/SMTP dos clientes de correio (ADR 0028), Ansible | O que é público: `forge`, o site, status page, Funnel do FMD; os consoles externos | — |
 | **Cloudflare** | Resolução de todos os nomes, inclusive o MX; renovação de certificado (DNS-01) | Os serviços em si, por IP Tailscale ou `<host>.<tailnet>.ts.net` | — |
 | **Desktop de operação** | Rodar Ansible e OpenTofu (chave age do SOPS, `tfvars`, state do OpenTofu) | Toda a infra, que não depende dele para rodar | [`maquina-nova.md`](maquina-nova.md) |
 | **BorgBase** | Backups novos e qualquer restore | Os serviços no ar | [`backup.md`](../ansible/docs/backup.md) |

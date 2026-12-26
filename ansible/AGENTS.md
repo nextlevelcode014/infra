@@ -97,7 +97,8 @@ Ficam de propósito: serão usados depois.
 | `playbooks/nextcloud.yml` | `rpi` | mastercontainer do Nextcloud AIO + coturn + `tailscale serve` do host |
 | `playbooks/vps.yml` | `vps` | base da VPS: UFW, sshd endurecido, atualização automática, fail2ban; os playbooks da VPS já a aplicam |
 | `playbooks/caddy-pi.yml` | `pi_hosts` | Caddy reserva do `*.lab` no Pi: sempre no ar, só no IP Tailscale; atende quando o `*.lab` da Cloudflare aponta para o Pi |
-| `playbooks/caddy-vps.yml` | `vps` | Caddy da VPS: domínios públicos (forge, status page do Uptime Kuma) + sites privados em `*.lab` que moram nela |
+| `playbooks/caddy-vps.yml` | `vps` | Caddy da VPS: domínios públicos (forge, o site, status page do Uptime Kuma) + sites privados em `*.lab` que moram nela |
+| `playbooks/site-publico.yml` | `vps` | gera o site (repo `nextlevelcode.pro`) no computador, a partir do commit, e o publica; o Caddy da VPS o serve; fora do `site.yml`, porque precisa do `bun` e do clone do site ([guia](docs/site-publico.md), ADR 0073) |
 | `playbooks/anubis.yml` | `vps` | Anubis (prova de trabalho anti-bot) na frente dos domínios públicos da VPS; aplicar antes do `caddy-vps.yml` |
 | `playbooks/mailserver.yml`, `playbooks/mailserver-dns.yml`, `playbooks/mailserver-migracao.yml` | `vps` | Docker Mailserver (envio do Vaultwarden e do Uptime Kuma; adoção do domínio em etapas, #115), etapas de DNS dos subdomínios, o DMARC dos três domínios (ADR 0054) e a migração dos registros do domínio principal; fora do `site.yml`, então rodar é sempre escolha explícita ([guia](docs/mailserver.md)) |
 | `playbooks/uptime-kuma.yml` | `vps` | Uptime Kuma na VPS (fora de casa), em `uptime.lab` pelo Caddy da VPS |
@@ -199,6 +200,7 @@ linha.
 | `observabilidade` | Prometheus, Loki, Grafana e ntfy em compose, com o Loki atrás de um Caddy que de fora só aceita o envio, cada fonte no seu tenant pelo IP de origem (ADR 0040 e 0041); painéis, fontes e regras de alerta provisionados por arquivo, alvos em `observabilidade_alvos`; o hash dos usuários do ntfy sai do próprio ntfy; a `entrega-matrix` (Go, mautrix-go com `goolm`) é construída no LXC, com tag pelo resumo do código, e fica fora do `up` até a chave de recuperação estar no SOPS (ADR 0047); o `investigador` e a `saida` (Smokescreen) também são construídos no LXC, o investigador fica fora do `up` sem o token do Claude no SOPS, e o role cria a conta de serviço Viewer do MCP pela API (ADR 0048) |
 | `alloy` | Alloy lendo o journal do host só com o grupo `systemd-journal`; unidades em `alloy_unidades`, containers com o driver `journald` em `alloy_containers` (pelo nome, ADR 0049), o kernel em `alloy_kernel_servico`; tira as cores ANSI; descarta a linha mais velha do que o Loki aceita; `tasks_from: pacote` instala pelo `.deb` em vez do container, para host sem Docker (ADR 0061) |
 | `node_exporter` | pacote do apt sem *Recommends*, escutando só no IP Tailscale, com `Restart=always` para o boot antes do `tailscaled` (ADR 0042) |
+| `site_publico` | site estático: build no computador, uma pasta por versão na VPS e o link `atual` que o Caddy serve; `site_publico_versao` escolhe o commit |
 | `uptime_kuma` | Uptime Kuma + AutoKuma + Docker na VPS, sem o usuário no grupo `docker`; monitores em `group_vars/vps/monitors.yml`; o log do Kuma (não o do AutoKuma) vai ao journal, para o Loki |
 | `immich` | Immich do Pi, acesso só pelo Caddy; backup num repositório próprio (ADR 0016) |
 | `borg_restore` | miolo de todos os restores: escolhe o archive (prefixo + máquina de origem), extrai (no Pi, dentro do LUKS) e valida |

@@ -1,0 +1,10 @@
+---
+# Clone do site (repo nextlevelcode.pro) na máquina de onde se roda o Ansible.
+site_publico_repo: "{{ lookup('env', 'HOME') }}/Work/dev/nextlevelcode.pro"
+
+# O commit que vai ao ar: hash, branch ou tag. O padrão é a main do Forgejo,
+# e não o que está aberto no clone. Voltar atrás é passar o hash anterior.
+site_publico_versao: origin/main
+
+# Quantas versões ficam na VPS, contando a que está no ar.
+site_publico_manter: 3

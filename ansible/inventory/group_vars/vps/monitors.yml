@@ -84,6 +84,7 @@ uptime_kuma_monitors:
   # --- VPS: o que a internet vê ---------------------------------------------
   # Passa pelo Anubis: só o /api/healthz escapa do desafio.
   - {id: forge, group: publico, type: http, name: Forgejo, url: "https://forge.nextlevelcode.pro/api/healthz"}
+  - {id: site, group: publico, type: http, name: Site, url: "https://nextlevelcode.pro"}
 
 # Backups do borgmatic: {borg_backup_name: rótulo}, um monitor push cada. O
 # nome tem que ser o borg_backup_name do role do serviço (dele sai o token).

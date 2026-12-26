@@ -1,0 +1,103 @@
+---
+- name: Gerar o site no computador e enviar
+  vars:
+    site_publico_fonte: "{{ site_publico_temp.path }}/fonte"
+    site_publico_pacote: "{{ site_publico_temp.path }}/dist.tar.gz"
+    # Nome fixo: a limpeza abaixo alcança o envio interrompido de outro commit.
+    site_publico_parcial: "{{ site_publico_releases }}/.parcial"
+    # Os endereços genéricos do Tailscale podem aparecer num post.
+    site_publico_ip_tailscale: >-
+      (?<![\d.])(?!100\.64\.0\.0(?!\d)|100\.127\.255\.255(?!\d)|100\.100\.100\.100(?!\d))100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}(?![\d.])
+  block:
+    - name: Gerar no computador
+      delegate_to: localhost
+      vars:
+        ansible_become: false
+      block:
+        - name: Criar uma pasta temporária
+          ansible.builtin.tempfile:
+            state: directory
+            prefix: site-publico.
+          register: site_publico_temp
+
+        - name: Criar a pasta da fonte
+          ansible.builtin.file:
+            path: "{{ site_publico_fonte }}"
+            state: directory
+            mode: "0700"
+
+        # Do commit, e não da pasta aberta: rascunho e mudança sem PR não vão
+        # ao ar por engano.
+        - name: Extrair o commit
+          ansible.builtin.shell:
+            cmd: set -o pipefail; git -C {{ site_publico_repo | quote }} archive {{ site_publico_commit.stdout }} | tar -x -C {{ site_publico_fonte | quote }}
+            executable: /bin/bash
+          changed_when: true
+
+        - name: Instalar as dependências do bun.lock
+          ansible.builtin.command:
+            argv: [bun, install, --frozen-lockfile]
+            chdir: "{{ site_publico_fonte }}"
+          changed_when: true
+
+        - name: Gerar o dist
+          ansible.builtin.command:
+            argv: [bun, run, build]
+            chdir: "{{ site_publico_fonte }}"
+          changed_when: true
+
+        # O grep sai com 1 quando não acha nada, que é o esperado. A saída são
+        # só os nomes dos arquivos.
+        - name: Recusar o site se ele citar o nome da tailnet ou um IP Tailscale
+          ansible.builtin.command:
+            argv:
+              - grep
+              - -rlP
+              - -e
+              - "{{ tailnet | regex_escape }}|{{ site_publico_ip_tailscale }}"
+              - "{{ site_publico_fonte }}/dist"
+          register: site_publico_vazamento
+          changed_when: false
+          failed_when: site_publico_vazamento.rc != 1
+
+        - name: Empacotar
+          ansible.builtin.command:
+            argv: [tar, -czf, "{{ site_publico_pacote }}", -C, "{{ site_publico_fonte }}/dist", .]
+          changed_when: true
+
+    # Extrai ao lado e só depois dá o nome final: um envio interrompido não
+    # passa por versão pronta na próxima execução.
+    - name: Limpar um envio interrompido
+      ansible.builtin.file:
+        path: "{{ site_publico_parcial }}"
+        state: absent
+
+    - name: Criar a pasta do envio
+      ansible.builtin.file:
+        path: "{{ site_publico_parcial }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Enviar e extrair
+      ansible.builtin.unarchive:
+        src: "{{ site_publico_pacote }}"
+        dest: "{{ site_publico_parcial }}"
+        owner: root
+        group: root
+        mode: "u=rwX,go=rX"
+
+    - name: Dar o nome final
+      ansible.builtin.command:
+        argv: [mv, -T, "{{ site_publico_parcial }}", "{{ site_publico_releases }}/{{ site_publico_commit.stdout }}"]
+      changed_when: true
+  always:
+    - name: Apagar a pasta temporária
+      delegate_to: localhost
+      vars:
+        ansible_become: false
+      ansible.builtin.file:
+        path: "{{ site_publico_temp.path }}"
+        state: absent
+      when: site_publico_temp.path is defined

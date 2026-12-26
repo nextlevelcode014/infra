@@ -105,7 +105,7 @@ pelo gerenciador dela.
 1. **Pacotes:**
 
    ```bash
-   sudo pacman -S --needed git ansible opentofu sops age gitea-cli tailscale keepassxc nextcloud-client zen-browser-bin
+   sudo pacman -S --needed git ansible opentofu sops age bun gitea-cli tailscale keepassxc nextcloud-client zen-browser-bin
    ```
 
    O `zen-browser-bin` vem do repositório `omarchy`. O pacote `ansible` já

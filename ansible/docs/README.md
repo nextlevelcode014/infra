@@ -39,6 +39,7 @@ modelo.
 | Nextcloud AIO | Pi | `nextcloud.md` | seção no próprio doc (pelo AIO) |
 | Observabilidade | LXC (e Alloy na VPS) | `observabilidade.md` | — (sem backup, ADR 0037) |
 | SearXNG | Pi | `searxng.md` | — |
+| Site público | VPS | `site-publico.md` | — (sai do repo do site) |
 | Uptime Kuma | VPS | `uptime-kuma.md` | seção no próprio doc (sem role) |
 | Vaultwarden | LXC | `vaultwarden.md` | `vaultwarden-restore.md` |
 

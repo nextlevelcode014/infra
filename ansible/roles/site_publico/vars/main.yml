@@ -1,0 +1,2 @@
+---
+site_publico_releases: "{{ site_publico_dir }}/releases"

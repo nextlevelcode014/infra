@@ -1,0 +1,10 @@
+---
+# Gera o site (repo nextlevelcode.pro) no computador e o publica na VPS. O
+# Caddy que o serve é do caddy-vps.yml. Fora do site.yml: precisa do bun e do
+# clone do site, e publicar é sempre escolha explícita (docs/site-publico.md).
+# Sem o vps_host, de propósito: publicar não mexe no firewall nem no sshd.
+- name: Publicar o site
+  hosts: vps
+  gather_facts: false
+  roles:
+    - role: site_publico

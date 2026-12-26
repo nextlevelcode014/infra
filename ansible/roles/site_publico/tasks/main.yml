@@ -1,0 +1,88 @@
+---
+# O site é gerado no computador, a partir do commit e não da pasta aberta, e
+# chega pronto à VPS, que só guarda arquivo estático (docs/site-publico.md).
+#
+#   <site_publico_dir>/releases/<commit>/   uma pasta por versão
+#   <site_publico_dir>/atual                link que o Caddy serve
+- name: Descobrir o commit que vai ao ar
+  delegate_to: localhost
+  vars:
+    ansible_become: false # o hetzner liga o become no inventário
+  block:
+    # Com o hash de um commit que o clone já tem, não depende do Forgejo: dá
+    # para voltar atrás com ele fora do ar.
+    - name: Ver se o clone já tem o commit pedido
+      ansible.builtin.command:
+        argv: [git, -C, "{{ site_publico_repo }}", cat-file, -e, "{{ site_publico_versao }}^{commit}"]
+      register: site_publico_local
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      when: site_publico_versao is match('^[0-9a-f]{40}$')
+
+    - name: Atualizar as referências do clone do site
+      ansible.builtin.command:
+        argv: [git, -C, "{{ site_publico_repo }}", fetch, --quiet, origin]
+      changed_when: false
+      check_mode: false
+      when: site_publico_local.rc | default(1) != 0
+
+    - name: Resolver o commit
+      ansible.builtin.command:
+        argv: [git, -C, "{{ site_publico_repo }}", rev-parse, --verify, "{{ site_publico_versao }}^{commit}"]
+      register: site_publico_commit
+      changed_when: false
+      check_mode: false
+
+- name: Criar a pasta das versões
+  ansible.builtin.file:
+    path: "{{ site_publico_releases }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Ver se a versão já está na VPS
+  ansible.builtin.stat:
+    path: "{{ site_publico_releases }}/{{ site_publico_commit.stdout }}"
+  register: site_publico_release
+
+- name: Gerar e enviar a versão
+  ansible.builtin.include_tasks: enviar.yml
+  when:
+    - not site_publico_release.stat.exists
+    - not ansible_check_mode
+
+- name: Avisar no --check que a versão seria gerada
+  ansible.builtin.debug:
+    msg: "O commit {{ site_publico_commit.stdout }} seria gerado e enviado."
+  when:
+    - not site_publico_release.stat.exists
+    - ansible_check_mode
+
+# O módulo troca o link com um rename: quem visita vê a versão antiga ou a
+# nova inteira. Sem a pasta (só no --check), o file falharia.
+- name: Pôr a versão no ar
+  ansible.builtin.file:
+    src: "releases/{{ site_publico_commit.stdout }}"
+    dest: "{{ site_publico_dir }}/atual"
+    state: link
+    owner: root
+    group: root
+  when: site_publico_release.stat.exists or not ansible_check_mode
+
+- name: Listar as versões guardadas
+  ansible.builtin.find:
+    paths: "{{ site_publico_releases }}"
+    file_type: directory
+  register: site_publico_guardadas
+
+# A que está no ar fica fora da conta: depois de voltar atrás, ela pode ser
+# a mais antiga.
+- name: Apagar as versões antigas
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop: >-
+    {{ (site_publico_guardadas.files | sort(attribute='mtime', reverse=true) | map(attribute='path')
+        | reject('equalto', site_publico_releases ~ '/' ~ site_publico_commit.stdout) | list)[site_publico_manter - 1:] }}

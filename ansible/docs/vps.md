@@ -1,10 +1,12 @@
 # VPS (Hetzner)
 
-A VPS fica fora de casa e serve duas coisas:
+A VPS fica fora de casa e serve:
 
 - o **Caddy público** (`*.nextlevelcode.pro`, hoje o `forge` e o `status`) e os **sites
   privados** que moram nela (`uptime.lab`, só da tailnet), pelo
   `playbooks/caddy-vps.yml`;
+- o **site** (`nextlevelcode.pro` e `www`), arquivo estático no mesmo Caddy
+  (`playbooks/site-publico.yml`, ver `docs/site-publico.md`);
 - o **Anubis** na frente do `forge` (`playbooks/anubis.yml`, ver `docs/anubis.md`);
 - o **Uptime Kuma** (`playbooks/uptime-kuma.yml`, ver `docs/uptime-kuma.md`).
 
@@ -166,6 +168,7 @@ O que vem antes de o Ansible conseguir entrar, mais o DNS público:
    | Nome | Tipo | Valor |
    |---|---|---|
    | `*` | A | IP público novo da VPS |
+   | `@` (apex) | A | IP público novo da VPS |
    | `uptime.lab` | A | IP Tailscale novo (o do passo 2) |
 
    O curinga `*.lab` fica como está (Caddy do Proxmox; na contingência,
@@ -186,17 +189,21 @@ O que vem antes de o Ansible conseguir entrar, mais o DNS público:
 
    ```bash
    ansible-playbook playbooks/anubis.yml
+   ansible-playbook playbooks/site-publico.yml
    ansible-playbook playbooks/caddy-vps.yml
    ansible-playbook playbooks/uptime-kuma.yml
    ansible-playbook playbooks/node-exporter.yml --limit vps
    ```
+
+   O `site-publico.yml` precisa do `bun` e do clone do site no computador
+   (`docs/site-publico.md`, "Antes de aplicar").
 
    O Uptime Kuma sobe sem o Mailserver, mas só avisa por e-mail depois dele
    (`docs/mailserver.md`, ADR 0045). O `node_exporter` é o que a
    observabilidade coleta da VPS (ADR 0042); sem ele, a *Alvo sem coleta* dispara para `vps`. O Anubis vem antes: o Caddy aponta o `forge` para ele, e sem ele o `forge`
    dá 502.
 
-   Confira: `forge.nextlevelcode.pro` e `uptime.lab.nextlevelcode.pro`
+   Confira: `forge.nextlevelcode.pro`, `nextlevelcode.pro` e `uptime.lab.nextlevelcode.pro`
    respondem.
 
 6. **Dados do Uptime Kuma** (monitores, avisos, histórico), se quiser recuperar

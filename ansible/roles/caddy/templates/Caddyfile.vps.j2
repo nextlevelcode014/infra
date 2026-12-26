@@ -84,6 +84,54 @@
 	}
 }
 
+# --- O site ------------------------------------------------------------------
+# Arquivo estático, publicado pelo playbooks/site-publico.yml (ADR 0073).
+# Os dois nomes respondem sem redirecionar um para o outro: um redirecionamento
+# permanente que o navegador guardou no sentido contrário viraria um laço. O
+# rel=canonical das páginas já diz qual é o endereço principal.
+# Sem log de acesso, de propósito: o site promete não rastrear quem o lê. O
+# log_skip é preciso porque o log do curinga, acima, alcança o www. O log de
+# erro global continua valendo.
+nextlevelcode.pro, www.nextlevelcode.pro {
+	tls {
+		dns cloudflare {env.{{ caddy_cloudflare_env_var }}}
+	}
+
+	log_skip
+	root * {{ site_publico_dir }}/atual
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		# O unsafe-inline é dos scripts e estilos que o Astro põe na página. O
+		# resto só carrega do próprio domínio, como o rodapé promete.
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+	}
+
+	# O nome dos arquivos do _astro muda com o conteúdo: podem ficar guardados.
+	# O resto o navegador guarda, mas confere antes de usar.
+	@com_hash path /_astro/*
+	@sem_hash not path /_astro/*
+	header @com_hash Cache-Control "public, max-age=31536000, immutable"
+	header @sem_hash Cache-Control "no-cache"
+
+	# A página 404 sai daqui, e não de um handle_errors: ele vale para o
+	# servidor :443 inteiro e tiraria do log o motivo de um 502 do forge.
+	@existe file {path} {path}/index.html
+	handle @existe {
+		file_server
+	}
+	handle {
+		header Cache-Control "no-cache"
+		rewrite * /404.html
+		file_server {
+			status 404
+		}
+	}
+}
+
 # --- Sites privados (só tailnet) --------------------------------------------
 # O DNS público aponta estes nomes para o IP Tailscale da VPS, que a internet
 # não alcança. Mesmo assim, quem chegar pelo IP público com o nome certo no
