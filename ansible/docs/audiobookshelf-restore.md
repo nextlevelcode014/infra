@@ -63,8 +63,8 @@ curl -s https://audiobook.lab.nextlevelcode.pro/healthcheck
 Devolve `OK`. No navegador, o login de antes funciona, a biblioteca *Livros*
 toca um livro e o progresso é o do backup.
 
-Num Pi novo, *Baixados* e *Podcasts* aparecem marcados como ausentes, porque o
-áudio não está no backup. Baixe de novo para o mesmo caminho, e o progresso
+Num Pi novo, *Baixados*, *E-books* e *Podcasts* aparecem marcados como
+ausentes, porque os arquivos não estão no backup. Baixe de novo para o mesmo caminho, e o progresso
 volta a valer.
 
 ## Ensaio no pi-lab

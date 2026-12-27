@@ -8,17 +8,18 @@ lê pastas. Quem baixa livro por torrent é o qBittorrent da stack Arr, pela VPN
 |---|---|
 | Interface | `https://audiobook.lab.nextlevelcode.pro` (Caddy → `ts_ip:13378`, rota em `caddy_lab_pi_routes`) |
 | Dados | `/mnt/secure/appdata/audiobookshelf` (`audiobookshelf_data_dir`), no LUKS |
-| Livros baixados | `/mnt/media-stack/data/media/audiobooks`, a pasta em que o qBittorrent grava |
+| Baixados | `audiobooks` e `ebooks`, em `/mnt/media-stack/data/media`, as pastas em que o qBittorrent grava |
 | Stack | `/opt/audiobookshelf` |
 
 | Pasta no app | Quem grava | No backup |
 |---|---|---|
-| `/torrents` | o qBittorrent; o app só lê | não |
+| `/torrents` (audiolivros) | o qBittorrent; o app só lê | não |
+| `/ebooks` | o qBittorrent; o app só lê | não |
 | `/livros` | você, pela interface | sim |
 | `/podcasts` | o próprio app, por RSS | não |
 
-O `/torrents` é só leitura para o app não alterar nem apagar um arquivo que o
-qBittorrent ainda semeia. Apagar um livro baixado é no qBittorrent.
+As duas do qBittorrent são só leitura, para o app não alterar nem apagar um
+arquivo que ele ainda semeia. Apagar um livro baixado é no qBittorrent.
 
 ## Antes de aplicar
 
@@ -48,9 +49,14 @@ Não há segredo no SOPS: as contas ficam no banco do app.
    Confira: `ssh root@10.50.0.203 'wget -qO- http://10.50.0.203:13378/healthcheck'`
    mostra `OK`.
 
-2. **Dados.** Com backup a trazer, restaure antes de aplicar
-   (`docs/audiobookshelf-restore.md`): contas, bibliotecas e progresso voltam,
-   e os passos 4 e 5 não se aplicam.
+2. **Só ao reinstalar, com um backup já feito.** Na primeira instalação, pule
+   para o passo 3.
+
+   Num Pi novo ou reformatado, restaure antes de aplicar
+   (`docs/audiobookshelf-restore.md`). O app já sobe com as contas, as
+   bibliotecas e o progresso de antes, e por isso o passo 4 (criar o root) já
+   está feito. No 5, crie só a biblioteca que faltar: um backup antigo pode não
+   ter todas. Com a stack Arr também restaurada, o 6 e o 7 já estão feitos.
 
 3. **Aplicar no Pi e no Caddy** (o do Proxmox e o reserva do Pi leem a mesma
    rota):
@@ -73,38 +79,63 @@ Não há segredo no SOPS: as contas ficam no banco do app.
 
    Confira: a página inicial passa a pedir login.
 
-5. **Bibliotecas.** Em *Settings → Libraries → Add Library*, crie as três. É
+5. **Bibliotecas.** Em *Settings → Libraries → Add Library*, crie as quatro. É
    manual porque a lista mora no banco do app.
 
    | Nome | Tipo | Pasta |
    |---|---|---|
    | Baixados | *Books* | `/torrents` |
+   | E-books | *Books* | `/ebooks` |
    | Livros | *Books* | `/livros` |
    | Podcasts | *Podcasts* | `/podcasts` |
 
    Confira: em *Livros*, o botão de envio do topo aceita um livro, e ele
    aparece com capa e duração.
 
-6. **qBittorrent.** Em `https://qbittorrent.lab.nextlevelcode.pro`, crie a
-   categoria `audiobooks` com o caminho
-   `/mnt/media-stack/data/media/audiobooks`. É manual porque o qBittorrent
-   guarda as categorias na própria config. Ao adicionar um livro, escolha a
-   categoria e o modo de gerenciamento *Automatic*: no *Manual*, o caminho da
-   categoria é ignorado.
+6. **qBittorrent.** Em `https://qbittorrent.lab.nextlevelcode.pro`. É manual
+   porque ele guarda isto na própria config.
 
-   Em *Options → Downloads*, confira se *Keep incomplete torrents in* está
-   ligado. Sem ele, o app enxerga o livro pela metade durante o download.
+   1. Na barra lateral, em *Categories*, clique com o botão direito em *All* →
+      *Add category*. Crie as duas:
 
-   Confira: um livro terminado aparece na biblioteca *Baixados*. Se não
-   aparecer sozinho, use *Scan* na biblioteca.
+      | Nome | Caminho |
+      |---|---|
+      | `audiobooks` | `/mnt/media-stack/data/media/audiobooks` |
+      | `ebooks` | `/mnt/media-stack/data/media/ebooks` |
 
-7. **Celular.** No app Audiobookshelf, com o Tailscale ligado, aponte para
+   2. Na engrenagem, aba *Downloads*, seção *Saving Management*, ponha
+      *Default Torrent Management Mode* em *Automatic*. No *Manual*, o caminho
+      da categoria é ignorado, e o Prowlarr só manda a categoria.
+   3. Na mesma seção, confira que *Default Save Path* começa com
+      `/mnt/media-stack/data`. O modo vale para todo download novo: os do
+      Sonarr e do Radarr, se a categoria deles não tiver caminho, passam a uma
+      subpasta dessa, com o nome da categoria.
+   4. Na mesma seção, ligue a pasta de incompletos, que vem desligada, com o
+      caminho `/mnt/media-stack/data/incomplete`. Sem ela, o app enxerga o
+      livro pela metade durante o download.
+
+   Nenhum dos caminhos pode ficar em `/downloads`, o padrão da imagem: ele não
+   é um volume, e o que estiver lá some quando o container é recriado, como no
+   backup do Arr.
+
+7. **Prowlarr.** Em *Settings → Download Clients*, abra o qBittorrent (se
+   não estiver na lista, adicione: host `gluetun`, porta `8090`, usuário e senha
+   da interface dele). Em *Mapped Categories*, adicione a categoria `audiobooks` com
+   *Audio/Audiobook* (3030) e a `ebooks` com *Books/EBook* (7020). Sem o
+   mapeamento, o livro vai para a categoria padrão do cliente, fora das pastas
+   do app. É manual porque o Prowlarr guarda isto no próprio banco.
+
+   Confira: um livro baixado pela busca do Prowlarr mostra a categoria
+   certa no qBittorrent e, ao terminar, aparece em *Baixados* ou em
+   *E-books*. Se não aparecer sozinho, use *Scan* na biblioteca.
+
+8. **Celular.** No app Audiobookshelf, com o Tailscale ligado, aponte para
    `https://audiobook.lab.nextlevelcode.pro`.
 
    Confira: ouça um minuto no celular e abra o mesmo livro no navegador, que
    continua de onde parou. Para ouvir sem o Tailscale, baixe o livro no app.
 
-8. **Monitores, painel e primeiro backup.** O painel do Caddy só mostra o site
+9. **Monitores, painel e primeiro backup.** O painel do Caddy só mostra o site
    depois do `observabilidade.yml`:
 
    ```bash
@@ -126,8 +157,9 @@ consistente. Restore: `docs/audiobookshelf-restore.md`.
 Entram o banco (contas, bibliotecas, progresso), as capas e o `/livros`. Ficam
 de fora:
 
-- **`/torrents` e `/podcasts`:** dá para baixar de novo, e o áudio ocuparia a
-  cota do repositório. Livro que você não consegue repor vai no `/livros`.
+- **`/torrents`, `/ebooks` e `/podcasts`:** dá para baixar de novo, e
+  ocupariam a cota do repositório. Livro que você não consegue repor vai no
+  `/livros`.
 - **Cache, logs e os backups internos do app:** refeitos por ele, ou
   repetidos do que o Borg já leva.
 
@@ -140,14 +172,17 @@ ssh ubuntu@nextlevelcode.<tailnet>.ts.net sudo du -sh /mnt/secure/appdata/audiob
 ```
 
 Depois de enviar muitos livros de uma vez, rode o backup à mão, de dia (o
-comando do passo 8): às 02:30 ele poderia atrasar os dos outros hosts. O app
+comando do passo 9): às 02:30 ele poderia atrasar os dos outros hosts. O app
 fica parado enquanto o backup roda.
 
 ## Operação
 
+- **Instalou antes da pasta de e-books?** Reaplique o
+  `playbooks/audiobookshelf.yml --limit rpi`, crie a biblioteca *E-books*
+  (passo 5) e faça os passos 6 e 7.
 - **Atualizar:** a versão é exata, porque o app migra o banco ao subir.
 
-  1. Leia as notas da versão e faça um backup (passo 8).
+  1. Leia as notas da versão e faça um backup (passo 9).
   2. Anote o archive, que é a última linha de:
 
      ```bash
@@ -165,4 +200,8 @@ fica parado enquanto o backup roda.
 
 ## Limitações
 
-- A busca de livro é manual, no qBittorrent: não há um *arr de livros na stack.
+- A busca de livro é manual, no Prowlarr: não há um *arr de livros na stack.
+- **Sem recuperação de senha por e-mail.** O SMTP do app (*Settings → Email*) só
+  serve para mandar e-book a um leitor, como o Kindle, e por isso fica sem
+  configurar. A senha do root depende do KeePass; a dos outros usuários, o root
+  troca em *Settings → Users*.

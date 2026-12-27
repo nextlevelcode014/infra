@@ -8,9 +8,11 @@ audiobookshelf_image: ghcr.io/advplyr/audiobookshelf:2.37.2
 # livros (os próprios, enviados pela interface) e podcasts.
 audiobookshelf_data_dir: "{{ appdata_dir }}/audiobookshelf"
 
-# Onde o qBittorrent grava os livros baixados. É o caminho real, e não o
-# /mnt/media-stack: assim o role não depende do symlink da stack Arr.
+# Onde o qBittorrent grava os audiolivros e os e-books, uma pasta por
+# categoria. É o caminho real, e não o /mnt/media-stack: assim o role não
+# depende do symlink da stack Arr.
 audiobookshelf_torrents_dir: "{{ appdata_dir }}/mnt/media-stack/data/media/audiobooks"
+audiobookshelf_ebooks_dir: "{{ appdata_dir }}/mnt/media-stack/data/media/ebooks"
 
 # Porta para o Caddy, no IP Tailscale do Pi.
 audiobookshelf_web_port: 13378

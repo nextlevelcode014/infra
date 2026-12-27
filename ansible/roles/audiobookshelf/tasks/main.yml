@@ -7,7 +7,7 @@
     compose_stack_dir: "{{ audiobookshelf_dir }}"
 
 # Antes do up: diretório que falta o Docker cria como root, e o container
-# roda como puid. O dos torrents pode ainda não existir num Pi novo.
+# roda como puid. Os dos torrents podem ainda não existir num Pi novo.
 - name: Criar os diretórios de dados no volume cifrado
   ansible.builtin.file:
     path: "{{ item }}"
@@ -22,6 +22,7 @@
     - "{{ audiobookshelf_data_dir }}/livros"
     - "{{ audiobookshelf_data_dir }}/podcasts"
     - "{{ audiobookshelf_torrents_dir }}"
+    - "{{ audiobookshelf_ebooks_dir }}"
 
 - name: Subir o Audiobookshelf
   ansible.builtin.include_role:

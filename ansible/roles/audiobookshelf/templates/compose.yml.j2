@@ -19,6 +19,7 @@ services:
       - {{ audiobookshelf_data_dir }}/podcasts:/podcasts
       # Só leitura: o arquivo é do qBittorrent, que continua semeando dele.
       - {{ audiobookshelf_torrents_dir }}:/torrents:ro
+      - {{ audiobookshelf_ebooks_dir }}:/ebooks:ro
     # Só escreve nos volumes acima e no /tmp.
     read_only: true
     tmpfs: [/tmp]
