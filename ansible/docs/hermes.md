@@ -22,7 +22,9 @@ escolhidos à mão e ficam nos dados.
 Os comandos rodam da raiz do repo, no host. Os logs vão para a caixa de troca
 do agente (`~/.local/share/sbx-agente`), com a hora no nome.
 
-1. **Criar o LXC:**
+1. **Criar o LXC.** Se ele já existiu e sumiu do Proxmox e do state, tire antes o
+   bloco do 206 do `terraform/imports.tf` (importar o que não existe falha o
+   plano) e devolva-o no passo 9:
 
    ```bash
    log=~/.local/share/sbx-agente/hermes-plan-$(date +%H%M).log; (cd terraform && tofu plan -no-color -out=/tmp/hermes.plan) > "$log" 2>&1; grep -E '^Plan:|will be|must be' "$log"
@@ -38,7 +40,11 @@ do agente (`~/.local/share/sbx-agente`), com a hora no nome.
    O `hermes.plan` fica no `/tmp` de propósito: ele guarda dados do ambiente e
    não vai para a caixa de troca.
 
-2. **Configurar a base.** Se o Tailscale SSH pedir, reautentique antes com
+2. **Configurar a base.** Confira antes, em
+   [Settings → Keys](https://login.tailscale.com/admin/settings/keys), que a auth
+   key `vault_tailscale_authkey` ainda vale. Vencida, o playbook para com
+   `invalid key`: gere outra (`vars/segredos.example.yml` diz as opções), troque-a
+   no SOPS e repita. É manual porque a chave nasce no console. Se o Tailscale SSH pedir, reautentique antes com
    `ssh root@<proxmox_host> true`:
 
    ```bash
@@ -46,9 +52,10 @@ do agente (`~/.local/share/sbx-agente`), com a hora no nome.
    ```
 
    Confira: `failed=0`, e **Machines** mostra `hermes-lxc`.
-3. **Dar a tag.** No console, **Machines → hermes-lxc → Edit ACL tags**, só
-   `tag:proxmox-lxc`. É manual porque usa a sua sessão de administrador. A
-   ACL já libera a 8080 do Caddy para essa tag.
+3. **Conferir a tag.** Em **Machines**, o `hermes-lxc` mostra só
+   `tag:proxmox-lxc`, que vem da auth key. Se faltar, ponha em **Edit ACL
+   tags**. É manual porque usa a sua sessão de administrador. A ACL já libera
+   a 8080 do Caddy para essa tag.
 4. **Subir o Hermes, a rota e o painel do Caddy:**
 
    ```bash
@@ -93,10 +100,11 @@ do agente (`~/.local/share/sbx-agente`), com a hora no nome.
 8. **Fazer o primeiro backup:**
 
    ```bash
-   log=~/.local/share/sbx-agente/hermes-borg-$(date +%H%M).log; ssh -J root@<proxmox_host> root@10.50.0.206 'borgmatic -c /etc/borgmatic/hermes.yaml --verbosity 1 --stats' > "$log" 2>&1; tail -5 "$log"
+   log=~/.local/share/sbx-agente/hermes-borg-$(date +%H%M).log; ssh -J root@<proxmox_host> root@10.50.0.206 'borgmatic -c /etc/borgmatic/hermes.yaml --verbosity 1 --stats' 2>&1 | sed 's#/api/push/[^? ]*#/api/push/***#' > "$log"; tail -5 "$log"
    ```
 
-   Confira: sem `ERROR`, e o monitor *Backup Hermes* verde.
+   O `sed` tira do log o token do monitor. Confira: sem `ERROR`, e o monitor
+   *Backup Hermes* verde.
 9. **Trazer o LXC para o `imports.tf`,** num PR (`../../terraform/AGENTS.md`,
    "Como adicionar um container").
 

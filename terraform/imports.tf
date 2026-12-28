@@ -42,6 +42,11 @@ import {
 }
 
 import {
+  to = module.hermes.proxmox_virtual_environment_container.this
+  id = "${var.node_name}/206"
+}
+
+import {
   to = proxmox_virtual_environment_vm.forgejo_runner
   id = "${var.node_name}/${local.runner_rede.runner_vmid}"
 }

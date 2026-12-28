@@ -180,7 +180,7 @@ Feito uma vez por máquina.
    (cd terraform/hetzner && tofu init && tofu plan)
    ```
 
-   Sem state na pasta, o plano importa tudo (`7 to import` no Proxmox,
+   Sem state na pasta, o plano importa tudo (`8 to import` no Proxmox,
    `4 to import` na Hetzner com o piloto de correio ligado), cria os 8
    `ansible_host` e termina em `0 to destroy`. Os `to change` que vêm junto
    são campos que o import não lê e que só existem no state: `timeout_*`,

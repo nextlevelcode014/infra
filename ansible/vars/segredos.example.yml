@@ -22,8 +22,9 @@
 # community.proxmox.*
 # Mora no all.sops.yaml (ADR 0052): vault_proxmox_token_secret.
 
-# Chave de autorização reutilizável e sem expiração, gerada em
-# https://login.tailscale.com/admin/settings/oauth
+# Auth key do Tailscale, só usada quando um LXC entra na tailnet: reutilizável,
+# não efêmera e com tag:proxmox-lxc. Vale no máximo 90 dias: confira antes de
+# criar um LXC. Gerada em https://login.tailscale.com/admin/settings/keys
 # Mora no all.sops.yaml (ADR 0052): vault_tailscale_authkey.
 
 # Segredo estável de assinatura dos tokens. Gere com openssl rand -hex 32.

@@ -46,6 +46,9 @@ os dois divergem e a próxima colagem desfaz a edição.
 Aplicadas à mão no console → **Machines** → nó → **Edit ACL tags**. Confira o
 nome do nó antes: o nome MagicDNS pode diferir do hostname.
 
+LXC novo já entra com `tag:proxmox-lxc`, que vem da auth key. Falta à mão a
+segunda tag de quem tem duas, e no Caddy a troca por `tag:caddy`.
+
 | Nó | Tags |
 |---|---|
 | Raspberry Pi (o host) | `tag:pi` |
