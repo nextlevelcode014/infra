@@ -55,6 +55,11 @@ modelo.
 - **Passo a passo em ordem de execução.** Cada passo tem o comando literal e
   uma linha "Confira:" com o que deve aparecer. Passo manual (console, login,
   token, browser) leva uma linha dizendo por que não dá para automatizar.
+- **Log de saída longa vai para a caixa de troca do agente,** nunca para o
+  `/tmp`, com a hora no nome para uma repetição não apagar o anterior:
+  `log=~/.local/share/sbx-agente/<nome>-$(date +%H%M).log; <comando> > "$log" 2>&1; tail -5 "$log"`.
+  O agente lê o que está lá, então segredo, chave, `tfvars` e plano do OpenTofu
+  ficam fora dela.
 - **IP e porta pelo nome, nunca pelo valor:** `ts_ip`, `<proxmox_host>`. O
   repo é público, então tailnet e IPs Tailscale ficam cifrados no
   `all.sops.yaml` ([`docs/segredos.md`](../../docs/segredos.md)); nos comandos, o nome da tailnet aparece

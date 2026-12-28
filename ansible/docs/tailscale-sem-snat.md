@@ -51,7 +51,7 @@ De dentro de `ansible/`. Para um LXC só, acrescente `--limit <nome>`.
 2. **Aplique:**
 
    ```bash
-   ansible-playbook playbooks/tailscale-sem-snat.yml > /tmp/snat.log 2>&1; tail -10 /tmp/snat.log
+   log=~/.local/share/sbx-agente/snat-$(date +%H%M).log; ansible-playbook playbooks/tailscale-sem-snat.yml > "$log" 2>&1; tail -10 "$log"
    ```
 
    Confira: `failed=0`, com `changed=1` em cada LXC que estava com `false`.

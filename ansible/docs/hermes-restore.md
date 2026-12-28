@@ -20,13 +20,14 @@ memória, as skills e as conversas. O `hermes.yml` nunca restaura.
 
 ## Executar
 
-Em `ansible/`:
+Da raiz do repo, no host. O log vai para a caixa de troca do agente:
 
 ```bash
-ansible-playbook playbooks/hermes-restore.yml -e hermes_restore_confirmation=RESTORE_HERMES > /tmp/hermes-restore.log 2>&1; tail -5 /tmp/hermes-restore.log
+log=~/.local/share/sbx-agente/hermes-restore-$(date +%H%M).log; (cd ansible && ansible-playbook playbooks/hermes-restore.yml -e hermes_restore_confirmation=RESTORE_HERMES) > "$log" 2>&1; tail -5 "$log"
 ```
 
-Para usar outro archive, acrescente `-e borg_restore_archive=<nome>`, com o nome
+Para usar outro archive, acrescente `-e borg_restore_archive=<nome>` ao
+`ansible-playbook`, com o nome
 exato do `repo-list`.
 
 O playbook confere o `state.db` extraído antes de parar o Hermes e guarda os
@@ -34,8 +35,8 @@ dados atuais em `data.antes-restore-<data>`.
 
 ## Conferir
 
-1. `grep -E 'Archive restaurado|state.db \(' /tmp/hermes-restore.log` mostra o
-   archive usado e `ok`. `sem state.db` é um backup sem conversa nenhuma.
+1. `grep -E 'Archive restaurado|state.db \(' ~/.local/share/sbx-agente/hermes-restore-*.log`
+   mostra o archive usado e `ok`. `sem state.db` é um backup sem conversa nenhuma.
 2. `https://hermes.lab.nextlevelcode.pro` aceita a senha, e as conversas
    antigas aparecem.
 3. Reaplique `playbooks/hermes.yml`: ele confere de novo a saída e o endereço

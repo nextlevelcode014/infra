@@ -42,7 +42,7 @@ alguns segundos. Os clientes guardam as edições e reenviam depois.
    ```
 
    O playbook mostra o nome usado na task *Mostrar o archive escolhido*;
-   depois do restore, `grep 'Archive restaurado' /tmp/bol-restore.log`.
+   depois do restore, `grep 'Archive restaurado' ~/.local/share/sbx-agente/bol-restore-*.log`.
 3. **Fora das 02:45.** O backup da noite para e sobe o servidor; não rode
    o restore no mesmo horário.
 
@@ -51,9 +51,10 @@ alguns segundos. Os clientes guardam as edições e reenviam depois.
 Em `ansible/`:
 
 ```bash
+log=~/.local/share/sbx-agente/bol-restore-$(date +%H%M).log
 ansible-playbook playbooks/bread-of-life-restore.yml \
   -e bread_of_life_restore_confirmation=RESTORE_BREAD_OF_LIFE \
-  > /tmp/bol-restore.log 2>&1; tail -5 /tmp/bol-restore.log
+  > "$log" 2>&1; tail -5 "$log"
 ```
 
 O playbook extrai o archive numa área temporária, confere a integridade do

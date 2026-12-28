@@ -37,7 +37,7 @@ testada antes de o DNS mudar.
 1. **Publicar a primeira versão:**
 
    ```bash
-   ansible-playbook playbooks/site-publico.yml > /tmp/site.log 2>&1; tail -5 /tmp/site.log
+   log=~/.local/share/sbx-agente/site-$(date +%H%M).log; ansible-playbook playbooks/site-publico.yml > "$log" 2>&1; tail -5 "$log"
    ```
 
    Confira: `ssh hetzner@hetzner readlink /srv/site/atual` mostra
@@ -46,11 +46,11 @@ testada antes de o DNS mudar.
 2. **Pôr o bloco no Caddy.** Veja antes o que muda:
 
    ```bash
-   ansible-playbook playbooks/caddy-vps.yml --check --diff > /tmp/caddy-vps-check.log 2>&1; tail -5 /tmp/caddy-vps-check.log
+   log=~/.local/share/sbx-agente/caddy-vps-check-$(date +%H%M).log; ansible-playbook playbooks/caddy-vps.yml --check --diff > "$log" 2>&1; tail -5 "$log"
    ```
 
    ```bash
-   ansible-playbook playbooks/caddy-vps.yml > /tmp/caddy-vps.log 2>&1; tail -5 /tmp/caddy-vps.log
+   log=~/.local/share/sbx-agente/caddy-vps-$(date +%H%M).log; ansible-playbook playbooks/caddy-vps.yml > "$log" 2>&1; tail -5 "$log"
    ```
 
    Confira que `https://forge.nextlevelcode.pro` continua respondendo.
@@ -89,7 +89,7 @@ testada antes de o DNS mudar.
 5. **Criar o monitor** (*Site*, no grupo público):
 
    ```bash
-   ansible-playbook playbooks/uptime-kuma.yml > /tmp/kuma.log 2>&1; tail -5 /tmp/kuma.log
+   log=~/.local/share/sbx-agente/kuma-$(date +%H%M).log; ansible-playbook playbooks/uptime-kuma.yml > "$log" 2>&1; tail -5 "$log"
    ```
 
    Confira: o monitor *Site* fica verde no Uptime Kuma.
@@ -101,7 +101,7 @@ testada antes de o DNS mudar.
 Depois do merge no repo do site:
 
 ```bash
-ansible-playbook playbooks/site-publico.yml > /tmp/site.log 2>&1; tail -5 /tmp/site.log
+log=~/.local/share/sbx-agente/site-$(date +%H%M).log; ansible-playbook playbooks/site-publico.yml > "$log" 2>&1; tail -5 "$log"
 ```
 
 Rodar de novo sem commit novo não muda nada. O `--check` diz se há versão nova
