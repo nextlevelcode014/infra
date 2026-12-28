@@ -111,6 +111,11 @@ vaultwarden_domain: "vault.lab.nextlevelcode.pro"
 vaultwarden_dir: "/opt/vaultwarden"
 # Lido pelo deploy e pelo restore do Bread of Life.
 bread_of_life_dir: /opt/bread-of-life
+# Lido pelo deploy e pelo restore do Hermes.
+hermes_dir: /opt/hermes
+# Versão exata, com o digest que o projeto publica (ADR 0005). Atualizar:
+# docs/hermes.md, "Operação".
+hermes_image: "nousresearch/hermes-agent:v1.1.2@sha256:9f8dd7b15c93167a77a9fc0b72eca822d1ff35c322f5cdd0381c3bb18ca3d312"
 vaultwarden_admin_token: "{{ vault_vaultwarden_admin_token }}"
 
 # Borg — um repositório compartilhado, cada serviço com seu prefixo
@@ -154,6 +159,7 @@ borg_backup_times:
   pi: "02:30"
   bread-of-life: "02:45"
   hetzner: "03:00"
+  hermes: "03:15"
 borg_backup_time: "{{ borg_backup_times[inventory_hostname] | default('02:30') }}"
 # Cada backup avisa um monitor push no Uptime Kuma (grupo Backups) quando
 # termina ou falha. O token sai da senha do Borg + o nome do serviço: o host

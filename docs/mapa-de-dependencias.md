@@ -54,7 +54,7 @@ precisa dele. Quem tem muitas setas saindo é ponto único de falha.
 | Se cair... | Cai junto | Continua de pé | Doc |
 |---|---|---|---|
 | **Energia ou internet de casa** | Proxmox, Pi e tudo do `*.lab`; DNS da tailnet (AdGuard); `forge` dá 502 | VPS: o site, status page, Uptime Kuma (avisa por e-mail pelo Mailserver e pelo Matrix), Mailserver recebendo | — |
-| **Proxmox** | Forgejo, Vaultwarden, Bread of Life, runner e **todo o `*.lab`**, inclusive os sites do Pi (o curinga aponta para o `caddy-lxc`) | Pi e os serviços dele por IP Tailscale; VPS | [`pi-recuperacao.md`](../ansible/docs/pi-recuperacao.md) |
+| **Proxmox** | Forgejo, Vaultwarden, Bread of Life, Hermes, runner e **todo o `*.lab`**, inclusive os sites do Pi (o curinga aponta para o `caddy-lxc`) | Pi e os serviços dele por IP Tailscale; VPS | [`pi-recuperacao.md`](../ansible/docs/pi-recuperacao.md) |
 | **Pi reiniciado** (queda de luz, reboot) | Todos os containers do Pi até o `secure-unlock`, inclusive o **AdGuard**: LAN e tailnet ficam sem DNS | Proxmox e os LXCs (DNS próprio, ADR 0023); VPS | [`pi.md`](../ansible/docs/pi.md), "A cada boot" |
 | **Pi perdido** (SSD, hardware) | O mesmo, e os dados locais | Backups no BorgBase | [`pi-reconstrucao.md`](../ansible/docs/pi-reconstrucao.md) |
 | **Mailserver** | E-mail dos avisos do Uptime Kuma (`Cannot send notification to E-mail` no log; o aviso chega pelo Matrix, e o Grafana avisa a falha pelo ntfy) e do 2FA do Vaultwarden; correio de `nextlevelcode.pro` | O Uptime Kuma monitorando, a status page; o resto da VPS | [`mailserver.md`](../ansible/docs/mailserver.md) |

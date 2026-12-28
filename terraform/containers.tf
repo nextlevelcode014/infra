@@ -6,6 +6,7 @@
 #   pi-lab       -> vmid 203 -> 10.50.0.203  (staging do Raspberry Pi)
 #   bread-of-life -> vmid 204 -> 10.50.0.204
 #   observabilidade -> vmid 205 -> 10.50.0.205
+#   hermes       -> vmid 206 -> 10.50.0.206
 # O Ansible consome isso pelo grupo "lxc" (ver inventory.tf).
 
 module "caddy" {
@@ -153,4 +154,24 @@ output "pi_lab" {
 output "observabilidade" {
   description = "Container observabilidade IP"
   value       = module.observabilidade.ip_address
+}
+
+# Agente que executa comandos: o isolamento da rede fica no compose (ADR 0075).
+module "hermes" {
+  source           = "./modules/lxc"
+  node_name        = var.node_name
+  vm_id            = 206
+  hostname         = "hermes"
+  ip_address       = "10.50.0.206/24"
+  bridge           = local.lxc_bridge
+  gateway          = local.lxc_gateway
+  cores            = 2
+  memory           = 4096
+  disk_size        = 30
+  datastore_id     = "local-lvm"
+  template_file_id = local.ubuntu_template
+  template_type    = local.template_type
+  dns_servers      = local.dns_servers
+  ssh_public_key   = local.ssh_public_key
+  nesting          = true
 }

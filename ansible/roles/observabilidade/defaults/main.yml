@@ -125,7 +125,7 @@ observabilidade_loki_fontes:
 # (#170). As rotas do Pi vêm da mesma lista que o Caddyfile lê; site novo
 # feito à mão no Caddyfile entra aqui também, senão some do painel.
 observabilidade_caddy_proxmox_hosts: >-
-  {{ ['vault', 'grafana', 'ntfy', 'bread-of-life']
+  {{ ['vault', 'grafana', 'ntfy', 'bread-of-life', 'hermes']
      + caddy_lab_pi_routes | map(attribute='host') | list }}
 
 # Alvos de métricas fora do LXC. O LXC resolve nomes da tailnet (lxc_dns),

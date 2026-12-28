@@ -80,6 +80,8 @@ uptime_kuma_monitors:
   - {id: ntfy, group: proxmox, type: http, name: ntfy, url: "https://ntfy.lab.nextlevelcode.pro/v1/health"}
   # O Caddy só deixa os aparelhos e, no /health, a VPS (Caddyfile.j2).
   - {id: bread-of-life, group: proxmox, type: http, name: Bread of Life, url: "https://bread-of-life.lab.nextlevelcode.pro/health"}
+  # Só responde depois da senha do Webapp (docs/hermes.md).
+  - {id: hermes, group: proxmox, type: http, name: Hermes, url: "https://hermes.lab.nextlevelcode.pro/api/status"}
   - {id: forgejo-ssh, group: proxmox, type: port, name: "Forgejo (SSH)", hostname: "{{ forgejo_tailscale_ip }}", port: 2222}
 
   # --- VPS: o que a internet vê ---------------------------------------------
@@ -99,6 +101,7 @@ uptime_kuma_backups:
   immich: Immich
   uptime-kuma: Uptime Kuma
   bread-of-life: Bread of Life
+  hermes: Hermes
 
 # Reboot pendente há mais de 3 dias, apt-daily-upgrade falhando ou
 # repositório do apt quebrado (role reboot_watch): {inventory_hostname:
@@ -112,4 +115,5 @@ uptime_kuma_reboot_watch:
   forgejo: LXC Forgejo
   vaultwarden: LXC Vaultwarden
   bread-of-life: LXC Bread of Life
+  hermes: LXC Hermes
   observabilidade: LXC Observabilidade

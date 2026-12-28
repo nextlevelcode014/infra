@@ -1,0 +1,84 @@
+# Gerido pelo Ansible. O Hermes executa comandos por conta própria, então não
+# tem rede com saída (ADR 0075): entra-se pela entrada, sai-se pela saida.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  hermes:
+    image: {{ hermes_image }}
+    command: [gateway, run]
+    restart: unless-stopped
+    # A imagem começa como root, acerta o dono do /opt/data e passa ao
+    # usuário {{ hermes_uid }}; por isso sem user: e sem cap_drop.
+    security_opt: [no-new-privileges:true]
+    mem_limit: 3g
+    pids_limit: 1024
+    shm_size: 512m
+    environment:
+      HTTP_PROXY: &saida http://saida:4750
+      HTTPS_PROXY: *saida
+      http_proxy: *saida
+      https_proxy: *saida
+      NO_PROXY: &sem_proxy localhost,127.0.0.1,::1
+      no_proxy: *sem_proxy
+      # O fetch do Node só lê as variáveis acima com esta.
+      NODE_USE_ENV_PROXY: "1"
+    volumes:
+      - ./data:/opt/data
+    networks:
+      - entrada-interna
+      - saida-interna
+    depends_on:
+      - saida
+    logging: *logging
+
+  # Container numa rede interna não publica porta: quem publica é este.
+  entrada:
+    image: {{ hermes_entrada_image }}
+    restart: unless-stopped
+    volumes:
+      - ./entrada.Caddyfile:/etc/caddy/Caddyfile:ro
+    tmpfs:
+      - /data
+      - /config
+    ports:
+      - "{{ hermes_bind_ip }}:{{ hermes_porta }}:8080"
+    networks:
+      - entrada
+      - entrada-interna
+    logging: *logging
+
+  # Smokescreen: qualquer endereço público, nenhum privado nem da tailnet.
+  saida:
+    image: {{ hermes_saida_imagem }}
+    pull_policy: never
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - ./saida.yml:/etc/smokescreen/config.yml:ro
+      - ./saida-acl.yml:/etc/smokescreen/acl.yml:ro
+    networks:
+      - saida
+      - saida-interna
+    logging: *logging
+
+# isolated tira o IP do LXC das redes internas: sem ele, o Hermes alcançaria
+# pelo gateway o que escuta em todas as interfaces do LXC, como o SSH.
+networks:
+  entrada:
+  saida:
+  entrada-interna:
+    internal: true
+    driver_opts: &isolada
+      com.docker.network.bridge.gateway_mode_ipv4: isolated
+    ipam:
+      config:
+        - subnet: {{ hermes_entrada_subnet }}
+  saida-interna:
+    internal: true
+    driver_opts: *isolada

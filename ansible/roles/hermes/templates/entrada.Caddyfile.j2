@@ -1,0 +1,15 @@
+# Gerido pelo Ansible. Repassa ao Webapp o que o Caddy do Proxmox manda; o TLS
+# termina lá.
+{
+    admin off
+    auto_https off
+    servers {
+        # Quem chega é o Caddy do Proxmox, pela tailnet. Sem isto, o
+        # X-Forwarded-Proto viraria http e o cookie sairia sem Secure.
+        trusted_proxies static 100.64.0.0/10
+    }
+}
+
+:8080 {
+    reverse_proxy hermes:9120
+}

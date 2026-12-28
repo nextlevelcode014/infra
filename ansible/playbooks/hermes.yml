@@ -1,0 +1,6 @@
+---
+- name: Configurar o Hermes
+  hosts: "hermes:&lxc:!staging"
+  gather_facts: true
+  roles:
+    - hermes

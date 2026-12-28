@@ -1,0 +1,8 @@
+---
+# Operação destrutiva e explícita. O deploy normal é playbooks/hermes.yml, que
+# precisa ter rodado antes (docs/hermes-restore.md).
+- name: Restaurar o Hermes a partir do Borg
+  hosts: "hermes:&lxc:!staging"
+  gather_facts: false
+  roles:
+    - role: hermes_restore

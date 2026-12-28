@@ -1,0 +1,12 @@
+---
+hermes_restore_confirmation: ""
+hermes_restore_work_dir: /var/tmp/hermes-restore
+
+# A instância que recebe os dados (a do role hermes).
+hermes_restore_data_dir: "{{ hermes_dir }}/data"
+
+# Caminho do data/ dentro do archive (o Borg tira a barra inicial).
+hermes_restore_data_archive_path: "{{ hermes_dir | regex_replace('^/', '') }}/data"
+
+# Hostname da máquina cujos backups valem para o restore.
+hermes_restore_source_host: hermes

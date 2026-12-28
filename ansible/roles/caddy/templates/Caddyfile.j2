@@ -98,6 +98,12 @@
         }
     }
 
+    # Quem pede a senha é o próprio Hermes.
+    @hermes host hermes.{{ caddy_domain }}
+    handle @hermes {
+        reverse_proxy hermes-lxc:8080
+    }
+
     # --- Raspberry Pi: portas publicadas no IP Tailscale (caddy_lab_pi_routes) ---
 {% for route in caddy_lab_pi_routes %}
 

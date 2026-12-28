@@ -733,6 +733,9 @@ Ponha a versão em todos os lugares do
 `roles/observabilidade/files/saida/Dockerfile` (a URL e o diretório que o
 `tar` extrai) e o hash no `--checksum`. Leia o changelog antes: a
 linha v2 muda o formato do ACL. Depois de aplicar, `inv conferir-saida`.
+O Hermes usa o mesmo Dockerfile, com ACL própria
+(`roles/hermes/templates/saida-acl.yml.j2`): reaplique também
+`playbooks/hermes.yml`, que confere a saída dele.
 
 ## Backup
 

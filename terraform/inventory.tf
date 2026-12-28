@@ -75,3 +75,16 @@ resource "ansible_host" "observabilidade" {
     lxc_vmid                     = module.observabilidade.vm_id
   }
 }
+
+resource "ansible_host" "hermes" {
+  name   = "hermes"
+  groups = ["lxc"]
+
+  depends_on = [module.hermes]
+  variables = {
+    ansible_host                 = module.hermes.ip_address
+    ansible_user                 = "root"
+    ansible_ssh_private_key_file = "~/.ssh/id_ed25519.pub"
+    lxc_vmid                     = module.hermes.vm_id
+  }
+}

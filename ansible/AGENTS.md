@@ -85,6 +85,7 @@ Ficam de propósito: serão usados depois.
 | `playbooks/forgejo-repositorios.yml` | `localhost` | colaboradores, proteção de branches, preferências de merge e etiquetas pela API; execução própria, fora do `site.yml` |
 | `playbooks/vaultwarden.yml` | `vaultwarden` | stack do Vaultwarden + backup Borg |
 | `playbooks/bread-of-life.yml` | `bread-of-life` | sincronização Bread of Life, com HTTPS pelo Caddy do Proxmox e backup Borg (`docs/bread-of-life.md`) |
+| `playbooks/hermes.yml` | `hermes` | Hermes Agent, só com saída para a internet por proxy, e backup Borg (`docs/hermes.md`) |
 | `playbooks/observabilidade.yml` | `observabilidade` | Prometheus, Loki, Grafana (`grafana.lab`) com as regras de alerta, o ntfy dos avisos (`ntfy.lab`), a entrega do relatório pelo Matrix e o investigador, sem backup (ADR 0037, 0038, 0047 e 0048, [guia](docs/observabilidade.md)) |
 | `playbooks/pi.yml` | `pi_hosts` | base do Pi (LUKS, Docker, redes, disk-guard, watchdog) |
 | `playbooks/gluetun.yml` | `pi_hosts` | gateway VPN do Pi |
@@ -180,6 +181,7 @@ linha.
 | `forgejo_repositorios` | permissões, proteção, preferências de merge e etiquetas pela API, executado na estação de operação |
 | `vaultwarden` | compose do Vaultwarden |
 | `bread_of_life` | servidor de sincronização do Bread of Life e proxy HTTPS no Tailscale; backup Borg parando o servidor e conferindo o SQLite (`conferir-sqlite.sh`), que o restore também usa |
+| `hermes` | Hermes Agent em rede sem saída: entra-se por um Caddy, sai-se por um Smokescreen que recusa LAN e tailnet (ADR 0075); garante só as chaves do Webapp no `config.yaml` |
 | `pi_host` | base do Pi: LUKS no crypttab/fstab, `secure-unlock`, Docker com data-root cifrado, redes, disk-guard, watchdog de hardware no systemd (pula LXC) |
 | `secure_links` | symlinks para o LUKS de caminhos fixos que um compose usa fora dele (a stack Arr); recebe `secure_links_paths` |
 | `borg_client` | Borg + chave + senha + known_hosts + borgmatic com um timer por host; dependência de todo role com backup/restore. `tasks_from: backup` gera o config de um serviço (`docs/backup.md`) |

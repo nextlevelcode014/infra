@@ -111,6 +111,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0072](0072-slos-pelas-requisicoes-reais-dos-caddys.md) | Os SLOs saem das requisições reais dos Caddys, com alerta por ritmo de gasto | Aceita |
 | [0073](0073-site-estatico-no-caddy-da-vps.md) | O site é arquivo estático no Caddy da VPS, sem CDN, Anubis ou log de acesso | Aceita |
 | [0074](0074-audio-que-se-baixa-de-novo-fica-fora-do-backup.md) | Áudio que se baixa de novo fica fora do backup, e os livros próprios têm limite | Aceita |
+| [0075](0075-hermes-sem-rede-de-saida-e-com-proxy-para-a-internet.md) | O Hermes não tem rede de saída: só um proxy, que alcança a internet e recusa LAN e tailnet | Aceita |
 
 ## Modelo
 

@@ -1,0 +1,105 @@
+---
+- name: Exigir confirmação explícita do restore
+  ansible.builtin.assert:
+    that:
+      - hermes_restore_confirmation == "RESTORE_HERMES"
+    fail_msg: >-
+      Restore bloqueado. Execute o playbook com
+      -e hermes_restore_confirmation=RESTORE_HERMES somente depois de
+      confirmar que esta instância deve substituir os dados atuais.
+
+- name: Ver se o Hermes está instalado aqui
+  ansible.builtin.stat:
+    path: "{{ hermes_dir }}/compose.yml"
+  register: hermes_restore_instalado
+
+- name: Exigir o Hermes instalado antes de restaurar
+  ansible.builtin.assert:
+    that: hermes_restore_instalado.stat.exists
+    fail_msg: "Falta {{ hermes_dir }}/compose.yml. Instale antes com playbooks/hermes.yml."
+
+# O restore sobe o compose que está no host. Com a imagem de outra versão, ela
+# migraria o banco restaurado.
+- name: Ler o compose instalado
+  ansible.builtin.slurp:
+    src: "{{ hermes_dir }}/compose.yml"
+  register: hermes_restore_compose
+
+- name: Exigir a versão do código no compose instalado
+  ansible.builtin.assert:
+    that: hermes_image in (hermes_restore_compose.content | b64decode)
+    fail_msg: "O compose do host usa outra versão. Aplique antes playbooks/hermes.yml."
+
+- name: Extrair o backup do Hermes
+  ansible.builtin.include_role:
+    name: borg_restore
+  vars:
+    borg_restore_prefix: hermes
+    borg_restore_source_host: "{{ hermes_restore_source_host }}"
+    borg_restore_work_dir: "{{ hermes_restore_work_dir }}"
+    borg_restore_paths:
+      - "/{{ hermes_restore_data_archive_path }}"
+    borg_restore_required_files:
+      - "/{{ hermes_restore_data_archive_path }}/config.yaml"
+
+- name: Mostrar o archive escolhido
+  ansible.builtin.debug:
+    msg: "Archive restaurado: {{ borg_restore_archive }}"
+
+# Antes de parar o Hermes: uma cópia com erro não chega a substituir nada. Usa
+# o Python da imagem em uso, sem rede. Sem conversa nenhuma, não há state.db.
+- name: Conferir a integridade do SQLite extraído
+  ansible.builtin.shell: |
+    set -eu
+    dados="{{ hermes_restore_work_dir }}/extracted/{{ hermes_restore_data_archive_path }}"
+    [ -e "$dados/state.db" ] || { echo "sem state.db"; exit 0; }
+    docker run --rm --network none --entrypoint /opt/hermes/.venv/bin/python \
+      -v "$dados:/dados" "{{ hermes_image }}" -c '
+    import sqlite3, sys
+    r = sqlite3.connect("/dados/state.db").execute("PRAGMA integrity_check").fetchone()[0]
+    print(r)
+    sys.exit(r != "ok")'
+  register: hermes_restore_sqlite
+  changed_when: false
+
+- name: Mostrar o resultado do SQLite
+  ansible.builtin.debug:
+    msg: "state.db (as conversas): {{ hermes_restore_sqlite.stdout }}"
+
+- name: Parar o Hermes antes de substituir os dados
+  community.docker.docker_compose_v2:
+    project_src: "{{ hermes_dir }}"
+    files: [compose.yml]
+    state: stopped
+
+# Guardado, não apagado: um restore de archive errado ainda tem volta.
+- name: Guardar os dados atuais ao lado
+  ansible.builtin.shell: |
+    set -eu
+    if [ -e "{{ hermes_restore_data_dir }}" ]; then
+      mv "{{ hermes_restore_data_dir }}" "{{ hermes_restore_data_dir }}.antes-restore-$(date +%Y%m%d-%H%M%S)"
+    fi
+  changed_when: true
+
+# cp -a mantém dono e modo do archive.
+- name: Restaurar os dados
+  ansible.builtin.command:
+    argv:
+      - cp
+      - -a
+      - "{{ hermes_restore_work_dir }}/extracted/{{ hermes_restore_data_archive_path }}"
+      - "{{ hermes_restore_data_dir }}"
+  changed_when: true
+
+- name: Subir o Hermes restaurado
+  community.docker.docker_compose_v2:
+    project_src: "{{ hermes_dir }}"
+    files: [compose.yml]
+    state: present
+    pull: never
+    wait: true
+
+- name: Remover a área temporária do restore
+  ansible.builtin.file:
+    path: "{{ hermes_restore_work_dir }}"
+    state: absent

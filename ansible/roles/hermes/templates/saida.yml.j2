@@ -1,0 +1,11 @@
+# Gerido pelo Ansible. Configuração do Smokescreen, a única saída do Hermes
+# (ADR 0075). O nome é resolvido aqui, e o IP que resultar é que é conferido:
+# um domínio público que aponte para um IP interno também é recusado.
+ip: 0.0.0.0
+port: 4750
+allow_missing_role: true
+acl_file: /etc/smokescreen/acl.yml
+deny_ranges:
+{% for faixa in hermes_saida_faixas_negadas %}
+  - {{ faixa }}
+{% endfor %}

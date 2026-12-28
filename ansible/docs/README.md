@@ -35,6 +35,7 @@ modelo.
 | Exit node | Pi | `exit-node.md` | — |
 | FMD | Pi | `fmd.md` | `fmd-restore.md` |
 | Forgejo | LXC | `forgejo.md` | `forgejo-restore.md` |
+| Hermes | LXC | `hermes.md` | `hermes-restore.md` |
 | gluetun | Pi | `gluetun.md` | — |
 | Immich | Pi | `immich.md` | — |
 | Nextcloud AIO | Pi | `nextcloud.md` | seção no próprio doc (pelo AIO) |

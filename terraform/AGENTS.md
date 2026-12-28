@@ -32,12 +32,13 @@ Todo container gerenciado aqui usa a **faixa 200-299**, e hostname, VMID e
 | pi-lab | 203 | 10.50.0.203 | staging do Raspberry Pi: grupos `staging` + `pi_staging`, volume `/mnt/secure` no papel do LUKS |
 | bread-of-life | 204 | 10.50.0.204 | sincronização privada do Bread of Life |
 | observabilidade | 205 | 10.50.0.205 | Prometheus, Loki, Grafana e o ntfy dos avisos |
+| hermes | 206 | 10.50.0.206 | Hermes Agent, só com saída para a internet |
 
 `pi_staging` fica sob `pi_hosts` no Ansible, o grupo que recebe os playbooks
 do Raspberry Pi.
 
 O módulo `lxc` **valida** a faixa e falha o plano se você sair dela. Próximo
-container livre: `206`.
+container livre: `207`.
 
 Rede padrão (`local.tf`): bridge `vmbr1`, só do Proxmox, gateway
 `10.50.0.1` (o próprio Proxmox, com NAT para fora), bootstrap DNS4EU Unfiltered
@@ -52,7 +53,7 @@ Da sua máquina não há rota até `10.50.0.0/24`: o SSH salta pelo Proxmox
 (ADR 0009, `../ansible/docs/proxmox.md`, "Rede dos LXCs").
 
 `destroy` apaga o container **e os discos** (`purge_on_destroy`). Forgejo,
-Vaultwarden e Bread of Life guardam dados reais ali, e a volta é o restore do
+Vaultwarden, Bread of Life e Hermes guardam dados reais ali, e a volta é o restore do
 Borg (`../ansible/docs/`): confirme antes de destruir em produção.
 
 ## VM do runner
@@ -180,7 +181,7 @@ Feito uma vez por máquina.
    ```
 
    Sem state na pasta, o plano importa tudo (`7 to import` no Proxmox,
-   `4 to import` na Hetzner com o piloto de correio ligado), cria os 7
+   `4 to import` na Hetzner com o piloto de correio ligado), cria os 8
    `ansible_host` e termina em `0 to destroy`. Os `to change` que vêm junto
    são campos que o import não lê e que só existem no state: `timeout_*`,
    `vm_id`, `reboot_after_update` e o `timeout` do `agent` no Proxmox,

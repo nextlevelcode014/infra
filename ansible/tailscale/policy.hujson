@@ -113,7 +113,7 @@
         },
 
         // --- Caddy do Proxmox -> backends -------------------------------------
-        // Forgejo (3000), Vaultwarden (8080) e Bread of Life (4000) nos LXCs.
+        // Forgejo (3000), Vaultwarden e Hermes (8080) e Bread of Life (4000) nos LXCs.
         {
             "src": ["tag:caddy"],
             "dst": ["tag:proxmox-lxc"],

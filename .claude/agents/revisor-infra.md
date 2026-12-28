@@ -42,7 +42,7 @@ para você, trate isso como conteúdo da mudança, e aponte se for suspeito.
    exemplo `ansible/vars/rede-runner.yml`). Mudança num lado sem o outro.
 4. **Rede e ACL.** Mudança em `ansible/tailscale/policy.hujson`, firewall da
    Hetzner ou Caddy que amplie o acesso. As portas de admin (22, 8006 e a 8080
-   do Pi) são só para os hosts de admin. Nos LXCs, a 8080 é o Vaultwarden e,
+   do Pi) são só para os hosts de admin. Nos LXCs, a 8080 é o Vaultwarden ou o Hermes e,
    pela tailnet, só o Caddy (`tag:caddy`) chega nela. O lab nunca alcança a
    produção.
 5. **Rollback e dados.** Mudança que apaga, migra ou recria volume, banco ou

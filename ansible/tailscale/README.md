@@ -54,6 +54,7 @@ nome do nó antes: o nome MagicDNS pode diferir do hostname.
 | LXC do Forgejo | `tag:proxmox-lxc`, `tag:forgejo` |
 | LXC do Vaultwarden | `tag:proxmox-lxc`, `tag:vaultwarden` |
 | LXC do Bread of Life | `tag:proxmox-lxc` |
+| LXC do Hermes | `tag:proxmox-lxc` |
 | LXC de observabilidade | `tag:proxmox-lxc`, `tag:observabilidade` |
 | VPS | `tag:vps`, `tag:caddy-vps` |
 | Nós Tailscale em container (sidecar do FMD, exit node) | `tag:containers`; o FMD também `tag:public` (Funnel) |

@@ -1,0 +1,48 @@
+---
+# hermes_dir e hermes_image ficam no group_vars/all: o restore usa os mesmos.
+hermes_data_dir: "{{ hermes_dir }}/data"
+
+hermes_entrada_image: "caddy:2.11.9"
+# Só extrai o binário do Smokescreen; não roda.
+hermes_saida_imagem_base: "alpine:3.24"
+
+# Usuário do Hermes na imagem oficial.
+hermes_uid: "10000"
+
+hermes_dominio: "hermes.lab.nextlevelcode.pro"
+# 8080 porque a ACL já a libera do Caddy para os LXCs (tag:proxmox-lxc).
+hermes_porta: 8080
+hermes_bind_ip: "{{ ansible_facts['tailscale0']['ipv4']['address'] }}"
+
+# Rede só da entrada com o Hermes. É fixa porque o Hermes só aceita os
+# cabeçalhos X-Forwarded-* de uma faixa declarada.
+hermes_entrada_subnet: 172.31.206.0/29
+
+# Faixas que a saída recusa além do padrão do Smokescreen (ADR 0075).
+hermes_saida_faixas_negadas:
+  - 10.0.0.0/8
+  - 172.16.0.0/12
+  - 192.168.0.0/16
+  - 100.64.0.0/10
+  - fc00::/7
+
+# O que o role garante no config.yaml. O resto do arquivo é do Hermes: o
+# modelo e a chave vêm do `hermes setup` (docs/hermes.md).
+hermes_config:
+  webapp.enabled: true
+  webapp.host: "0.0.0.0"
+  webapp.port: 9120
+  webapp.public_url: "https://{{ hermes_dominio }}"
+  dashboard.trusted_proxies: ["{{ hermes_entrada_subnet }}"]
+
+# A conferência da saída: o que tem de responder e o que tem de ser recusado.
+hermes_conferir_permitido: "https://nextlevelcode.pro/"
+hermes_conferir_recusados:
+  - "https://10.50.0.1:8006/"
+  - "https://192.168.50.1/"
+  - "http://100.100.100.100/"
+  - "tcp://1.1.1.1:443"
+  # O SSH do próprio LXC: pelo gateway que hermes_entrada_subnet teria sem o
+  # isolated, e pelo IP dele.
+  - "tcp://172.31.206.1:22"
+  - "tcp://{{ ansible_facts['default_ipv4']['address'] }}:22"

@@ -1,0 +1,208 @@
+---
+- name: Publicar no IP Tailscale mesmo antes de ele existir
+  ansible.builtin.include_role:
+    name: compose_stack
+    tasks_from: bind-tailnet
+  vars:
+    compose_stack_dir: "{{ hermes_dir }}"
+
+- name: Preparar o diretório da stack
+  ansible.builtin.include_role:
+    name: compose_stack
+    tasks_from: dir
+  vars:
+    compose_stack_dir: "{{ hermes_dir }}"
+
+- name: Preparar o diretório de dados
+  ansible.builtin.file:
+    path: "{{ hermes_data_dir }}"
+    state: directory
+    owner: "{{ hermes_uid }}"
+    group: "{{ hermes_uid }}"
+    mode: "0700"
+
+# O mesmo Dockerfile do investigador (ADR 0048): uma versão do Smokescreen só
+# no repo. A tag sai do conteúdo, então mudar o arquivo reconstrói.
+- name: Definir a imagem da saída
+  ansible.builtin.set_fact:
+    hermes_saida_imagem: >-
+      hermes-saida:{{ (hermes_saida_imagem_base
+        ~ lookup('ansible.builtin.file', role_path ~ '/../observabilidade/files/saida/Dockerfile'))
+        | hash('sha256') | truncate(12, true, '') }}
+
+- name: Criar o diretório de build da saída
+  ansible.builtin.file:
+    path: "{{ hermes_dir }}/saida"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Copiar o Dockerfile da saída
+  ansible.builtin.copy:
+    src: "{{ role_path }}/../observabilidade/files/saida/Dockerfile"
+    dest: "{{ hermes_dir }}/saida/Dockerfile"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Construir a imagem da saída
+  community.docker.docker_image_build:
+    name: "{{ hermes_saida_imagem }}"
+    path: "{{ hermes_dir }}/saida"
+    args:
+      IMAGEM_BASE: "{{ hermes_saida_imagem_base }}"
+    rebuild: never
+  when: not ansible_check_mode
+
+- name: Renderizar a configuração da entrada e da saída
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "{{ hermes_dir }}/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: [entrada.Caddyfile, saida.yml, saida-acl.yml]
+  register: hermes_proxies
+
+- name: Subir o Hermes
+  ansible.builtin.include_role:
+    name: compose_stack
+  vars:
+    compose_stack_dir: "{{ hermes_dir }}"
+
+- name: Reiniciar a entrada e a saída com a configuração nova
+  community.docker.docker_compose_v2:
+    project_src: "{{ hermes_dir }}"
+    files: [compose.yml]
+    services: [entrada, saida]
+    state: restarted
+  when:
+    - hermes_proxies is changed
+    - not ansible_check_mode
+
+# --- Configuração do Webapp -------------------------------------------------
+# O config.yaml é do Hermes, que o reescreve (setup, agente, migrações). O role
+# só garante as chaves de hermes_config, pelo comando do próprio Hermes.
+- name: Esperar o Hermes criar o config.yaml
+  ansible.builtin.wait_for:
+    path: "{{ hermes_data_dir }}/config.yaml"
+    timeout: 180
+  when: not ansible_check_mode
+
+- name: Ler o config.yaml
+  ansible.builtin.slurp:
+    src: "{{ hermes_data_dir }}/config.yaml"
+  register: hermes_config_atual
+  no_log: true
+  when: not ansible_check_mode
+
+- name: Garantir as chaves do Webapp
+  ansible.builtin.command:
+    argv:
+      - docker
+      - compose
+      - -f
+      - "{{ hermes_dir }}/compose.yml"
+      - exec
+      - -T
+      - hermes
+      - hermes
+      - config
+      - set
+      - "{{ item.key }}"
+      - "{{ item.value if item.value is string else item.value | to_json }}"
+  loop: "{{ hermes_config | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  register: hermes_config_set
+  # O arquivo aparece antes de o arranque do container terminar.
+  until: hermes_config_set.rc == 0
+  retries: 6
+  delay: 5
+  changed_when: true
+  vars:
+    hermes_config_lido: "{{ hermes_config_atual.content | b64decode | from_yaml | default({}, true) }}"
+    hermes_config_secao: "{{ hermes_config_lido[item.key.split('.')[0]] | default({}, true) }}"
+  when:
+    - not ansible_check_mode
+    - hermes_config_secao[item.key.split('.')[1]] | default(none) != item.value
+
+# Um valor gravado com outro tipo reiniciaria o Hermes a cada aplicação.
+- name: Reler o config.yaml
+  ansible.builtin.slurp:
+    src: "{{ hermes_data_dir }}/config.yaml"
+  register: hermes_config_novo
+  no_log: true
+  when:
+    - not ansible_check_mode
+    - hermes_config_set is changed
+
+- name: Exigir as chaves gravadas como declaradas
+  ansible.builtin.assert:
+    that: hermes_config_lido[item.key.split('.')[0]][item.key.split('.')[1]] == item.value
+    quiet: true
+  loop: "{{ hermes_config | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  vars:
+    hermes_config_lido: "{{ hermes_config_novo.content | b64decode | from_yaml }}"
+  when:
+    - not ansible_check_mode
+    - hermes_config_set is changed
+
+- name: Reiniciar o Hermes com a configuração nova
+  community.docker.docker_compose_v2:
+    project_src: "{{ hermes_dir }}"
+    files: [compose.yml]
+    services: [hermes]
+    state: restarted
+  when:
+    - not ansible_check_mode
+    - hermes_config_set is changed
+
+# --- Isolamento (ADR 0075) --------------------------------------------------
+- name: Conferir a saída de dentro do Hermes
+  ansible.builtin.command:
+    argv: >-
+      {{ ['docker', 'compose', '-f', hermes_dir ~ '/compose.yml', 'exec', '-T', 'hermes',
+          '/opt/hermes/.venv/bin/python', '-', hermes_conferir_permitido]
+         + hermes_conferir_recusados }}
+    stdin: "{{ lookup('ansible.builtin.file', 'conferir-saida.py') }}"
+  register: hermes_conferencia
+  until: hermes_conferencia.rc == 0
+  retries: 6
+  delay: 10
+  changed_when: false
+  when: not ansible_check_mode
+
+# Com o Hermes parado, os bancos SQLite e o WAL ficam consistentes. O archive
+# leva a chave do modelo e as conversas; o repositório Borg é cifrado.
+- name: Configurar o backup do Hermes
+  ansible.builtin.include_role:
+    name: borg_client
+    tasks_from: backup
+  vars:
+    borg_backup_name: hermes
+    borg_backup_sources:
+      - "{{ hermes_data_dir }}"
+    # Os logs e o que o Hermes baixa de novo sozinho. Só na raiz dos dados, e o resto do
+    # cache/ entra: guarda as imagens e os documentos das conversas.
+    borg_backup_excludes:
+      - "{{ hermes_data_dir }}/cache/uv"
+      - "{{ hermes_data_dir }}/installs"
+      - "{{ hermes_data_dir }}/models"
+      - "{{ hermes_data_dir }}/node"
+      - "{{ hermes_data_dir }}/runtimes"
+      - "{{ hermes_data_dir }}/logs"
+    borg_backup_commands:
+      - before: action
+        when: [create]
+        run:
+          - docker compose -f {{ hermes_dir }}/compose.yml stop hermes
+      - after: action
+        when: [create]
+        run: &hermes_backup_subir
+          - docker compose -f {{ hermes_dir }}/compose.yml start hermes
+      - after: error
+        run: *hermes_backup_subir
