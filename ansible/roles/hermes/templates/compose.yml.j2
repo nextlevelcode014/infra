@@ -18,6 +18,10 @@ services:
     pids_limit: 1024
     shm_size: 512m
     environment:
+      # Os agendamentos do Hermes seguem a primeira; os programas que ele roda, a
+      # segunda. Sem elas, a imagem fica em UTC.
+      HERMES_TIMEZONE: {{ timezone }}
+      TZ: {{ timezone }}
       HTTP_PROXY: &saida http://saida:4750
       HTTPS_PROXY: *saida
       http_proxy: *saida

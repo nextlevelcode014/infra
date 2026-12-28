@@ -127,6 +127,16 @@ docker compose -f /opt/hermes/compose.yml logs --since 10m saida | grep -i '"all
 Recusa de IP interno é o esperado. Sem linha nenhuma, o programa não usa o
 proxy.
 
+**Fuso.** Vem da variável `timezone` do Ansible. Não o defina no Hermes: o do
+`config.yaml` venceria. Depois de mudar, veja a hora e os agendamentos:
+
+```bash
+ssh -J root@<proxmox_host> root@10.50.0.206 'cd /opt/hermes && docker compose exec -T hermes date && docker compose exec -T hermes hermes cron list'
+```
+
+Confira: a hora é a local. O Hermes acerta sozinho os agendamentos repetidos. O
+de data única guarda o horário antigo: apague-o e crie de novo.
+
 **Atualizar.** Leia as notas da versão e pegue o digest, na sua máquina:
 
 ```bash
