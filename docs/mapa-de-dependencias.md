@@ -32,6 +32,7 @@ flowchart TD
         ANUBIS["Caddy + Anubis<br/>forge, site e status públicos"]
         KUMA["Uptime Kuma"]
         MAIL["Mailserver"]
+        TUW["Matrix (Tuwunel)"]
     end
 
     PVE --> CADDY & FJ & VW
@@ -39,11 +40,12 @@ flowchart TD
     CF -- "*.lab aponta para" --> CADDY
     CADDY -- "rotas do Pi" --> PISVC
     TS --> CADDY & FJ & VW & PI & ANUBIS & KUMA & MAIL
+    ANUBIS -- "site e rota" --> TUW
     ANUBIS -- "pela tailnet" --> FJ
     MAIL -- "e-mail dos avisos" --> KUMA
     MX -- "avisos pelo Matrix" --> KUMA
     VW -- "2FA por e-mail" --> MAIL
-    FJ & VW & PISVC & MAIL & KUMA -- borgmatic --> BB
+    FJ & VW & PISVC & MAIL & KUMA & TUW -- borgmatic --> BB
 ```
 
 Leitura do desenho: uma seta sai de quem é necessário e chega em quem
@@ -59,7 +61,7 @@ precisa dele. Quem tem muitas setas saindo é ponto único de falha.
 | **Pi perdido** (SSD, hardware) | O mesmo, e os dados locais | Backups no BorgBase | [`pi-reconstrucao.md`](../ansible/docs/pi-reconstrucao.md) |
 | **Mailserver** | E-mail dos avisos do Uptime Kuma (`Cannot send notification to E-mail` no log; o aviso chega pelo Matrix, e o Grafana avisa a falha pelo ntfy) e do 2FA do Vaultwarden; correio de `nextlevelcode.pro` | O Uptime Kuma monitorando, a status page; o resto da VPS | [`mailserver.md`](../ansible/docs/mailserver.md) |
 | **matrix.org** | Avisos do Uptime Kuma pelo Matrix (`Cannot send notification to Matrix` no log; o Grafana avisa a falha pelo ntfy) | O e-mail dos avisos | [`uptime-kuma.md`](../ansible/docs/uptime-kuma.md), "Aviso pelo Matrix" |
-| **VPS** | `forge` público, o site, status page, Uptime Kuma (**ninguém avisa** que algo caiu), Mailserver, sites `*.lab` da VPS | Tudo de casa, pela tailnet | [`vps.md`](../ansible/docs/vps.md), "VPS nova" |
+| **VPS** | `forge` público, o site, status page, Uptime Kuma (**ninguém avisa** que algo caiu), Mailserver, Matrix, sites `*.lab` da VPS | Tudo de casa, pela tailnet | [`vps.md`](../ansible/docs/vps.md), "VPS nova" |
 | **Tailscale** (serviço ou sua conta) | Todo acesso privado: `*.lab`, Vaultwarden, SSH, Git, IMAP/SMTP dos clientes de correio (ADR 0028), Ansible | O que é público: `forge`, o site, status page, Funnel do FMD; os consoles externos | — |
 | **Cloudflare** | Resolução de todos os nomes, inclusive o MX; renovação de certificado (DNS-01) | Os serviços em si, por IP Tailscale ou `<host>.<tailnet>.ts.net` | — |
 | **Desktop de operação** | Rodar Ansible e OpenTofu (chave age do SOPS, `tfvars`, state do OpenTofu) | Toda a infra, que não depende dele para rodar | [`maquina-nova.md`](maquina-nova.md) |
@@ -73,6 +75,7 @@ Aparelho fora da tailnet (emprestado, celular novo, Tailscale fora):
 |---|---|
 | `https://status.nextlevelcode.pro` (status page) | Qualquer `*.lab.nextlevelcode.pro` |
 | `https://forge.nextlevelcode.pro` (leitura, atrás do Anubis) | `git push`/`pull` por SSH (`forgejo-lxc:2222`) |
+| `https://matrix.nextlevelcode.pro` (conversas no Matrix) | — |
 | `https://fmd.<tailnet>.ts.net` (Funnel do FMD) | Vaultwarden (só pelo Caddy interno) |
 | Consoles: Tailscale, Cloudflare, Hetzner, BorgBase | SSH em qualquer máquina |
 | E-mail chegando no MX (o servidor recebe) | Ler e enviar pelo Mailserver (IMAP/SMTP só pela tailnet) |

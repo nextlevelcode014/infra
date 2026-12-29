@@ -1,0 +1,81 @@
+---
+# Usuário fora do grupo docker de propósito: estar nele equivale a root sem
+# senha. Na VPS, docker roda com sudo.
+- name: Instalar Docker
+  ansible.builtin.include_role:
+    name: geerlingguy.docker
+  vars:
+    docker_users: []
+
+- name: Preparar o diretório da stack
+  ansible.builtin.include_role:
+    name: compose_stack
+    tasks_from: dir
+  vars:
+    compose_stack_dir: "{{ tuwunel_dir }}"
+
+- name: Preparar o diretório de dados
+  ansible.builtin.file:
+    path: "{{ tuwunel_data_dir }}"
+    state: directory
+    owner: "{{ tuwunel_uid }}"
+    group: "{{ tuwunel_uid }}"
+    mode: "0700"
+
+- name: Renderizar a configuração
+  ansible.builtin.template:
+    src: tuwunel.toml.j2
+    dest: "{{ tuwunel_dir }}/tuwunel.toml"
+    owner: root
+    group: "{{ tuwunel_uid }}"
+    mode: "0640"
+
+- name: Subir o Tuwunel
+  ansible.builtin.include_role:
+    name: compose_stack
+  vars:
+    compose_stack_dir: "{{ tuwunel_dir }}"
+
+# As duas premissas do ADR 0078, conferidas no servidor que está no ar.
+- name: Conferir o cadastro fechado e a federação desligada
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ tuwunel_porta }}{{ item.caminho }}"
+    method: "{{ item.metodo }}"
+    body_format: json
+    body: "{{ {} if item.metodo == 'POST' else omit }}"
+    status_code: 403
+    headers:
+      X-Forwarded-For: 127.0.0.1
+  register: tuwunel_conferencia
+  until: tuwunel_conferencia.status == 403
+  retries: 12
+  delay: 5
+  loop:
+    - {metodo: POST, caminho: /_matrix/client/v3/register}
+    - {metodo: GET, caminho: /_matrix/federation/v1/version}
+  loop_control:
+    label: "{{ item.caminho }}"
+  when: not ansible_check_mode
+
+# Com o servidor parado, o banco e a mídia (os dois em data/) saem do mesmo
+# instante. O archive leva os hashes das senhas e as mensagens sem cifra; o
+# repositório Borg é cifrado.
+- name: Configurar o backup do Tuwunel
+  ansible.builtin.include_role:
+    name: borg_client
+    tasks_from: backup
+  vars:
+    borg_backup_name: tuwunel
+    borg_backup_sources:
+      - "{{ tuwunel_data_dir }}"
+    borg_backup_commands:
+      - before: action
+        when: [create]
+        run:
+          - docker compose -f {{ tuwunel_dir }}/compose.yml stop tuwunel
+      - after: action
+        when: [create]
+        run: &tuwunel_backup_subir
+          - docker compose -f {{ tuwunel_dir }}/compose.yml start tuwunel
+      - after: error
+        run: *tuwunel_backup_subir

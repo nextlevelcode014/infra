@@ -38,6 +38,7 @@ modelo.
 | Hermes | LXC | `hermes.md` | `hermes-restore.md` |
 | gluetun | Pi | `gluetun.md` | — |
 | Immich | Pi | `immich.md` | — |
+| Matrix (Tuwunel) | VPS | `tuwunel.md` | `tuwunel-restore.md` |
 | Nextcloud AIO | Pi | `nextcloud.md` | seção no próprio doc (pelo AIO) |
 | Observabilidade | LXC (e Alloy na VPS) | `observabilidade.md` | — (sem backup, ADR 0037) |
 | SearXNG | Pi | `searxng.md` | — |

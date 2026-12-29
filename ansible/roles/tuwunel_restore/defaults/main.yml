@@ -1,0 +1,27 @@
+---
+tuwunel_restore_confirmation: ""
+tuwunel_restore_work_dir: /var/tmp/tuwunel-restore
+
+# A instância que recebe os dados (a do role tuwunel).
+tuwunel_restore_data_dir: "{{ tuwunel_dir }}/data"
+
+# Caminho do data/ dentro do archive (o Borg tira a barra inicial).
+tuwunel_restore_data_archive_path: "{{ tuwunel_dir | regex_replace('^/', '') }}/data"
+
+# Hostname da máquina cujos backups valem para o restore.
+tuwunel_restore_source_host: hetzner
+
+# O Tuwunel rodando sobre a cópia extraída, sem rede, para conferir e preparar.
+tuwunel_restore_docker:
+  - docker
+  - run
+  - --rm
+  - --network=none
+  - --read-only
+  - --cap-drop=ALL
+  - --security-opt=no-new-privileges:true
+  - "--user={{ tuwunel_uid }}:{{ tuwunel_uid }}"
+  - --env=TUWUNEL_CONFIG=/etc/tuwunel.toml
+  - "--volume={{ tuwunel_dir }}/tuwunel.toml:/etc/tuwunel.toml:ro"
+  - "--volume={{ tuwunel_restore_work_dir }}/extracted/{{ tuwunel_restore_data_archive_path }}:/var/lib/tuwunel"
+  - "{{ tuwunel_image }}"

@@ -1,0 +1,8 @@
+---
+# Operação destrutiva e explícita. O deploy normal é playbooks/tuwunel.yml, que
+# precisa ter rodado antes (docs/tuwunel-restore.md).
+- name: Restaurar o Tuwunel a partir do Borg
+  hosts: vps
+  gather_facts: false
+  roles:
+    - role: tuwunel_restore

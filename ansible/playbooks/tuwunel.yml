@@ -1,0 +1,9 @@
+---
+# Servidor Matrix próprio, na VPS. Aplicar antes do caddy-vps.yml: o Caddy
+# passa a apontar para ele (docs/tuwunel.md).
+- name: Configurar o Tuwunel na VPS
+  hosts: vps
+  gather_facts: true
+  roles:
+    - role: vps_host
+    - role: tuwunel

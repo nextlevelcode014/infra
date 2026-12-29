@@ -13,13 +13,14 @@
 	}
 
 	# O log de erro (http.log.error) grava a requisição que falhou: o mesmo
-	# filtro do log de acesso, abaixo (ADR 0036).
+	# filtro do log de acesso, abaixo (ADR 0036). O caminho do Matrix sai
+	# inteiro, porque leva o ID da sala e o da conta (ADR 0078).
 	log default {
 		output stderr
 		format filter {
 			wrap json
 			fields {
-				request>uri regexp [?].* ?REDACTED
+				request>uri regexp "(/_matrix/|[?]).*" "${1}REDACTED"
 				request>headers delete
 			}
 		}
@@ -78,6 +79,23 @@
 		}
 	}
 {% endif %}
+{% if caddy_vps_matrix_dominio is defined %}
+
+	# Servidor Matrix. Sem Anubis: os aplicativos não são navegador e não
+	# passam no desafio. Só a API do Matrix sai; as rotas próprias do Tuwunel
+	# ficam de fora. Sem log de acesso, porque o caminho leva o ID da sala e o
+	# da conta: junto com o IP e a hora, diria quem fala com quem.
+	@matrix host {{ caddy_vps_matrix_dominio }}
+	handle @matrix {
+		log_skip
+		handle /_matrix/* {
+			reverse_proxy {{ caddy_vps_matrix_upstream }}
+		}
+		handle {
+			respond 404
+		}
+	}
+{% endif %}
 
 	handle {
 		respond 404
@@ -117,6 +135,17 @@ nextlevelcode.pro, www.nextlevelcode.pro {
 	header @com_hash Cache-Control "public, max-age=31536000, immutable"
 	header @sem_hash Cache-Control "no-cache"
 
+{% if caddy_vps_matrix_dominio is defined %}
+	# Diz aos aplicativos onde fica o servidor Matrix dos IDs deste domínio.
+	# O CORS aberto é o que a especificação pede: um cliente web lê isto de
+	# outra origem.
+	handle /.well-known/matrix/client {
+		header Content-Type application/json
+		header Access-Control-Allow-Origin *
+		respond `{"m.homeserver":{"base_url":"https://{{ caddy_vps_matrix_dominio }}"}}`
+	}
+
+{% endif %}
 	# A página 404 sai daqui, e não de um handle_errors: ele vale para o
 	# servidor :443 inteiro e tiraria do log o motivo de um 502 do forge.
 	@existe file {path} {path}/index.html

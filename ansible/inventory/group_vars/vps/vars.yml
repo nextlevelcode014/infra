@@ -22,6 +22,12 @@ caddy_vps_forgejo_upstream: 127.0.0.1:8923
 caddy_vps_status_page_slug: infra
 caddy_vps_status_page_upstream: 127.0.0.1:3001
 
+# Servidor Matrix (playbooks/tuwunel.yml). O site publica em
+# /.well-known/matrix/client o endereço dele, porque os IDs usam o domínio
+# curto (ADR 0078).
+caddy_vps_matrix_dominio: matrix.nextlevelcode.pro
+caddy_vps_matrix_upstream: 127.0.0.1:8008
+
 # Sites só da tailnet, servidos pela VPS em <host>.lab.nextlevelcode.pro. Cada
 # um precisa de um registro A específico na Cloudflare apontando para o IP
 # Tailscale da VPS (o curinga *.lab aponta para o Caddy do Proxmox; na

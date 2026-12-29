@@ -1,0 +1,112 @@
+---
+- name: Exigir confirmação explícita do restore
+  ansible.builtin.assert:
+    that:
+      - tuwunel_restore_confirmation == "RESTORE_TUWUNEL"
+    fail_msg: >-
+      Restore bloqueado. Execute o playbook com
+      -e tuwunel_restore_confirmation=RESTORE_TUWUNEL somente depois de
+      confirmar que esta instância deve substituir os dados atuais.
+
+- name: Ver se o Tuwunel está instalado aqui
+  ansible.builtin.stat:
+    path: "{{ tuwunel_dir }}/compose.yml"
+  register: tuwunel_restore_instalado
+
+- name: Exigir o Tuwunel instalado antes de restaurar
+  ansible.builtin.assert:
+    that: tuwunel_restore_instalado.stat.exists
+    fail_msg: "Falta {{ tuwunel_dir }}/compose.yml. Instale antes com playbooks/tuwunel.yml."
+
+# O restore sobe o compose que está no host. Com a imagem de outra versão, ela
+# migraria o banco restaurado.
+- name: Ler o compose instalado
+  ansible.builtin.slurp:
+    src: "{{ tuwunel_dir }}/compose.yml"
+  register: tuwunel_restore_compose
+
+- name: Exigir a versão do código no compose instalado
+  ansible.builtin.assert:
+    that: tuwunel_image in (tuwunel_restore_compose.content | b64decode)
+    fail_msg: "O compose do host usa outra versão. Aplique antes playbooks/tuwunel.yml."
+
+- name: Extrair o backup do Tuwunel
+  ansible.builtin.include_role:
+    name: borg_restore
+  vars:
+    borg_restore_prefix: tuwunel
+    borg_restore_source_host: "{{ tuwunel_restore_source_host }}"
+    borg_restore_work_dir: "{{ tuwunel_restore_work_dir }}"
+    borg_restore_paths:
+      - "/{{ tuwunel_restore_data_archive_path }}"
+    borg_restore_required_files:
+      - "/{{ tuwunel_restore_data_archive_path }}/CURRENT"
+
+- name: Mostrar o archive escolhido
+  ansible.builtin.debug:
+    msg: "Archive restaurado: {{ borg_restore_archive }}"
+
+# As duas tasks abaixo rodam na cópia extraída e antes de parar o servidor: uma
+# cópia com erro não chega a substituir nada. Sem rede e sem porta, o processo
+# não atende ninguém. A conferência é só leitura porque com o banco gravável o
+# Tuwunel pula parte dela, inclusive a leitura completa. Ele sai com 0 mesmo
+# quando acha corrupção: quem decide é o texto.
+- name: Conferir a integridade do banco extraído
+  ansible.builtin.command:
+    argv: "{{ tuwunel_restore_docker + ['--read-only', '--execute', 'integrity check', '--execute', 'server shutdown'] }}"
+  register: tuwunel_restore_conferencia
+  changed_when: false
+  failed_when: >-
+    tuwunel_restore_conferencia.rc != 0
+    or 'columns: clean' not in tuwunel_restore_conferencia.stdout ~ tuwunel_restore_conferencia.stderr
+    or ': failed: ' in tuwunel_restore_conferencia.stdout ~ tuwunel_restore_conferencia.stderr
+
+- name: Mostrar o resultado da integridade
+  ansible.builtin.debug:
+    msg: "Banco extraído: íntegro"
+
+# O servidor entregaria de novo chaves de uso único que o aparelho já
+# descartou, e a mensagem chegaria ilegível. Cada aparelho envia chaves novas
+# ao sincronizar.
+- name: Limpar as chaves de uso único da cópia
+  ansible.builtin.command:
+    argv: "{{ tuwunel_restore_docker + ['--maintenance', '--execute', 'users clear-one-time-keys', '--execute', 'server shutdown'] }}"
+  changed_when: true
+
+- name: Parar o Tuwunel antes de substituir os dados
+  community.docker.docker_compose_v2:
+    project_src: "{{ tuwunel_dir }}"
+    files: [compose.yml]
+    state: stopped
+
+# Guardado, não apagado: um restore de archive errado ainda tem volta.
+- name: Guardar os dados atuais ao lado
+  ansible.builtin.shell: |
+    set -eu
+    if [ -e "{{ tuwunel_restore_data_dir }}" ]; then
+      mv "{{ tuwunel_restore_data_dir }}" "{{ tuwunel_restore_data_dir }}.antes-restore-$(date +%Y%m%d-%H%M%S)"
+    fi
+  changed_when: true
+
+# cp -a mantém dono e modo do archive.
+- name: Restaurar os dados
+  ansible.builtin.command:
+    argv:
+      - cp
+      - -a
+      - "{{ tuwunel_restore_work_dir }}/extracted/{{ tuwunel_restore_data_archive_path }}"
+      - "{{ tuwunel_restore_data_dir }}"
+  changed_when: true
+
+- name: Subir o Tuwunel restaurado
+  community.docker.docker_compose_v2:
+    project_src: "{{ tuwunel_dir }}"
+    files: [compose.yml]
+    state: present
+    pull: never
+    wait: true
+
+- name: Remover a área temporária do restore
+  ansible.builtin.file:
+    path: "{{ tuwunel_restore_work_dir }}"
+    state: absent

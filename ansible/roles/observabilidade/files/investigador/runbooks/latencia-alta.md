@@ -20,7 +20,8 @@ coleta*, para o `caddy-vps` e para o próprio Prometheus.
    ```
 
    O `uptime.lab` entra na métrica, mas não tem log de acesso: não aparece
-   aqui.
+   aqui. O `matrix` também não, e o normal dele é lento: o aplicativo aberto
+   segura uma requisição à espera de novidade.
 
 3. Se for o forge, abrir o painel *Caminho do forge* e começar pelo *Como
    ler*: ele separa Caddy da VPS → Anubis → Forgejo por comparação.
@@ -34,6 +35,7 @@ coleta*, para o `caddy-vps` e para o próprio Prometheus.
 | Os dois lentos, com o mesmo atraso fixo em todo caminho, e CPU e pressão normais | a rede do LXC do Forgejo, e não o serviço |
 | Os dois lentos, com CPU ou pressão alta no painel *Hosts* | falta de recurso no Proxmox: backup, atualização ou outro LXC |
 | `/api/healthz` rápido e o p95 alto | requisições pesadas (clone, download de arquivo), não o caminho |
+| Nenhum site lento no log | o Matrix com aplicativos conectados: é espera, não lentidão |
 | Taxa de requisições muito acima do normal | robô ou varredura |
 
 ## Ação

@@ -2,7 +2,7 @@
 
 Todo serviço com dado faz backup no mesmo repositório Borg (BorgBase), cada um
 com o seu prefixo: `forgejo-*`, `vaultwarden-*`, `arr-*`, `adguard-*`, `fmd-*`, `audiobookshelf-*`,
-`bread-of-life-*`, `hermes-*` e `uptime-kuma-*`. As fotos ficam fora dele, na mesma conta: o Immich
+`bread-of-life-*`, `hermes-*`, `tuwunel-*` e `uptime-kuma-*`. As fotos ficam fora dele, na mesma conta: o Immich
 (`immich-*`) num repositório só dele, com a mesma chave e senha (ADR 0016,
 `docs/immich.md`), e o Nextcloud AIO com o Borg dele, num repositório
 próprio (`docs/nextcloud.md`). Serviço com repositório próprio passa
@@ -34,7 +34,7 @@ próprio (`docs/nextcloud.md`). Serviço com repositório próprio passa
 | `vaultwarden` (LXC) | 02:15 | vaultwarden |
 | `pi` | 02:30 | adguard, arr, audiobookshelf, fmd, immich |
 | `bread-of-life` (LXC) | 02:45 | bread-of-life |
-| `hetzner` (VPS) | 03:00 | mailserver (quando ativado), uptime-kuma |
+| `hetzner` (VPS) | 03:00 | mailserver (quando ativado), tuwunel, uptime-kuma |
 | `hermes` (LXC) | 03:15 | hermes |
 
 Os horários ficam em `borg_backup_times` (`group_vars/all/vars.yml`). Entre

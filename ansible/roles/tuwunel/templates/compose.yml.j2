@@ -1,0 +1,23 @@
+# Gerido pelo Ansible — não editar à mão.
+services:
+  tuwunel:
+    image: {{ tuwunel_image }}
+    container_name: tuwunel
+    restart: unless-stopped
+    user: "{{ tuwunel_uid }}:{{ tuwunel_uid }}"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: {{ tuwunel_memoria }}
+    environment:
+      TUWUNEL_CONFIG: /etc/tuwunel.toml
+    # O servidor lê a config ao subir: o resumo dela faz o up recriar o
+    # container quando ela muda.
+    labels:
+      pro.nextlevelcode.config: "{{ lookup('ansible.builtin.template', 'tuwunel.toml.j2') | hash('sha256') | truncate(12, true, '') }}"
+    volumes:
+      - {{ tuwunel_dir }}/tuwunel.toml:/etc/tuwunel.toml:ro
+      - {{ tuwunel_data_dir }}:/var/lib/tuwunel
+    ports:
+      - "127.0.0.1:{{ tuwunel_porta }}:8008"

@@ -40,6 +40,7 @@
 - import_playbook: playbooks/pi-recuperacao.yml
 - import_playbook: playbooks/caddy-pi.yml
 - import_playbook: playbooks/anubis.yml
+- import_playbook: playbooks/tuwunel.yml
 - import_playbook: playbooks/caddy-vps.yml
 - import_playbook: playbooks/uptime-kuma.yml
 - import_playbook: playbooks/alloy-vps.yml

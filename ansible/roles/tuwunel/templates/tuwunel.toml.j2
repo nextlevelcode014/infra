@@ -1,0 +1,28 @@
+# Gerido pelo Ansible — não editar à mão.
+[global]
+server_name = "{{ tuwunel_server_name }}"
+
+[global.configuration]
+# Opção com nome errado impede a subida, em vez de ser ignorada em silêncio.
+error_on_unknown_opts = true
+
+[global.http]
+# O IP do cliente é o que o Caddy acrescenta ao X-Forwarded-For. Sem isto, o
+# limite de tentativas de senha contaria todo mundo como um endereço só.
+ip_source = "rightmost_x_forwarded_for"
+
+[global.http.listen]
+address = ["0.0.0.0"]
+port = 8008
+
+# Ninguém se cadastra: conta nasce por comando (docs/tuwunel.md, "Criar conta").
+[global.registration]
+enable = false
+displayname_suffix = ""
+
+# Só conversa entre contas daqui (ADR 0078).
+[global.federation]
+enable = false
+
+[global.federation.keys]
+trusted_servers = []

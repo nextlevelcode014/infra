@@ -116,6 +116,12 @@ hermes_dir: /opt/hermes
 # Versão exata, com o digest que o projeto publica (ADR 0005). Atualizar:
 # docs/hermes.md, "Operação".
 hermes_image: "nousresearch/hermes-agent:v1.1.2@sha256:9f8dd7b15c93167a77a9fc0b72eca822d1ff35c322f5cdd0381c3bb18ca3d312"
+# Lidos pelo deploy e pelo restore do Tuwunel. Versão exata com o digest: o
+# banco migra ao subir e o serviço fica exposto à internet (ADR 0005).
+# Atualizar: docs/tuwunel.md, "Operação".
+tuwunel_dir: /opt/tuwunel
+tuwunel_image: "ghcr.io/matrix-construct/tuwunel:v2.1.1@sha256:9f6c4e472b63fb0be4c81ad346c32cd596adc9a4370e7b455a7d4c481d869c42"
+tuwunel_uid: "10008"
 vaultwarden_admin_token: "{{ vault_vaultwarden_admin_token }}"
 
 # Borg — um repositório compartilhado, cada serviço com seu prefixo

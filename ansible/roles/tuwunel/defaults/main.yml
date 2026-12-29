@@ -1,0 +1,15 @@
+---
+# tuwunel_dir, tuwunel_image e tuwunel_uid ficam no group_vars/all: o restore
+# usa os mesmos.
+tuwunel_data_dir: "{{ tuwunel_dir }}/data"
+
+# A parte fixa de todo ID (@usuario:nextlevelcode.pro). Não muda depois: outro
+# nome é começar um servidor novo (ADR 0078). O endereço em que ele atende é
+# o caddy_vps_matrix_dominio, no group_vars da VPS, e esse pode mudar.
+tuwunel_server_name: nextlevelcode.pro
+
+# Só em 127.0.0.1: quem publica é o Caddy da VPS.
+tuwunel_porta: 8008
+
+# Limite para que um pico daqui não derrube os vizinhos.
+tuwunel_memoria: 1g

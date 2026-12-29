@@ -114,6 +114,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0075](0075-hermes-sem-rede-de-saida-e-com-proxy-para-a-internet.md) | O Hermes não tem rede de saída: só um proxy, que alcança a internet e recusa LAN e tailnet | Aceita |
 | [0076](0076-dns-do-adguard-sai-por-relays-anonimos.md) | O DNS do AdGuard sai por relays anônimos, com um Unbound local de reserva | Aceita, substituída em parte pela 0077 (número de relays por resolvedor) |
 | [0077](0077-so-entra-relay-de-dns-medido.md) | Só entra relay de DNS medido com o seu resolvedor | Aceita |
+| [0078](0078-servidor-matrix-proprio-com-tuwunel.md) | Servidor Matrix próprio com Tuwunel, fechado e sem federação | Aceita |
 
 ## Modelo
 
