@@ -1,9 +1,10 @@
-"""Todo site *.lab do Caddy tem um monitor no Uptime Kuma.
+"""Todo site *.lab do Caddy tem um monitor no Uptime Kuma, e nenhum ID se repete.
 
 Lê só arquivos do repo. Um serviço que entra no Caddy sem uma linha no
 monitors.yml pode cair sem aviso: o monitor do reboot_watch é do host, não do
 serviço.
 """
+from collections import Counter
 from pathlib import Path
 import re
 import unittest
@@ -74,7 +75,28 @@ def sites_monitorados(dominio):
     return {h.removesuffix(sufixo) for h in hosts if h.endswith(sufixo)}
 
 
+def ids_das_entidades():
+    """IDs de tudo que o role grava em uptime_kuma_monitors_dir."""
+    monitors = carregar(GROUP_VARS / "vps/monitors.yml")
+    defaults = carregar(ANSIBLE / "roles/uptime_kuma/defaults/main.yml")
+    ids = list(monitors.get("uptime_kuma_avisos", defaults["uptime_kuma_avisos"]))
+    for lista in ("uptime_kuma_groups", "uptime_kuma_monitors", "uptime_kuma_monitores_push"):
+        ids += [item["id"] for item in monitors[lista]]
+    # O mailserver entra pelo role, quando o backup dele existe na VPS.
+    ids += [f"backup-{nome}" for nome in {*monitors["uptime_kuma_backups"], "mailserver"}]
+    ids += [f"reboot-{nome}" for nome in monitors["uptime_kuma_reboot_watch"]]
+    return ids
+
+
 class CoberturaTest(unittest.TestCase):
+    def test_nenhum_id_se_repete(self):
+        repetidos = sorted(i for i, n in Counter(ids_das_entidades()).items() if n > 1)
+        self.assertFalse(
+            repetidos,
+            f"ID repetido: {repetidos}. O ID é o nome do arquivo no AutoKuma, e avisos, "
+            "grupos e monitores dividem o mesmo diretório: um apagaria o outro.",
+        )
+
     def test_parser_entende_toda_linha_com_caddy_domain(self):
         _, desconhecidas = literais_dos_templates()
         self.assertFalse(

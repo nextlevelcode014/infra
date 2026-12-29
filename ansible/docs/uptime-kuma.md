@@ -341,7 +341,12 @@ atualiza o monitor. Para acrescentar um serviço:
 ```
 
 e reaplicar `playbooks/uptime-kuma.yml`. Item que sai da lista tem o monitor
-**apagado**. Todo site `*.lab` dos Caddys precisa de um monitor do serviço: o
+**apagado**. O `id` não pode repetir o de um grupo nem o de um aviso (`email`,
+`matrix`): os arquivos dividem o diretório, um substitui o outro, e sem o aviso
+o AutoKuma apaga os monitores que o citam. O teste abaixo recusa a repetição.
+Monitor apagado perde o histórico e sai da status page.
+
+Todo site `*.lab` dos Caddys precisa de um monitor do serviço: o
 do `reboot_watch` é do host e fica verde com o serviço parado. O
 `roles/uptime_kuma/tests/test_cobertura.py`, que o `verificar.py` roda,
 recusa o site sem monitor; a exceção (o próprio Uptime Kuma) fica no teste,
