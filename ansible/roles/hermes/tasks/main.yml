@@ -65,6 +65,23 @@
   loop: [entrada.Caddyfile, saida.yml, saida-acl.yml]
   register: hermes_proxies
 
+- name: Copiar as travas
+  ansible.builtin.copy:
+    src: travas.env
+    dest: "{{ hermes_dir }}/travas.env"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Copiar as skills
+  ansible.builtin.copy:
+    src: skills/
+    dest: "{{ hermes_dir }}/skills/"
+    owner: root
+    group: root
+    mode: "0644"
+    directory_mode: "0755"
+
 - name: Subir o Hermes
   ansible.builtin.include_role:
     name: compose_stack
@@ -81,7 +98,7 @@
     - hermes_proxies is changed
     - not ansible_check_mode
 
-# --- Configuração do Webapp -------------------------------------------------
+# --- Configuração do Hermes -------------------------------------------------
 # O config.yaml é do Hermes, que o reescreve (setup, agente, migrações). O role
 # só garante as chaves de hermes_config, pelo comando do próprio Hermes.
 - name: Esperar o Hermes criar o config.yaml
@@ -97,7 +114,7 @@
   no_log: true
   when: not ansible_check_mode
 
-- name: Garantir as chaves do Webapp
+- name: Garantir as chaves do config.yaml
   ansible.builtin.command:
     argv:
       - docker

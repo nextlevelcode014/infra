@@ -113,8 +113,6 @@ do agente (`~/.local/share/sbx-agente`), com a hora no nome.
 O Hermes anota e atualiza issues no repo privado `tarefas`. O token dele não
 escreve código nem alcança outro repo privado, mas ainda comenta nos públicos
 (ADR 0080).
-Entregar o token ao Hermes ainda não está neste guia: até lá, ele fica no
-Bitwarden.
 
 1. **Criar a conta,** se ainda não existir. É manual porque envolve a senha
    inicial:
@@ -175,15 +173,137 @@ Bitwarden.
    nada. Com `422`, ou `200` no `ops`, revogue o token e refaça o passo 4; com
    outro código, não o entregue ao Hermes antes de entender o motivo. No fim,
    feche a issue de teste.
+6. **Entregar o token ao Hermes,** depois de ligar o Matrix (abaixo), que instala
+   a skill. O comando pede o token sem mostrá-lo:
+
+   ```bash
+   bash -c '
+   read -rsp "Token do hermes no Forgejo: " token; echo
+   printf "%s\n" "$token" | ssh -J root@<proxmox_host> root@10.50.0.206 "
+     read -r t; cd /opt/hermes
+     docker compose exec -T hermes hermes config set TAREFAS_TOKEN \"\$t\"
+     docker compose restart hermes"
+   '
+   ```
+
+   Confira: peça a ele "anote uma tarefa de teste" e veja a issue, com o autor
+   `hermes`, no `tarefas`. Depois peça para fechá-la.
+
+## Conversar pelo Matrix
+
+O Hermes usa uma conta própria no Tuwunel ([`tuwunel.md`](tuwunel.md)). As travas
+e a skill das tarefas vêm do repo, só para leitura (ADR 0081).
+
+1. **Aplicar,** com a `main` atualizada. O primeiro faz toda sala nova nascer
+   cifrada:
+
+   ```bash
+   log=~/.local/share/sbx-agente/tuwunel-$(date +%H%M).log; (cd ansible && ansible-playbook playbooks/tuwunel.yml) > "$log" 2>&1; tail -5 "$log"
+   ```
+
+   ```bash
+   log=~/.local/share/sbx-agente/hermes-$(date +%H%M).log; (cd ansible && ansible-playbook playbooks/hermes.yml) > "$log" 2>&1; tail -5 "$log"
+   ```
+
+   Confira: `failed=0` nos dois.
+2. **Criar a conta `hermes` no Matrix:** [`tuwunel.md`](tuwunel.md), "Criar conta".
+   Use o comando, não a sala *Admin*, que guardaria a senha sem cifra. Guarde a
+   senha no Bitwarden, não no Hermes.
+3. **Entregar o acesso ao Hermes.** O comando pede essa senha sem mostrá-la,
+   entra na conta e guarda só o token de acesso no Hermes:
+
+   ```bash
+   bash -c '
+   read -rsp "Senha do @hermes no Matrix: " senha; echo
+   token=$(printf "%s" "$senha" |
+     jq -Rs "{type: \"m.login.password\", identifier: {type: \"m.id.user\", user: \"hermes\"}, password: ., initial_device_display_name: \"Hermes\"}" |
+     curl -s -H "Content-Type: application/json" -d @- https://matrix.nextlevelcode.pro/_matrix/client/v3/login |
+     jq -r ".access_token // empty")
+   [ -n "$token" ] || { echo "Login recusado."; exit 1; }
+   printf "%s\n" "$token" | ssh -J root@<proxmox_host> root@10.50.0.206 "
+     read -r t; cd /opt/hermes
+     definir() { docker compose exec -T hermes hermes config set \"\$1\" \"\$2\" < /dev/null; }
+     definir MATRIX_HOMESERVER https://matrix.nextlevelcode.pro
+     definir MATRIX_USER_ID @hermes:nextlevelcode.pro
+     definir MATRIX_RECOVERY_KEY_OUTPUT_FILE /opt/data/recuperacao-matrix.txt
+     definir MATRIX_ACCESS_TOKEN \"\$t\""
+   '
+   ```
+
+   Confira: quatro linhas `✓ Set`. O token vale para um aparelho só: não repita o
+   comando sem motivo, porque um aparelho novo não lê as conversas antigas.
+4. **Dizer quem pode falar com ele.** Na interface, em **Channels → Matrix**,
+   preencha os usuários permitidos com o seu ID, `@<usuario>:nextlevelcode.pro`, e
+   salve. É manual porque a lista é do Hermes; vazia, ele recusa todos. Depois:
+
+   ```bash
+   ssh -J root@<proxmox_host> root@10.50.0.206 'cd /opt/hermes && docker compose restart hermes && sleep 30 && docker compose logs --since 1m hermes | grep -iE "matrix.*(fail|error|need)" || echo "sem erro do Matrix"'
+   ```
+
+   Confira: `sem erro do Matrix`. Na primeira vez, quem prova a conexão é o
+   arquivo do passo 5.
+5. **Guardar a chave de recuperação do Hermes.** Ele a grava uma vez, ao
+   conectar. A chave aparece na tela: **não grave esta saída num log**. É manual
+   porque o cofre é seu:
+
+   ```bash
+   ssh -J root@<proxmox_host> root@10.50.0.206 'cat /opt/hermes/data/recuperacao-matrix.txt'
+   ```
+
+   Guarde-a no Bitwarden: ela assina o aparelho novo quando o token for trocado
+   ("Operação"). Apague o arquivo antes do próximo backup:
+
+   ```bash
+   ssh -J root@<proxmox_host> root@10.50.0.206 'rm /opt/hermes/data/recuperacao-matrix.txt'
+   ```
+6. **Conversar.** No Element X, abra uma conversa com `@hermes:nextlevelcode.pro`.
+   Confira: a sala mostra o cadeado, e uma mensagem recebe resposta. Envie
+   `/sethome` nela: é para lá que vão os lembretes e os agendamentos.
+7. **Dar o contexto.** O `SOUL.md` diz ao Hermes quem ele é e como você
+   trabalha. Fica nos dados dele, não no repo, que é público. Com o texto revisado
+   em `~/.local/share/sbx-agente/hermes-soul.md`:
+
+   ```bash
+   ssh -J root@<proxmox_host> root@10.50.0.206 'cd /opt/hermes/data && { [ ! -e SOUL.md ] || cp -p SOUL.md SOUL.md.anterior; } && cat > SOUL.md && chown 10000:10000 SOUL.md' < ~/.local/share/sbx-agente/hermes-soul.md
+   ```
+
+   Confira: numa conversa nova (`/new`), pergunte o que ele faz e o que fica com o
+   agente de desenvolvimento.
 
 ## Backup
 
 Prefixo `hermes-*` no borgmatic do LXC, às 03:15 ([`backup.md`](backup.md)). O
 Hermes para durante a cópia, para o SQLite ficar consistente. Ficam de fora os
-logs e o que ele baixa de novo sozinho. O archive leva a chave do modelo. Restore:
+logs e o que ele baixa de novo sozinho. O archive leva a chave do modelo e os
+tokens do Matrix e do Forgejo. Restore:
 [`hermes-restore.md`](hermes-restore.md).
 
 ## Operação
+
+**Trocar o token do Forgejo.** Revogue-o na conta `hermes` e repita os passos 4 a
+6 das tarefas.
+
+**Trocar o token do Matrix,** por vazamento ou sessão perdida. O token novo é um
+aparelho novo; com a chave de recuperação, o Hermes o assina sozinho, e o seu
+aplicativo continua confiando nele. Não apague nada nos dados.
+
+1. Troque a senha: `users reset-password hermes` ([`tuwunel.md`](tuwunel.md),
+   "Criar conta"). Isso encerra as sessões antigas.
+2. Entregue a chave de recuperação, que está no Bitwarden. O comando a pede sem
+   mostrá-la:
+
+   ```bash
+   bash -c '
+   read -rsp "Chave de recuperação do hermes: " chave; echo
+   printf "%s\n" "$chave" | ssh -J root@<proxmox_host> root@10.50.0.206 "
+     read -r c; cd /opt/hermes
+     docker compose exec -T hermes hermes config set MATRIX_RECOVERY_KEY \"\$c\""
+   '
+   ```
+
+3. Repita o passo 3 de "Conversar pelo Matrix", com a senha nova, e o comando do
+   passo 4. Confira: ele responde numa conversa nova. O arquivo do passo 5 não
+   volta a aparecer, porque a chave é a mesma.
 
 **Um site ou programa não abre de dentro do Hermes.** Veja o que o proxy
 recusou, no LXC:

@@ -34,6 +34,8 @@ hermes_config:
   webapp.port: 9120
   webapp.public_url: "https://{{ hermes_dominio }}"
   dashboard.trusted_proxies: ["{{ hermes_entrada_subnet }}"]
+  # As skills versionadas aqui, montadas só para leitura (ADR 0081).
+  skills.external_dirs: ["/opt/skills"]
 
 # A conferência da saída: o que tem de responder e o que tem de ser recusado.
 hermes_conferir_permitido: "https://nextlevelcode.pro/"

@@ -100,7 +100,8 @@ encerra as sessões da conta.
 Prefixo `tuwunel-*` no borgmatic da VPS, às 03:00 ([`backup.md`](backup.md)),
 monitor *Backup Matrix*. O Tuwunel para durante a cópia, para o banco e a mídia
 saírem do mesmo instante. O archive leva as contas e as salas. Mensagem de sala
-cifrada continua cifrada nele. Restore: [`tuwunel-restore.md`](tuwunel-restore.md).
+cifrada continua cifrada nele; toda sala nova nasce cifrada, menos a *Admin*
+(ADR 0081). Restore: [`tuwunel-restore.md`](tuwunel-restore.md).
 
 ## Operação
 

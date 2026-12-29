@@ -26,3 +26,8 @@ enable = false
 
 [global.federation.keys]
 trusted_servers = []
+
+# Toda sala nova nasce cifrada, mesmo que o aplicativo não peça. O modo
+# obrigatório do Hermes não recusa sala aberta (ADR 0081).
+[global.encryption]
+enabled_by_default_for_room_type = "all"

@@ -1,13 +1,15 @@
 # Restore do Hermes
 
 Substitui `/opt/hermes/data` por um archive `hermes-*` do LXC `hermes`, o mais
-recente se você não disser outro. Voltam a configuração, a chave do modelo, a senha da interface, a
-memória, as skills e as conversas. O `hermes.yml` nunca restaura.
+recente se você não disser outro. Voltam a configuração, a chave do modelo, a
+senha da interface, a memória, as skills dele, as conversas, os tokens do Matrix
+e do Forgejo e as chaves da cifra. O `hermes.yml` nunca restaura.
 
 ## Antes de executar
 
 1. **O Hermes instalado,** com `playbooks/hermes.yml`. Num LXC novo, siga o
    [`hermes.md`](hermes.md) até o passo 4 e pule o 5 e o 6: vêm do backup.
+   Pule também "Conversar pelo Matrix" e a entrega do token das tarefas.
    Restaure no mesmo dia. Às 03:15 o LXC novo arquiva os dados vazios dele, e
    esse passa a ser o mais recente.
 2. **O archive certo.** Veja os nomes, no LXC:
@@ -41,7 +43,11 @@ dados atuais em `data.antes-restore-<data>`.
    antigas aparecem.
 3. Reaplique `playbooks/hermes.yml`: ele confere de novo a saída e o endereço
    do Webapp.
-4. Com tudo certo, apague a cópia guardada, no LXC:
+4. No Matrix, uma mensagem recebe resposta, e "liste as tarefas" funciona. Um
+   archive anterior à troca de um token traz o antigo, já revogado: refaça a
+   troca ([`hermes.md`](hermes.md), "Operação"). Um anterior ao Matrix pede a
+   mesma troca, os usuários permitidos (passo 4) e o token das tarefas.
+5. Com tudo certo, apague a cópia guardada, no LXC:
 
    ```bash
    ls -d /opt/hermes/data.antes-restore-*

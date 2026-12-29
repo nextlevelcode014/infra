@@ -30,8 +30,15 @@ services:
       no_proxy: *sem_proxy
       # O fetch do Node só lê as variáveis acima com esta.
       NODE_USE_ENV_PROXY: "1"
+    # O Hermes lê as travas ao subir, e o mount de um arquivo prende o antigo: o
+    # resumo delas faz o up recriar o container quando mudam.
+    labels:
+      pro.nextlevelcode.travas: "{{ lookup('ansible.builtin.file', 'travas.env') | hash('sha256') | truncate(12, true, '') }}"
     volumes:
       - ./data:/opt/data
+      # Só o arquivo: a imagem guarda outros em /etc/hermes.
+      - ./travas.env:/etc/hermes/.env:ro
+      - ./skills:/opt/skills:ro
     networks:
       - entrada-interna
       - saida-interna

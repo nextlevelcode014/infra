@@ -182,7 +182,7 @@ linha.
 | `forgejo_repositorios` | permissões, proteção, preferências de merge e etiquetas pela API, executado na estação de operação |
 | `vaultwarden` | compose do Vaultwarden |
 | `bread_of_life` | servidor de sincronização do Bread of Life e proxy HTTPS no Tailscale; backup Borg parando o servidor e conferindo o SQLite (`conferir-sqlite.sh`), que o restore também usa |
-| `hermes` | Hermes Agent em rede sem saída: entra-se por um Caddy, sai-se por um Smokescreen que recusa LAN e tailnet (ADR 0075); garante só as chaves do Webapp no `config.yaml` |
+| `hermes` | Hermes Agent em rede sem saída: entra-se por um Caddy, sai-se por um Smokescreen que recusa LAN e tailnet (ADR 0075); garante só as chaves do Webapp e das skills no `config.yaml`; as travas e a skill das tarefas são montadas só para leitura (ADR 0081) |
 | `pi_host` | base do Pi: LUKS no crypttab/fstab, `secure-unlock`, Docker com data-root cifrado, redes, disk-guard, watchdog de hardware no systemd (pula LXC) |
 | `secure_links` | symlinks para o LUKS de caminhos fixos que um compose usa fora dele (a stack Arr); recebe `secure_links_paths` |
 | `borg_client` | Borg + chave + senha + known_hosts + borgmatic com um timer por host; dependência de todo role com backup/restore. `tasks_from: backup` gera o config de um serviço (`docs/backup.md`) |
