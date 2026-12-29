@@ -148,3 +148,18 @@ forgejo_repositorios:
       - <<: *regra_main
         enable_status_check: false
         status_check_contexts: []
+  # Privado: as tarefas do dia a dia, em issues. O hermes tem write porque com
+  # read só mudaria as issues dele; quem impede de escrever código é o token
+  # (ADR 0080).
+  - owner: nextlevelcode
+    name: tarefas
+    settings: *padroes_merge
+    labels: *etiquetas
+    collaborators:
+      agent: write
+      hermes: write
+    rules:
+      # Sem CI: exigir o check travaria todo merge.
+      - <<: *regra_main
+        enable_status_check: false
+        status_check_contexts: []

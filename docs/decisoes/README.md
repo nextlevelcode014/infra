@@ -116,6 +116,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0077](0077-so-entra-relay-de-dns-medido.md) | Só entra relay de DNS medido com o seu resolvedor | Aceita |
 | [0078](0078-servidor-matrix-proprio-com-tuwunel.md) | Servidor Matrix próprio com Tuwunel, fechado e sem federação | Aceita |
 | [0079](0079-forgejo-medido-num-servidor-interno-do-caddy.md) | O Forgejo é medido num servidor interno do Caddy da VPS | Aceita |
+| [0080](0080-tarefas-num-repo-privado-com-token-do-hermes-restrito.md) | As tarefas ficam no repo `tarefas`, e o token do Hermes só alcança esse repo privado | Aceita |
 
 ## Modelo
 

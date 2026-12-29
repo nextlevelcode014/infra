@@ -108,6 +108,74 @@ do agente (`~/.local/share/sbx-agente`), com a hora no nome.
 9. **Trazer o LXC para o `imports.tf`,** num PR (`../../terraform/AGENTS.md`,
    "Como adicionar um container").
 
+## Tarefas no Forgejo
+
+O Hermes anota e atualiza issues no repo privado `tarefas`. O token dele não
+escreve código nem alcança outro repo privado, mas ainda comenta nos públicos
+(ADR 0080).
+Entregar o token ao Hermes ainda não está neste guia: até lá, ele fica no
+Bitwarden.
+
+1. **Criar a conta,** se ainda não existir. É manual porque envolve a senha
+   inicial:
+
+   ```bash
+   ssh -t root@10.50.0.201 docker exec -it forgejo forgejo admin user create --username hermes --email <email> --random-password
+   ```
+
+   Confira: o login funciona e a conta não é administradora. Guarde a senha no
+   Bitwarden, não no Hermes.
+2. **Criar o repo `tarefas`,** como `nextlevelcode`, privado e com
+   **Initialize repository** marcado. O role não cria repo (ADR 0025).
+3. **Aplicar as permissões,** com a `main` atualizada. Sem a conta do passo 1,
+   já a simulação falha ao consultar o colaborador, e o `no_log` esconde o
+   motivo. Simule:
+
+   ```bash
+   log=~/.local/share/sbx-agente/tarefas-check-$(date +%H%M).log; (cd ansible && ansible-playbook -i localhost, playbooks/forgejo-repositorios.yml --check --diff -e '{"forgejo_repositorios_alvos":["nextlevelcode/tarefas"]}') > "$log" 2>&1; tail -5 "$log"
+   ```
+
+   Confira: `failed=0`, e no log só o `nextlevelcode/tarefas`. Aplique:
+
+   ```bash
+   log=~/.local/share/sbx-agente/tarefas-$(date +%H%M).log; (cd ansible && ansible-playbook -i localhost, playbooks/forgejo-repositorios.yml -e forgejo_repositorios_aplicar=true -e '{"forgejo_repositorios_alvos":["nextlevelcode/tarefas"]}') > "$log" 2>&1; tail -5 "$log"
+   ```
+
+   Confira: `failed=0`, e `changed=0` ao repetir. Depois, a conferência do
+   [`forgejo.md`](forgejo.md), "Conferir um repo sem CI".
+4. **Gerar o token.** É manual porque só se gera no navegador. Logado como
+   `hermes`, em **Settings → Applications → Generate new token**:
+
+   - acesso a repositórios: **Specific repositories**, só o
+     `nextlevelcode/tarefas`;
+   - permissões: `write:issue` e `read:repository`, nenhuma outra.
+
+   Confira, na lista de tokens, o repo e as duas permissões. Guarde-o no
+   Bitwarden.
+5. **Conferir o alcance do token.** O comando pede o token sem mostrá-lo:
+
+   ```bash
+   bash -c '
+   read -rsp "Token do hermes: " token; echo
+   api() {
+     printf "Authorization: token %s" "$token" |
+       curl -s -o /dev/null -w "$1 $2: %{http_code}\n" -X "$1" -H @- \
+         -H "Content-Type: application/json" ${3:+-d "$3"} \
+         "https://forge.nextlevelcode.pro/api/v1/repos/nextlevelcode/$2"
+   }
+   api GET infra/issues/10
+   api POST tarefas/issues "{\"title\":\"Teste do token do hermes\"}"
+   api POST tarefas/branches "{}"
+   api GET ops
+   '
+   ```
+
+   Confira, na ordem: `200`, `201`, `403` e `404`. O terceiro pede uma branch
+   sem nome de propósito: um token que escreve código recebe `422`, sem criar
+   nada. Com `422`, ou `200` no `ops`, revogue o token e refaça o passo 4; com
+   outro código, não o entregue ao Hermes antes de entender o motivo. No fim,
+   feche a issue de teste.
+
 ## Backup
 
 Prefixo `hermes-*` no borgmatic do LXC, às 03:15 ([`backup.md`](backup.md)). O
