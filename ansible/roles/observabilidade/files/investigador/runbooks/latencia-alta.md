@@ -1,7 +1,7 @@
 # Latência alta
 
-**O que significa:** 5 % das requisições que passam pelo Caddy da VPS levam
-mais de 1 s, há 10 min. O serviço está no ar, mas lento: o Uptime Kuma pode
+**O que significa:** 5 % das requisições do Forgejo, medidas no Caddy da
+VPS, levam mais de 1 s, há 10 min. Os outros sites não entram. O serviço está no ar, mas lento: o Uptime Kuma pode
 seguir verde.
 
 Se o aviso diz *sem valor para avaliar*, ou se chama `DatasourceNoData` ou
@@ -12,18 +12,14 @@ coleta*, para o `caddy-vps` e para o próprio Prometheus.
 
 1. No painel *Caddy da VPS*, o p95 e a taxa de requisições. Comparar com o
    mesmo horário da véspera.
-2. Descobrir qual site puxa o número. As métricas deste Caddy não separam por
-   host; o log separa. No Explore, fonte *Loki (vps)*:
+2. Descobrir quais caminhos puxam o número. No Explore, fonte *Loki (vps)*,
+   tipo *Instant* (são muitos caminhos para um gráfico):
 
    ```logql
-   quantile_over_time(0.95, {servico="caddy-vps"} | json | logger="http.log.access.log0" | unwrap duration | __error__="" [5m]) by (request_host)
+   topk(10, quantile_over_time(0.95, {servico="caddy-vps"} | json | logger="http.log.access.log0" | request_host="forge.nextlevelcode.pro" | unwrap duration | __error__="" [5m]) by (request_uri))
    ```
 
-   O `uptime.lab` entra na métrica, mas não tem log de acesso: não aparece
-   aqui. O `matrix` também não, e o normal dele é lento: o aplicativo aberto
-   segura uma requisição à espera de novidade.
-
-3. Se for o forge, abrir o painel *Caminho do forge* e começar pelo *Como
+3. Abrir o painel *Caminho do forge* e começar pelo *Como
    ler*: ele separa Caddy da VPS → Anubis → Forgejo por comparação.
 
 ## Causas conhecidas
@@ -35,7 +31,6 @@ coleta*, para o `caddy-vps` e para o próprio Prometheus.
 | Os dois lentos, com o mesmo atraso fixo em todo caminho, e CPU e pressão normais | a rede do LXC do Forgejo, e não o serviço |
 | Os dois lentos, com CPU ou pressão alta no painel *Hosts* | falta de recurso no Proxmox: backup, atualização ou outro LXC |
 | `/api/healthz` rápido e o p95 alto | requisições pesadas (clone, download de arquivo), não o caminho |
-| Nenhum site lento no log | o Matrix com aplicativos conectados: é espera, não lentidão |
 | Taxa de requisições muito acima do normal | robô ou varredura |
 
 ## Ação

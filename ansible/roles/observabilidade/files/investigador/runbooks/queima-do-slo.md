@@ -29,7 +29,7 @@ coleta*, para o `caddy-vps`, o `caddy-proxmox` e o próprio Prometheus.
 2. O que está falhando, no Explore, fonte *Prometheus*. Para o `forgejo`:
 
    ```promql
-   sum by (code) (rate(caddy_http_request_duration_seconds_count{servico="caddy-vps", server!="metricas", handler!="metrics"}[5m]))
+   sum by (code) (rate(caddy_http_request_duration_seconds_count{servico="caddy-vps", server="forge"}[5m]))
    ```
 
    Para o `vaultwarden`:
@@ -44,7 +44,7 @@ coleta*, para o `caddy-vps`, o `caddy-proxmox` e o próprio Prometheus.
 |---|---|
 | Perto das 02:00 (`forgejo`) ou das 02:15 (`vaultwarden`) | o backup, que para o serviço enquanto o Borg copia. Se passou a avisar, ele está demorando mais |
 | Atualização ou reboot em andamento | gasto planejado: confira que o serviço voltou |
-| `forgejo`, `disponibilidade` | as do runbook *Taxa de erros 5xx alta*, que inclui a página de status e o Uptime Kuma |
+| `forgejo`, `disponibilidade` | as do forge no runbook *Taxa de erros 5xx alta*. Esse alerta soma todos os sites da VPS e pode não disparar junto |
 | `forgejo`, `latencia` | as do runbook *Latência alta* |
 | `vaultwarden`, 502 | o container do Vaultwarden parado, ou o caminho do Caddy até o LXC dele |
 | `vaultwarden`, `latencia` | o LXC dele sem CPU ou disco, ou a rede entre os LXCs |

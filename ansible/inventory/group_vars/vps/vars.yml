@@ -15,6 +15,9 @@ caddy_caddyfile_template: Caddyfile.vps.j2
 caddy_cloudflare_token: "{{ vault_caddy_vps_cloudflare_token }}"
 # O forge passa pelo Anubis (instância "forgejo" abaixo) antes do Forgejo.
 caddy_vps_forgejo_upstream: 127.0.0.1:8923
+# O servidor interno do Caddy por onde o forge passa, para ser medido à parte
+# dos outros sites (ADR 0079). Só em 127.0.0.1.
+caddy_vps_forge_interno_porta: 2021
 
 # Status page pública do Uptime Kuma em status.nextlevelcode.pro: só a página
 # com este slug passa, o resto do Uptime Kuma continua só na tailnet. A página

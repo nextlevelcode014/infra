@@ -177,10 +177,11 @@ observabilidade_alvos:
 # seletor escolhe as séries de caddy_http_request_duration_seconds. limite_s é
 # até quanto uma resposta conta como rápida: tem que ser uma das faixas do
 # histograma do Caddy, escrita como no rótulo le ("0.5", "1.0").
-# O do forgejo é o Caddy da VPS inteiro, porque ele não separa por site.
+# O do forgejo é o servidor interno do Caddy da VPS por onde só ele passa
+# (ADR 0079).
 observabilidade_slos:
   - servico: forgejo
-    seletor: 'servico="caddy-vps", server!="metricas", handler!="metrics"'
+    seletor: 'servico="caddy-vps", server="forge"'
     limite_s: "1.0"
     disponibilidade: 0.995
     latencia: 0.99

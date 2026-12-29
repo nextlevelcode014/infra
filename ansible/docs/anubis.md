@@ -11,7 +11,7 @@ este homelab não usa, por privacidade).
 
 | O quê | Onde |
 |---|---|
-| `forge.nextlevelcode.pro` | Caddy da VPS → `anubis-forgejo` (`127.0.0.1:8923`) → Forgejo (`forgejo_tailscale_ip:3000`) |
+| `forge.nextlevelcode.pro` | Caddy da VPS (`:443` e o servidor interno do forge, ADR 0079) → `anubis-forgejo` (`127.0.0.1:8923`) → Forgejo (`forgejo_tailscale_ip:3000`) |
 | `fmd.<tailnet>.ts.net` (Funnel) | sidecar `fmd-tailscale` → `fmd-anubis` (`:8923`) → FMD (`:8080`), no Pi, na stack do FMD (`playbooks/fmd.yml`) |
 | Instâncias da VPS | `anubis_instances` em `inventory/group_vars/vps/vars.yml`, uma por serviço |
 | Política | `roles/anubis/templates/policy.yaml.j2`, renderizada em `/opt/anubis/policy-<instância>.yaml` |

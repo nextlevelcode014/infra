@@ -1,6 +1,6 @@
 # 0072. Os SLOs saem das requisições reais dos Caddys, com alerta por ritmo de gasto
 
-- **Status:** Aceita
+- **Status:** Aceita, substituída em parte pela 0079 (como o Forgejo é medido)
 - **Data:** 2026-12-23
 
 ## Contexto

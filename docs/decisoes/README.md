@@ -108,13 +108,14 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0069](0069-isolamento-do-lab-numa-tabela-propria-do-nftables.md) | O isolamento do lab mora numa tabela própria do nftables | Aceita |
 | [0070](0070-log-dos-containers-do-pi-fica-no-pi.md) | O log dos containers do Pi fica no Pi, com limite | Aceita |
 | [0071](0071-runbook-por-alerta-e-postmortem-no-ops.md) | Todo alerta tem um runbook, que o investigador também recebe, e o postmortem fica no `ops` | Aceita |
-| [0072](0072-slos-pelas-requisicoes-reais-dos-caddys.md) | Os SLOs saem das requisições reais dos Caddys, com alerta por ritmo de gasto | Aceita |
+| [0072](0072-slos-pelas-requisicoes-reais-dos-caddys.md) | Os SLOs saem das requisições reais dos Caddys, com alerta por ritmo de gasto | Aceita, substituída em parte pela 0079 (como o Forgejo é medido) |
 | [0073](0073-site-estatico-no-caddy-da-vps.md) | O site é arquivo estático no Caddy da VPS, sem CDN, Anubis ou log de acesso | Aceita |
 | [0074](0074-audio-que-se-baixa-de-novo-fica-fora-do-backup.md) | Áudio que se baixa de novo fica fora do backup, e os livros próprios têm limite | Aceita |
 | [0075](0075-hermes-sem-rede-de-saida-e-com-proxy-para-a-internet.md) | O Hermes não tem rede de saída: só um proxy, que alcança a internet e recusa LAN e tailnet | Aceita |
 | [0076](0076-dns-do-adguard-sai-por-relays-anonimos.md) | O DNS do AdGuard sai por relays anônimos, com um Unbound local de reserva | Aceita, substituída em parte pela 0077 (número de relays por resolvedor) |
 | [0077](0077-so-entra-relay-de-dns-medido.md) | Só entra relay de DNS medido com o seu resolvedor | Aceita |
 | [0078](0078-servidor-matrix-proprio-com-tuwunel.md) | Servidor Matrix próprio com Tuwunel, fechado e sem federação | Aceita |
+| [0079](0079-forgejo-medido-num-servidor-interno-do-caddy.md) | O Forgejo é medido num servidor interno do Caddy da VPS | Aceita |
 
 ## Modelo
 

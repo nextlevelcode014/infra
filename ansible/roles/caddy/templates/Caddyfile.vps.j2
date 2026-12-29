@@ -12,6 +12,14 @@
 		name metricas
 	}
 
+	# O servidor interno do forge, no fim deste arquivo. O endereço tem que ser
+	# igual ao do bind dele, senão o nome e a confiança não se aplicam, sem
+	# erro. O trusted_proxies aceita o IP do cliente que o :443 repassa.
+	servers 127.0.0.1:{{ caddy_vps_forge_interno_porta }} {
+		name forge
+		trusted_proxies static 127.0.0.1/32
+	}
+
 	# O log de erro (http.log.error) grava a requisição que falhou: o mesmo
 	# filtro do log de acesso, abaixo (ADR 0036). O caminho do Matrix sai
 	# inteiro, porque leva o ID da sala e o da conta (ADR 0078).
@@ -51,12 +59,13 @@
 	log_append user_agent {http.request.header.User-Agent}
 
 	@forge host forge.nextlevelcode.pro
-	# O upstream é o Anubis, que exige o IP do cliente em X-Real-Ip.
+	# Passa pelo servidor interno do forge, que o mede à parte (ADR 0079). O
+	# Anubis, atrás dele, exige o IP do cliente em X-Real-Ip.
 	handle @forge {
 		# As métricas do Forgejo pedem token, mas só o Prometheus as lê,
 		# pela tailnet: daqui da internet, nem chegam ao Forgejo.
 		respond /metrics 404
-		reverse_proxy {{ caddy_vps_forgejo_upstream }} {
+		reverse_proxy 127.0.0.1:{{ caddy_vps_forge_interno_porta }} {
 			header_up X-Real-Ip {remote_host}
 		}
 	}
@@ -179,6 +188,18 @@ nextlevelcode.pro, www.nextlevelcode.pro {
 	reverse_proxy {{ site.upstream }}
 }
 {% endfor %}
+
+# --- O forge, medido à parte ---------------------------------------------------
+# As métricas do Caddy só se separam pelo rótulo server sem que um cliente crie
+# séries: o do per_host guarda o que vem no Host, até a porta (ADR 0079). Só em
+# 127.0.0.1, para ninguém pular o :443. O X-Forwarded-For volta a ser só o
+# cliente, sem o salto daqui.
+http://:{{ caddy_vps_forge_interno_porta }} {
+	bind 127.0.0.1
+	reverse_proxy {{ caddy_vps_forgejo_upstream }} {
+		header_up X-Forwarded-For {client_ip}
+	}
+}
 
 # --- Métricas (só tailnet) ----------------------------------------------------
 # Para o Prometheus da observabilidade. O UFW fecha a porta para a internet

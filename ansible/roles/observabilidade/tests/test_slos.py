@@ -46,10 +46,19 @@ class SlosTest(unittest.TestCase):
                 self.assertTrue(usadas)
                 self.assertLessEqual(usadas, gravadas)
 
+    def test_forge_tem_servidor_proprio_no_caddy_da_vps(self):
+        # O Caddy ignora calado um servers que não casa com o bind, e aí o SLO
+        # e a Latência alta ficam sem dado.
+        caddyfile = (ROLE.parent / "caddy/templates/Caddyfile.vps.j2").read_text()
+        porta = r"\{\{ caddy_vps_forge_interno_porta \}\}"
+        self.assertRegex(caddyfile, rf"servers 127\.0\.0\.1:{porta} \{{\s+name forge\n")
+        self.assertRegex(caddyfile, rf"\nhttp://:{porta} \{{\s+bind 127\.0\.0\.1\n")
+
     @unittest.skipUnless(CONTAINER, "NÃO EXECUTADO: conta dos SLOs no promtool, só com PROMTOOL=docker ou podman")
     def test_conta_no_promtool(self):
         base = "caddy_http_request_duration_seconds"
-        vps = 'servico="caddy-vps", server="srv1", handler="subroute"'
+        vps = 'servico="caddy-vps", server="forge", handler="reverse_proxy"'
+        fora = 'servico="caddy-vps", server="srv1", handler="subroute"'
         vault = 'servico="caddy-proxmox", server="srv1", handler="subroute", host="vault.lab.exemplo.test"'
 
         def entrada(nome, valores):
@@ -70,6 +79,11 @@ class SlosTest(unittest.TestCase):
             # A coleta do próprio Caddy não é tráfego do serviço.
             entrada(f'{base}_count{{servico="caddy-vps", server="metricas", handler="metrics", code="500"}}',
                     "0+100x480"),
+            # O :443 vê o forge de novo e o Matrix, sempre lento e aqui com
+            # erro: nada disso gasta o orçamento do Forgejo (ADR 0079).
+            entrada(f'{base}_count{{{fora}, code="200"}}', "0+80x480"),
+            entrada(f'{base}_count{{{fora}, code="502"}}', "0+40x480"),
+            entrada(f'{base}_bucket{{{fora}, code="200", le="1.0"}}', "0+60x480"),
             entrada(f'{base}_count{{{vault}, code="200"}}', "0+1x480"),
             entrada(f'{base}_bucket{{{vault}, code="200", le="0.5"}}', "0+1x480"),
             entrada(f'{base}_count{{{vault}, code="101"}}', "0+1x480"),

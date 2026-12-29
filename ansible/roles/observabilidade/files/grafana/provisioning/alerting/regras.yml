@@ -60,8 +60,11 @@ groups:
       # As regras de 5xx e de latência valem só para o caddy-vps. O Caddy do
       # Proxmox é coletado, mas serve conexões longas (assinatura do ntfy,
       # streaming do Jellyfin) que puxam o p95; limiar para ele só com linha
-      # de base (ADR 0042). O server!="metricas" tira a coleta que passa pela
+      # de base (ADR 0042). O metricas no server tira a coleta que passa pela
       # porta de métricas do Caddy (a do Anubis é um reverse_proxy de lá).
+      # O forge passa por dois servidores do Caddy (ADR 0079): a de 5xx tira o
+      # interno, para não contá-lo em dobro, e a de latência usa só ele, porque
+      # o Matrix segura requisições de propósito.
       # Razão de 5xx e um mínimo absoluto juntos: com ~1 req/s, uma falha
       # isolada numa janela quieta passaria dos 5 % sozinha. O "or ... * 0"
       # faz a série de 5xx começar em zero, com o mesmo servico (lição do
@@ -76,9 +79,9 @@ groups:
             model:
               refId: A
               expr: >-
-                (sum by (servico) (rate(caddy_http_request_duration_seconds_count{servico="caddy-vps", server!="metricas", handler!="metrics", code=~"5.."}[5m]))
-                or sum by (servico) (rate(caddy_http_request_duration_seconds_count{servico="caddy-vps", server!="metricas", handler!="metrics"}[5m])) * 0)
-                / sum by (servico) (rate(caddy_http_request_duration_seconds_count{servico="caddy-vps", server!="metricas", handler!="metrics"}[5m]))
+                (sum by (servico) (rate(caddy_http_request_duration_seconds_count{servico="caddy-vps", server!~"metricas|forge", handler!="metrics", code=~"5.."}[5m]))
+                or sum by (servico) (rate(caddy_http_request_duration_seconds_count{servico="caddy-vps", server!~"metricas|forge", handler!="metrics"}[5m])) * 0)
+                / sum by (servico) (rate(caddy_http_request_duration_seconds_count{servico="caddy-vps", server!~"metricas|forge", handler!="metrics"}[5m]))
               instant: true
               range: false
           - refId: B
@@ -87,8 +90,8 @@ groups:
             model:
               refId: B
               expr: >-
-                sum by (servico) (increase(caddy_http_request_duration_seconds_count{servico="caddy-vps", server!="metricas", handler!="metrics", code=~"5.."}[5m]))
-                or sum by (servico) (increase(caddy_http_request_duration_seconds_count{servico="caddy-vps", server!="metricas", handler!="metrics"}[5m])) * 0
+                sum by (servico) (increase(caddy_http_request_duration_seconds_count{servico="caddy-vps", server!~"metricas|forge", handler!="metrics", code=~"5.."}[5m]))
+                or sum by (servico) (increase(caddy_http_request_duration_seconds_count{servico="caddy-vps", server!~"metricas|forge", handler!="metrics"}[5m])) * 0
               instant: true
               range: false
           - refId: C
@@ -122,7 +125,7 @@ groups:
               refId: A
               expr: >-
                 histogram_quantile(0.95, sum by (servico, le)
-                (rate(caddy_http_request_duration_seconds_bucket{servico="caddy-vps", server!="metricas", handler!="metrics"}[5m])))
+                (rate(caddy_http_request_duration_seconds_bucket{servico="caddy-vps", server="forge"}[5m])))
               instant: true
               range: false
           - refId: C

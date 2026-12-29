@@ -44,9 +44,11 @@ investigador) e
 [0061](../../docs/decisoes/0061-alloy-no-host-do-proxmox-pelo-pacote.md)
 (o Alloy do host do Proxmox, pelo pacote) e
 [0071](../../docs/decisoes/0071-runbook-por-alerta-e-postmortem-no-ops.md)
-(um runbook por alerta, e o postmortem no `ops`) e
+(um runbook por alerta, e o postmortem no `ops`),
 [0072](../../docs/decisoes/0072-slos-pelas-requisicoes-reais-dos-caddys.md)
-(os SLOs e os alertas por ritmo de gasto).
+(os SLOs e os alertas por ritmo de gasto) e
+[0079](../../docs/decisoes/0079-forgejo-medido-num-servidor-interno-do-caddy.md)
+(o Forgejo medido à parte no Caddy da VPS).
 
 ## Antes de aplicar
 
@@ -883,7 +885,7 @@ aplica não conta o quê; quem diagnostica usa só o Grafana.
 
    Para detalhar, o painel *Caddy da VPS* e o Explore. Consultas úteis:
 
-   - p95 por host, no Loki (as métricas do Caddy não têm o rótulo `host`):
+   - p95 por host, no Loki (as métricas do Caddy da VPS só separam o forge):
      `quantile_over_time(0.95, {servico="caddy-vps"} | json | logger="http.log.access.log0" | unwrap duration | __error__="" [5m]) by (request_host)`;
    - mediana por caminho, no Loki:
      `quantile_over_time(0.5, {servico="caddy-vps"} | json | logger="http.log.access.log0" | unwrap duration [10m]) by (request_uri)`;
@@ -953,7 +955,8 @@ Depois de uma queda real, o [postmortem](../../docs/postmortem.md).
 ### Acrescentar um SLO
 
 Serve para um serviço com métricas próprias num Caddy que o Prometheus já
-coleta. Um site do Caddy do Proxmox tem, pelo rótulo `host` (ADR 0044).
+coleta. Um site do Caddy do Proxmox tem, pelo rótulo `host` (ADR 0044). Um da
+VPS precisa de um servidor interno próprio, como o do forge (ADR 0079).
 
 1. **Medir a linha de base** no Explore, fonte *Prometheus*, com o seletor do
    serviço. A fração sem erro e a fração rápida, em 30 dias:
@@ -1128,8 +1131,9 @@ protege o Loki. Depois, nesta ordem:
 - O `node_exporter` do Proxmox mede o host inteiro: os LXCs entram somados.
   O consumo de cada container não é coletado, nem o uso do thin pool do
   Proxmox, onde ficam os discos dos LXCs.
-- O SLO do Forgejo soma tudo o que passa pelo Caddy da VPS, com a página de
-  status e o Uptime Kuma junto. Queda do Proxmox ou da VPS vira falta de dado
+- O SLO do Forgejo e a *Latência alta* só veem as requisições dele. Os outros
+  sites do Caddy da VPS entram na *Taxa de erros 5xx alta*, somados, e a
+  lentidão deles não avisa (ADR 0079). Queda do Proxmox ou da VPS vira falta de dado
   nos SLOs, e não erro contado (ADR 0072).
 - O `/metrics` do Forgejo não tem latência de requisição, só contagens. O
   painel *Caminho do forge* separa os trechos por comparação: o

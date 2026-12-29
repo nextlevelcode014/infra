@@ -27,6 +27,9 @@ coleta*, para o `caddy-vps` e para o próprio Prometheus.
    {servico="caddy-vps"} | json | logger=~"http.log.error.*"
    ```
 
+   No forge, o cliente está no `client_ip`: o `remote_ip` é o próprio Caddy,
+   que passa por um servidor interno (ADR 0079).
+
 ## Causas conhecidas
 
 | O que se vê | Causa provável |
