@@ -188,7 +188,7 @@ linha.
 | `gluetun` | gateway VPN do Pi (ProtonVPN, killswitch); recria os dependentes presos a um gluetun antigo |
 | `arr_stack` | stack Arr do Pi (Jellyfin, *arr, qBittorrent pela VPN, decluttarr) |
 | `searxng` | SearXNG do Pi; `settings.yml` renderizado, porta publicada pelo gluetun |
-| `adguard` | AdGuard do Pi; DNS em `lan_ip` e `ts_ip`, sem sidecar |
+| `adguard` | AdGuard do Pi; DNS em `lan_ip` e `ts_ip`, sem sidecar. No mesmo compose, o dnscrypt-proxy (relays anônimos) e o Unbound de reserva, com imagens construídas no host e aviso no Uptime Kuma (ADR 0076) |
 | `adguard_dns` | upstreams, fallback, bootstrap, modo e timeout declarados; compartilhado pelo deploy e restore, preserva as demais opções |
 | `fmd` | FMD do Pi; sidecar com Funnel opcional (`fmd_tailscale_sidecar`), Anubis no caminho do Funnel (`fmd_anubis`) |
 | `audiobookshelf` | Audiobookshelf do Pi, sem root e com as pastas dos torrents só leitura; o backup deixa de fora o que dá para baixar de novo |

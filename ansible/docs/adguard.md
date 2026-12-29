@@ -12,29 +12,45 @@ próprio host e a interface web atrás do Caddy:
 
 O DNS escuta nos dois IPs e nunca em `0.0.0.0`: o `systemd-resolved` do host
 ocupa `127.0.0.53`. O DHCP do AdGuard fica desligado: quem distribui IP é o
-roteador. O DNS é declarado em `roles/adguard_dns/defaults/main.yml` e aplicado pelo
-Ansible no deploy e no restore:
+roteador.
+
+## Por onde a consulta sai
+
+```
+ clientes ─► AdGuard (filtro e cache)
+               │
+               ├─ normal ──► dnscrypt-proxy ─► relay ─► resolvedor
+               │                          vê o IP,    lê a consulta,
+               │                          não a lê    não vê o IP
+               │
+               └─ reserva, em 3 s ──► Unbound ─► servidores autoritativos
+                                      em texto puro
+```
+
+Os três ficam no mesmo compose, numa rede com IP fixo, e só o AdGuard publica
+porta (ADR 0076). Os resolvedores e os relays estão em
+`roles/adguard/templates/dnscrypt-proxy.toml.j2`. Ao trocar um par, confira na
+[lista](https://github.com/DNSCrypt/dnscrypt-resolvers) que o operador do
+relay não é o do resolvedor.
+
+O dnscrypt-proxy não troca sozinho um relay que morreu: ele sorteia outro só
+ao renovar o certificado, de hora em hora, ou ao subir. Por isso o healthcheck
+o encerra na terceira falha seguida, e o Docker o sobe de novo. **Não use
+`fragments_blocked`:** com relay, o programa passa a ignorar o resolvedor.
+
+O AdGuard aponta para eles por `roles/adguard_dns/defaults/main.yml`, aplicado
+pelo Ansible no deploy e no restore:
 
 | Variável | Padrão |
 |---|---|
-| `adguard_dns_upstreams` | DNS4EU Unfiltered por DoH |
-| `adguard_dns_fallback` | Cloudflare por DoH |
-| `adguard_dns_bootstrap` | DNS4EU (`86.54.11.100`, `86.54.11.200`) e Cloudflare (`1.1.1.1`, `1.0.0.1`) |
-| `adguard_dns_mode` | `load_balance` |
-| `adguard_dns_upstream_timeout` | `3s` |
+| `adguard_dns_upstreams` | o dnscrypt-proxy (`10.53.53.3`) |
+| `adguard_dns_fallback` | o Unbound (`10.53.53.4`) |
+| `adguard_dns_bootstrap` | o Unbound; sem uso com upstream por IP, mas o AdGuard exige um |
+| `adguard_dns_mode` | `load_balance`, indiferente com um upstream só |
+| `adguard_dns_upstream_timeout` | `1.5s` |
 
-As consultas vão só ao DNS4EU. A Cloudflare fica no `fallback_dns`: o
-AdGuard só a usa quando o upstream não responde, então ela não recebe o
-tráfego normal. Com um upstream só, o modo não muda nada; `load_balance` é o
-padrão do AdGuard. Não volte ao `parallel` com dois upstreams sem rever o
-ADR 0067: ele manda cada consulta aos dois provedores.
-
-O fallback só entra quando o DNS4EU estoura o `upstream_timeout`. O padrão
-do AdGuard (10 s) passa do que os clientes esperam (a glibc desiste em 5 s):
-numa queda silenciosa do DNS4EU, eles ficariam sem DNS mesmo com a
-Cloudflare no ar. Por isso o role grava 3 s. O bootstrap resolve os nomes dos servidores DoH por DNS comum: precisa de
-provedores independentes também. Os endereços IPv4 bastam para estabelecer
-DoH; consultas AAAA continuam funcionando.
+O AdGuard tenta um upstream comum duas vezes antes do fallback, então 1,5 s dá
+3 s até a reserva, abaixo dos 5 s em que a glibc desiste.
 
 O role mescla somente `dns.upstream_dns`, `dns.fallback_dns`,
 `dns.bootstrap_dns`, `dns.upstream_mode` e `dns.upstream_timeout` no `AdGuardHome.yaml`. Preserva usuários, filtros, regras
@@ -43,7 +59,8 @@ Se houver diferença, para o container, relê o arquivo após a parada, grava
 sem exibir conteúdo no diff e religa se ele estava rodando. Sem diferença,
 não reinicia. `--check --diff` só informa a necessidade de mudança.
 `upstream_dns_file` precisa estar vazio: o role recusa uma fonte externa
-que teria precedência sobre a lista declarada. Decisão: ADR 0022 e 0067.
+que teria precedência sobre a lista declarada. Decisão: ADR 0022, 0067
+e 0076.
 
 ## Antes de aplicar
 
@@ -56,7 +73,8 @@ que teria precedência sobre a lista declarada. Decisão: ADR 0022 e 0067.
 ## Instalação
 
 1. **Testar no pi-lab** (sem config, o AdGuard sobe no assistente de
-   instalação e não responde DNS; o teste é o container e as portas):
+   instalação e não responde DNS; o teste são os containers, as portas e a
+   rota anônima):
 
    ```bash
    ansible-playbook playbooks/adguard.yml --limit pi_staging
@@ -64,15 +82,26 @@ que teria precedência sobre a lista declarada. Decisão: ADR 0022 e 0067.
    ```
 
    Confira: os logs mostram o assistente (`starting the initial setup`) e a
-   53/udp escuta em `10.50.0.203`.
+   53/udp escuta em `10.50.0.203`. O deploy já esperou uma rota anônima
+   responder. Para ver por qual relay cada resolvedor saiu, e se a reserva
+   resolve:
+
+   ```bash
+   ssh root@10.50.0.203 'docker logs adguard-dnscrypt 2>&1 | grep -E "Anonymizing|rtt"; docker exec adguard-dnscrypt nslookup -type=a example.com 10.53.53.4'
+   ```
+
+   Confira: pelo menos um resolvedor com `OK (DNSCrypt)`, e o `nslookup`
+   devolve endereços.
 
 2. **Dados.** Com backup a trazer, restaure antes de aplicar
    (`docs/adguard-restore.md`): o AdGuard já sobe com a config, e o passo 4
    não se aplica.
 
-3. **Aplicar no Pi:**
+3. **Aplicar no Pi.** Primeiro o monitor na VPS: sem ele, o Uptime Kuma recusa
+   o aviso das rotas anônimas.
 
    ```bash
+   ansible-playbook playbooks/uptime-kuma.yml
    ansible-playbook playbooks/adguard.yml --limit rpi --check --diff
    ansible-playbook playbooks/adguard.yml --limit rpi
    ```
@@ -84,7 +113,14 @@ que teria precedência sobre a lista declarada. Decisão: ADR 0022 e 0067.
    dig +short @<ts_ip> doubleclick.net
    ```
 
-   O primeiro devolve o IP; o segundo, `0.0.0.0` (bloqueado).
+   O primeiro devolve o IP; o segundo, `0.0.0.0` (bloqueado). E, para o aviso:
+
+   ```bash
+   ssh ubuntu@nextlevelcode 'sudo systemctl start adguard-rotas.service && systemctl status adguard-rotas.service --no-pager | tail -3'
+   ```
+
+   Termina em `Deactivated successfully`, e o monitor *AdGuard (rotas
+   anônimas)* fica verde.
 
 4. **Assistente, só em instância nova.** Sem config, o AdGuard serve o
    assistente na porta 3000 do container, que o compose não publica. Abra
@@ -189,7 +225,7 @@ ssh ubuntu@nextlevelcode 'docker logs --since 5m adguardhome 2>&1 | tail -30'
 Confira: a consulta responde e não há falhas contínuas de resolução. Um
 upstream que falha pode gerar `exchange failed` antes de o fallback
 atender; isso isoladamente não indica indisponibilidade se o fallback atende (depois
-dos 3 s do `upstream_timeout`). Não publique
+de 3 s). Não publique
 logs brutos: podem conter nomes consultados.
 
 Para conferir só as opções gerenciadas, sem expor usuários ou outras opções:
@@ -199,8 +235,8 @@ ssh ubuntu@nextlevelcode sudo cat /mnt/secure/appdata/adguard/conf/AdGuardHome.y
   awk '/^[[:space:]]+(upstream_dns|fallback_dns|bootstrap_dns|upstream_mode|upstream_timeout):/ {mostrar=1; print; next} mostrar && /^[[:space:]]+- / {print; next} {mostrar=0}'
 ```
 
-Confira: DNS4EU no `upstream_dns`, Cloudflare no `fallback_dns`, DNS4EU e
-Cloudflare no bootstrap, modo `load_balance` e `upstream_timeout: 3s`.
+Confira: `10.53.53.3` no `upstream_dns`, `10.53.53.4` no `fallback_dns` e no
+bootstrap, modo `load_balance` e `upstream_timeout: 1.5s`.
 Reaplique o playbook: as tasks DNS não devem mudar nem parar o container.
 
 ### Atualizar
@@ -220,6 +256,54 @@ alguns segundos enquanto o container é recriado. Confira:
 `ssh ubuntu@nextlevelcode docker inspect -f '{{.Config.Image}}' adguardhome`
 mostra a tag nova, e `dig +short @<lan_ip> doubleclick.net` devolve
 `0.0.0.0`.
+
+**dnscrypt-proxy.** A versão e os dois SHA-256 ficam em
+`roles/adguard/files/dnscrypt/Dockerfile`. Leia as notas da versão, baixe os
+dois tarballs e os `.minisig`, e confira a assinatura antes de copiar o hash:
+
+```bash
+v=<versão>; for a in arm64 x86_64; do f=dnscrypt-proxy-linux_$a-$v.tar.gz; curl -fsSLO https://github.com/DNSCrypt/dnscrypt-proxy/releases/download/$v/$f -O https://github.com/DNSCrypt/dnscrypt-proxy/releases/download/$v/$f.minisig; minisign -Vm $f -P RWTk1xXqcTODeYttYMCMLo0YJHaFEHn7a3akqHlb/7QvIQXHVPxKbjB5 && sha256sum $f; done
+```
+
+É à mão porque a conferência da assinatura é o que dá valor ao hash.
+
+**Unbound.** O pacote é o do Debian na data da imagem base. Suba a data em
+`adguard_unbound_imagem_base` para levar as correções de segurança: o
+`pi-atualizar.yml` não atualiza imagem construída aqui.
+
+Depois do merge, reaplique o `adguard.yml` no pi-lab e no Pi. A imagem antiga
+fica no host, e serve de volta: apague com `docker image rm` quando não
+precisar dela.
+
+### Rota anônima fora do ar
+
+O monitor *AdGuard (rotas anônimas)* caiu: o DNS funciona, mas mais devagar e
+em texto puro. O dnscrypt-proxy já está se reiniciando sozinho atrás de outro
+relay. Veja o que ele acha:
+
+```bash
+ssh ubuntu@nextlevelcode 'docker ps --filter name=adguard-; docker logs --since 10m adguard-dnscrypt 2>&1 | grep -E "Anonymizing|rtt|TIMEOUT|live servers"'
+```
+
+Se os mesmos relays falham sempre, troque-os no `dnscrypt-proxy.toml.j2` e
+reaplique. Se a mensagem do monitor é da reserva, veja
+`docker logs adguard-unbound`.
+
+### Voltar ao DoH direto
+
+Sem reverter o PR, para uma falha longa dos relays. Vale até a próxima
+aplicação sem o `-e`:
+
+```bash
+ansible-playbook playbooks/adguard.yml --limit rpi -e adguard_esperar_rota=false -e '{"adguard_dns_upstreams": ["https://unfiltered.joindns4.eu/dns-query"], "adguard_dns_fallback": ["10.53.53.4"], "adguard_dns_bootstrap": ["86.54.11.100", "86.54.11.200"]}'
+```
+
+Para deixar as rotas anônimas de vez, reverta o PR, aplique o `adguard.yml` e
+só depois o `uptime-kuma.yml`. O aviso não sai sozinho do Pi:
+
+```bash
+ssh ubuntu@nextlevelcode 'sudo systemctl disable --now adguard-rotas.timer && sudo rm /etc/systemd/system/adguard-rotas.{service,timer} /usr/local/bin/adguard-rotas && sudo systemctl daemon-reload'
+```
 
 ### Roteador novo ou faixa da LAN nova
 

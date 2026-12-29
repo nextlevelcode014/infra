@@ -16,3 +16,29 @@ adguard_dns_bind_ips:
 # Interface web (porta 80 do container) só no IP Tailscale, para o Caddy do
 # Proxmox (adguard.lab.nextlevelcode.pro). 3000 é do Forgejo em standby.
 adguard_web_port: 8084
+
+# Rede própria com IP fixo (ADR 0076): o AdGuard aponta para os outros dois
+# por IP, porque resolver nome é o que ele faz. Fora das faixas que o Docker
+# distribui sozinho (172.17-31 e 192.168). O adguard_dns repete os dois
+# últimos, porque o restore o usa sem este role; o teste dele compara.
+adguard_rede_subnet: 10.53.53.0/29
+adguard_ip: 10.53.53.2
+adguard_dnscrypt_ip: 10.53.53.3
+adguard_unbound_ip: 10.53.53.4
+
+# Imagens construídas no host. A tag sai do conteúdo do build, então mudar o
+# arquivo ou a base reconstrói. A versão do dnscrypt-proxy fica no Dockerfile;
+# a do Unbound é a do Debian na data da base (docs/adguard.md, "Atualizar").
+adguard_dnscrypt_imagem_base: "alpine:3.24"
+adguard_unbound_imagem_base: "debian:trixie-20261218-slim"
+
+# O deploy espera uma rota anônima responder, até o prazo em segundos, antes de
+# mudar os upstreams. O prazo cobre dois sorteios de relay. Desligue só com os
+# relays fora: para voltar ao DoH (docs/adguard.md) ou para não parar a
+# reconstrução do Pi (docs/pi-reconstrucao.md).
+adguard_esperar_rota: true
+adguard_rota_prazo: 240
+
+# Aviso no Uptime Kuma quando a rota anônima ou a reserva não responde. O
+# pi-lab é LXC e não tem monitor. O token vem do group_vars/all.
+adguard_aviso: "{{ ansible_facts.virtualization_type != 'lxc' }}"

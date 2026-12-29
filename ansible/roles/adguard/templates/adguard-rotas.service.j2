@@ -1,0 +1,9 @@
+# Gerido pelo Ansible (roles/adguard) — não editar à mão.
+[Unit]
+Description=Avisa o Uptime Kuma do estado das rotas anônimas do DNS
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/adguard-rotas

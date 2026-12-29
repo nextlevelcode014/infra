@@ -1,5 +1,6 @@
 # Gerido pelo Ansible — não editar à mão. O DNS é publicado nos IPs do host e a
-# interface web passa pelo Caddy.
+# interface web passa pelo Caddy. O dnscrypt e o unbound só atendem o AdGuard,
+# sem porta publicada (ADR 0076).
 services:
   adguardhome:
     image: {{ adguard_image }}
@@ -14,3 +15,59 @@ services:
       - "{{ ip }}:53:53/udp"
 {% endfor %}
       - "{{ ts_ip }}:{{ adguard_web_port }}:80"
+    networks:
+      dns: {ipv4_address: {{ adguard_ip }}}
+
+  # O caminho normal: cada consulta sai por um relay anônimo.
+  dnscrypt:
+    image: {{ adguard_dnscrypt_imagem }}
+    pull_policy: never
+    container_name: adguard-dnscrypt
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: [/tmp]
+    # O container só lê a config ao subir: o resumo dela aqui faz o up recriar.
+    labels:
+      config: "{{ adguard_resumos['dnscrypt-proxy.toml'] }}"
+    volumes:
+      - ./dnscrypt-proxy.toml:/etc/dnscrypt-proxy.toml:ro
+      # As listas assinadas. Sem elas em disco e sem rede, ele não sobe.
+      - dnscrypt-cache:/cache
+    # A checagem encerra o processo na terceira falha seguida. retries maior que
+    # isso: em "unhealthy" o up --wait desiste, antes do novo sorteio de relay.
+    healthcheck:
+      test: [CMD, checar]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+      start_interval: 2s
+    networks:
+      dns: {ipv4_address: {{ adguard_dnscrypt_ip }}}
+
+  # A reserva, e quem acha o endereço das listas do dnscrypt-proxy.
+  unbound:
+    image: {{ adguard_unbound_imagem }}
+    pull_policy: never
+    container_name: adguard-unbound
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    labels:
+      config: "{{ adguard_resumos['unbound.conf'] }}"
+    volumes:
+      - ./unbound.conf:/etc/unbound/unbound.conf:ro
+    networks:
+      dns: {ipv4_address: {{ adguard_unbound_ip }}}
+
+volumes:
+  dnscrypt-cache:
+
+networks:
+  dns:
+    ipam:
+      config:
+        - subnet: {{ adguard_rede_subnet }}

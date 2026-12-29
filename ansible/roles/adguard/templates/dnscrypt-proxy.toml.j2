@@ -1,0 +1,69 @@
+# Gerido pelo Ansible (roles/adguard) — não editar à mão.
+# Tudo sai por um relay: o relay sabe quem pergunta e não lê a consulta; o
+# resolvedor lê a consulta e só vê o IP do relay.
+listen_addresses = ['0.0.0.0:53']
+
+# Três, não dois: um relay morto na partida tira o resolvedor dele do ar até a
+# próxima renovação.
+server_names = ['plan9dns-fl', 'scaleway-fr', 'dnscrypt.ca-ipv4']
+
+# Só DNSCrypt passa por relay anônimo.
+dnscrypt_servers = true
+doh_servers = false
+odoh_servers = false
+ipv6_servers = false
+
+require_dnssec = true
+require_nolog = true
+require_nofilter = true
+
+# O AdGuard já faz cache.
+cache = false
+
+# Milissegundos, abaixo do upstream_timeout do AdGuard: a segunda tentativa
+# dele já encontra a rota morta marcada como ruim e vai pela outra.
+timeout = 1400
+
+# Minutos. É o piso do programa: o relay é sorteado só quando o certificado é
+# renovado, não a cada consulta. Só quando nenhuma rota responde ao sorteio ele
+# tenta de novo em 10 s.
+cert_refresh_delay = 60
+
+# Só para achar o endereço das listas quando ainda não há rota: o Unbound
+# daqui, em vez de um resolvedor público.
+bootstrap_resolvers = ['{{ adguard_unbound_ip }}:53']
+ignore_system_dns = true
+netprobe_timeout = 0
+
+[sources.public-resolvers]
+urls = [
+  'https://raw.githubusercontent.com/DNSCrypt/dnscrypt-resolvers/master/v3/public-resolvers.md',
+  'https://download.dnscrypt.info/resolvers-list/v3/public-resolvers.md',
+]
+cache_file = '/cache/public-resolvers.md'
+minisign_key = 'U0zhu61xblqoK2a1r2tjANyXlfw0R8D1n7ab3K3QIEjwnLgO2rvlBDCh'
+refresh_delay = 73
+
+[sources.relays]
+urls = [
+  'https://raw.githubusercontent.com/DNSCrypt/dnscrypt-resolvers/master/v3/relays.md',
+  'https://download.dnscrypt.info/resolvers-list/v3/relays.md',
+]
+cache_file = '/cache/relays.md'
+minisign_key = 'U0zhu61xblqoK2a1r2tjANyXlfw0R8D1n7ab3K3QIEjwnLgO2rvlBDCh'
+refresh_delay = 73
+
+[anonymized_dns]
+# Resolvedores: jlongua (plan9dns), Frank Denis (scaleway) e dnscrypt.ca.
+# Relays: CryptoStorm (anon-cs) e dnscry.pt. Nenhum opera os dois lados.
+routes = [
+  { server_name = 'plan9dns-fl', via = ['anon-cs-fl', 'dnscry.pt-anon-miami-ipv4'] },
+  { server_name = 'scaleway-fr', via = ['anon-cs-pt', 'dnscry.pt-anon-lisbon-ipv4'] },
+  { server_name = 'dnscrypt.ca-ipv4', via = ['anon-cs-montreal', 'dnscry.pt-anon-montreal-ipv4'] },
+]
+# O padrão (false) consulta direto, sem relay, o resolvedor incompatível.
+skip_incompatible = true
+# O padrão (true) busca o certificado direto no resolvedor quando o relay não
+# responde. Isso mostra a ele o nosso IP e dá por viva uma rota morta, que
+# segue escolhida até a próxima renovação.
+direct_cert_fallback = false

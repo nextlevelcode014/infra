@@ -84,6 +84,11 @@ ansible-playbook playbooks/pi-completo.yml --limit rpi \
 Sem o `-e pi_restaurar_tudo=RESTAURAR_PI`, nada é restaurado e os serviços
 sobem vazios.
 
+O AdGuard espera uma rota anônima do DNS responder (ADR 0076), e sem nenhuma o
+playbook para ali, antes dos serviços seguintes. Com os relays fora, rode de
+novo com `-e adguard_esperar_rota=false`: o DNS sobe pela reserva, e o
+dnscrypt-proxy segue tentando sozinho.
+
 ## 3. O que ainda é manual
 
 - **Nextcloud:** na primeira tela do AIO

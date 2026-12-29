@@ -24,6 +24,20 @@
     path: "{{ adguard_restore_stack_dir }}/compose.yml"
   register: adguard_restore_stack_file
 
+# O DNS declarado aponta para o dnscrypt-proxy e o Unbound do compose (ADR
+# 0076). Numa stack anterior a eles, o AdGuard subiria sem resolver nada.
+- name: Ler o compose instalado
+  ansible.builtin.slurp:
+    src: "{{ adguard_restore_stack_dir }}/compose.yml"
+  register: adguard_restore_compose
+  when: adguard_restore_stack_file.stat.exists
+
+- name: Exigir a stack com as rotas anônimas
+  ansible.builtin.assert:
+    that: "'adguard-dnscrypt' in (adguard_restore_compose.content | b64decode)"
+    fail_msg: Stack antiga. Aplique playbooks/adguard.yml antes do restore.
+  when: adguard_restore_stack_file.stat.exists
+
 # A partir daqui o DNS da casa fica fora até subir de novo.
 - name: Parar o AdGuard antes de substituir os dados
   community.docker.docker_compose_v2:

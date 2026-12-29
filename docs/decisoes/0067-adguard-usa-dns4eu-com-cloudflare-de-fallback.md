@@ -1,6 +1,6 @@
 # 0067. O AdGuard consulta o DNS4EU e só recorre à Cloudflare quando ele falha
 
-- **Status:** Aceita
+- **Status:** Aceita, substituída em parte pela 0076 (provedores, fallback, bootstrap e timeout)
 - **Data:** 2026-12-21
 - **Aceite:** 2026-12-21, provedores, fallback, timeout e bootstrap escolhidos pelo responsável na #70.
 

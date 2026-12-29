@@ -14,7 +14,7 @@ compose gerenciado por este repo.
 O `--check` não para nem grava. Conteúdo privado usa `no_log` e não aparece
 em `--diff`. A transformação preserva as demais opções semanticamente,
 mas não comentários ou formatação. A operação é descrita em
-`docs/adguard.md` e a decisão nos ADRs 0022 e 0067.
+`docs/adguard.md` e a decisão nos ADRs 0022, 0067 e 0076.
 
 ## Teste local
 

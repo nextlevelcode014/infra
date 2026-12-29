@@ -51,6 +51,9 @@ uptime_kuma_backup_monitor:
   interval: 93600
   max_retries: 0
 
+# Monitores push avulsos: como uptime_kuma_monitors, mais o push_token.
+uptime_kuma_monitores_push: []
+
 # Aviso de reboot pendente (role reboot_watch), {inventory_hostname: rótulo},
 # um monitor push por host. O host empurra de hora em hora; o intervalo de
 # 2 h tolera um push perdido. max_retries 0: o down empurrado já vem depois

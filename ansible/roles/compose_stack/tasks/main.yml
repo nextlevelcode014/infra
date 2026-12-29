@@ -27,6 +27,7 @@
     pull: missing
     remove_orphans: "{{ compose_stack_remove_orphans }}"
     wait: "{{ compose_stack_wait }}"
+    wait_timeout: "{{ compose_stack_wait_timeout }}"
   # No --check o compose só "seria" renderizado, e o módulo leria o antigo
   # (ou nenhum). Pula só nesse caso.
   when:

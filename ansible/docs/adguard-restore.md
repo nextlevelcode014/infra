@@ -11,6 +11,10 @@ antigos. As demais opções e os usuários continuam vindo do backup. Isso
 vale também para Pi novo, sem compose: o arquivo é corrigido antes do
 primeiro deploy. Variáveis e conferência em `adguard.md`.
 
+O DNS declarado aponta para o dnscrypt-proxy e o Unbound do mesmo compose. Se
+a stack instalada é anterior a eles, o restore para antes de mexer nos dados e
+pede o `adguard.yml`.
+
 **O DNS da casa fica fora** do momento em que o restore para o AdGuard até ele
 subir de novo, alguns segundos. A tailnet segue pela reserva pública configurada no console; a LAN
 fica sem DNS (`docs/adguard.md`, "Limitações").

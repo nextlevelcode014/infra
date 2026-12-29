@@ -21,6 +21,9 @@ compose_stack_standby: false
 # Espera os containers ficarem healthy antes de seguir: para quem tem
 # dependente que precisa do serviço já de pé (o gluetun e a VPN).
 compose_stack_wait: false
+# Segundos até desistir da espera. Sem ele, um container que o healthcheck
+# reinicia volta a "starting" e a espera não termina.
+compose_stack_wait_timeout: "{{ omit }}"
 
 # Tira container que saiu do compose. Desligue onde o projeto tem container
 # que não está no compose (o AIO do Nextcloud cria os dele no mesmo projeto).

@@ -89,6 +89,18 @@ uptime_kuma_monitors:
   - {id: forge, group: publico, type: http, name: Forgejo, url: "https://forge.nextlevelcode.pro/api/healthz"}
   - {id: site, group: publico, type: http, name: Site, url: "https://nextlevelcode.pro"}
 
+# Monitores push avulsos, em que o próprio host avisa. Lista à parte porque o
+# token não pode aparecer na saída do Ansible.
+uptime_kuma_monitores_push:
+  # A cada 5 min (role adguard); o intervalo tolera dois pushes perdidos.
+  - id: adguard-rotas
+    group: pi
+    type: push
+    name: AdGuard (rotas anônimas)
+    interval: 900
+    max_retries: 0
+    push_token: "{{ adguard_rotas_push_token }}"
+
 # Backups do borgmatic: {borg_backup_name: rótulo}, um monitor push cada. O
 # nome tem que ser o borg_backup_name do role do serviço (dele sai o token).
 uptime_kuma_backups:

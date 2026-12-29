@@ -75,16 +75,22 @@
             src: "{{ adguard_dns_config_file }}"
           register: adguard_dns_test_result
 
+        # Os IPs são declarados nos dois roles; aqui eles têm de bater.
+        - name: Ler os IPs do compose
+          ansible.builtin.include_vars:
+            file: "{{ playbook_dir }}/../../adguard/defaults/main.yml"
+            name: adguard_dns_test_stack
+
         - name: Validar DNS atualizado e demais opções intactas
           vars:
             adguard_dns_test_parsed: "{{ adguard_dns_test_result.content | b64decode | from_yaml }}"
           ansible.builtin.assert:
             that:
               - adguard_dns_test_parsed.dns.upstream_mode == 'load_balance'
-              - adguard_dns_test_parsed.dns.upstream_dns == ['https://unfiltered.joindns4.eu/dns-query']
-              - adguard_dns_test_parsed.dns.fallback_dns == ['https://cloudflare-dns.com/dns-query']
-              - adguard_dns_test_parsed.dns.upstream_timeout == '3s'
-              - adguard_dns_test_parsed.dns.bootstrap_dns == ['86.54.11.100', '86.54.11.200', '1.1.1.1', '1.0.0.1']
+              - adguard_dns_test_parsed.dns.upstream_dns == [adguard_dns_test_stack.adguard_dnscrypt_ip]
+              - adguard_dns_test_parsed.dns.fallback_dns == [adguard_dns_test_stack.adguard_unbound_ip]
+              - adguard_dns_test_parsed.dns.upstream_timeout == '1.5s'
+              - adguard_dns_test_parsed.dns.bootstrap_dns == [adguard_dns_test_stack.adguard_unbound_ip]
               - adguard_dns_test_parsed.users == [{'name':'admin-ficticio', 'password':'hash-ficticio'}]
               - adguard_dns_test_parsed.user_rules == ['||example.invalid^']
               - adguard_dns_test_parsed.filtering.protection_enabled

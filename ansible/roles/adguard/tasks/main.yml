@@ -14,18 +14,86 @@
     state: directory
   loop: [conf, work]
 
-- name: Aplicar o DNS declarado antes de subir a stack
+# A tag sai do conteúdo: arquivo ou base nova vira tag nova, e o build só roda
+# quando ela não existe no host.
+- name: Definir as imagens do dnscrypt-proxy e do Unbound
+  ansible.builtin.set_fact:
+    adguard_dnscrypt_imagem: >-
+      adguard-dnscrypt:{{ (adguard_dnscrypt_imagem_base
+        ~ lookup('ansible.builtin.file', 'dnscrypt/Dockerfile')
+        ~ lookup('ansible.builtin.file', 'dnscrypt/checar.sh'))
+        | hash('sha256') | truncate(12, true, '') }}
+    adguard_unbound_imagem: >-
+      adguard-unbound:{{ (adguard_unbound_imagem_base
+        ~ lookup('ansible.builtin.file', 'unbound/Dockerfile'))
+        | hash('sha256') | truncate(12, true, '') }}
+
+- name: Copiar os arquivos do build
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ adguard_dir }}/build/"
+    owner: root
+    group: root
+    mode: "0644"
+    directory_mode: "0755"
+  loop: [dnscrypt, unbound]
+
+# Antes do up: o build precisa de DNS, e até aqui o AdGuard segue no ar.
+- name: Construir as imagens
+  community.docker.docker_image_build:
+    name: "{{ item.imagem }}"
+    path: "{{ adguard_dir }}/build/{{ item.pasta }}"
+    args:
+      IMAGEM_BASE: "{{ item.base }}"
+    rebuild: never
+  loop:
+    - pasta: dnscrypt
+      imagem: "{{ adguard_dnscrypt_imagem }}"
+      base: "{{ adguard_dnscrypt_imagem_base }}"
+    - pasta: unbound
+      imagem: "{{ adguard_unbound_imagem }}"
+      base: "{{ adguard_unbound_imagem_base }}"
+  loop_control:
+    label: "{{ item.imagem }}"
+  when: not ansible_check_mode
+
+- name: Renderizar a configuração do dnscrypt-proxy e do Unbound
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "{{ adguard_dir }}/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: [dnscrypt-proxy.toml, unbound.conf]
+
+- name: Resumir a configuração, para o compose recriar quem mudou
+  ansible.builtin.set_fact:
+    adguard_resumos: >-
+      {{ adguard_resumos | default({})
+         | combine({item: lookup('ansible.builtin.template', item ~ '.j2')
+                          | hash('sha256') | truncate(12, true, '')}) }}
+  loop: [dnscrypt-proxy.toml, unbound.conf]
+
+# Com wait: se nenhuma rota anônima responder, para aqui, e o AdGuard segue
+# com os upstreams que já tinha.
+- name: Subir a stack e esperar uma rota anônima
+  ansible.builtin.include_role:
+    name: compose_stack
+  vars:
+    compose_stack_dir: "{{ adguard_dir }}"
+    compose_stack_wait: "{{ adguard_esperar_rota }}"
+    compose_stack_wait_timeout: "{{ adguard_rota_prazo }}"
+
+- name: Aplicar o DNS declarado com as rotas no ar
   ansible.builtin.include_role:
     name: adguard_dns
   vars:
     adguard_dns_config_file: "{{ adguard_data_dir }}/conf/AdGuardHome.yaml"
     adguard_dns_stack_dir: "{{ adguard_dir }}"
 
-- name: Subir o AdGuard
-  ansible.builtin.include_role:
-    name: compose_stack
-  vars:
-    compose_stack_dir: "{{ adguard_dir }}"
+- name: Avisar quando a rota anônima cair
+  ansible.builtin.include_tasks: aviso.yml
+  when: adguard_aviso | bool
 
 # Sem parar o AdGuard: parar o DNS derruba a rede da casa. A config é um
 # arquivo pequeno, e o stats.db, se sair inconsistente, só perde estatística.

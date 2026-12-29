@@ -61,6 +61,16 @@
   loop_control:
     label: "{{ item.id }}"
 
+- name: Gerar os monitores push avulsos
+  ansible.builtin.template:
+    src: autokuma-monitor.json.j2
+    dest: "{{ uptime_kuma_monitors_dir }}/{{ item.id }}.json"
+    mode: "0600"
+  loop: "{{ uptime_kuma_monitores_push }}"
+  loop_control:
+    label: "{{ item.id }}"
+  no_log: true
+
 - name: Conferir se o backup do Mailserver foi instalado nesta VPS
   ansible.builtin.stat:
     path: "{{ borg_backup_config_dir }}/mailserver.yaml"
@@ -134,6 +144,7 @@
     not in (uptime_kuma_avisos
             + (uptime_kuma_groups | map(attribute='id') | list)
             + (uptime_kuma_monitors | map(attribute='id') | list)
+            + (uptime_kuma_monitores_push | map(attribute='id') | list)
             + (uptime_kuma_backups_ativos | dict2items | map(attribute='key')
                | map('regex_replace', '^', 'backup-') | list)
             + (uptime_kuma_reboot_watch | dict2items | map(attribute='key')

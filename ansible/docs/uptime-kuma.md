@@ -552,6 +552,15 @@ sudo systemctl start reboot-watch.service && systemctl status reboot-watch.servi
 O status tem que terminar em `Deactivated successfully` (o `curl` falha a
 unit se o Uptime Kuma recusar o push), e o monitor fica verde.
 
+### Rotas anônimas do DNS
+
+O monitor *AdGuard (rotas anônimas)*, do grupo do Pi, é um push do role
+`adguard` a cada 5 minutos. Ele cai quando o DNS passou a sair pela reserva,
+quando a reserva não responde ou depois de 15 minutos sem push. O que fazer:
+[`adguard.md`](adguard.md), "Rota anônima fora do ar". Monitor push novo, em
+que o próprio host avisa: uma linha em `uptime_kuma_monitores_push`
+(`group_vars/vps/monitors.yml`), com o token no `push_token`.
+
 ### Status page pública
 
 `https://status.nextlevelcode.pro` mostra a status page de slug `infra` para

@@ -2,19 +2,22 @@
 # Compartilhado pelo deploy e pelo restore; valores desejados vencem o backup.
 adguard_dns_config_file: "{{ appdata_dir }}/adguard/conf/AdGuardHome.yaml"
 adguard_dns_stack_dir: /opt/adguard
-# Um upstream só: a Cloudflare não recebe o tráfego normal, só entra quando o
-# DNS4EU não responde (fallback_dns). ADR 0067.
+# Os IPs são os do compose do role adguard (adguard_dnscrypt_ip e
+# adguard_unbound_ip), repetidos aqui porque o restore usa este role sozinho;
+# tests/test.yml compara os dois lados. ADR 0076.
+#
+# Um upstream só, o dnscrypt-proxy: toda consulta sai por um relay anônimo.
 adguard_dns_upstreams:
-  - https://unfiltered.joindns4.eu/dns-query
+  - 10.53.53.3
+# O Unbound recursivo, só quando nenhuma rota anônima responde: a consulta sai
+# em texto puro para os servidores autoritativos.
 adguard_dns_fallback:
-  - https://cloudflare-dns.com/dns-query
+  - 10.53.53.4
+# Com upstream por IP ninguém usa o bootstrap, mas o AdGuard exige um.
 adguard_dns_bootstrap:
-  - 86.54.11.100
-  - 86.54.11.200
-  - 1.1.1.1
-  - 1.0.0.1
+  - 10.53.53.4
 adguard_dns_mode: load_balance
-# O fallback só entra quando o upstream estoura este prazo. O padrão do AdGuard
-# (10s) passa do que os clientes esperam (~5s na glibc): numa queda silenciosa
-# do DNS4EU, eles desistiriam antes de a Cloudflare responder.
-adguard_dns_upstream_timeout: 3s
+# O AdGuard tenta um upstream comum duas vezes antes do fallback: 1,5 s dá 3 s,
+# abaixo do que os clientes esperam (~5s na glibc). Escreva como ele grava
+# ("1.5s", não "1500ms"): diferente, o role veria mudança a cada aplicação.
+adguard_dns_upstream_timeout: 1.5s

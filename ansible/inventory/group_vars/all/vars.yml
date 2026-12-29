@@ -174,6 +174,10 @@ borg_backup_push_url: "https://uptime.lab.nextlevelcode.pro/api/push/{{ borg_bac
 reboot_watch_name: "{{ inventory_hostname }}"
 reboot_watch_push_token: "{{ ((vault_borg_password ~ '-reboot-' ~ reboot_watch_name) | hash('sha256'))[:32] }}"
 reboot_watch_push_url: "https://uptime.lab.nextlevelcode.pro/api/push/{{ reboot_watch_push_token }}"
+# Aviso das rotas anônimas do DNS (role adguard), com o token derivado do mesmo
+# jeito. Quem usa é o Pi e a VPS (uptime_kuma_monitores_push).
+adguard_rotas_push_token: "{{ (vault_borg_password ~ '-adguard-rotas') | hash('sha256') | truncate(32, true, '') }}"
+adguard_rotas_push_url: "https://uptime.lab.nextlevelcode.pro/api/push/{{ adguard_rotas_push_token }}"
 # Desligado nas máquinas de teste: um backup delas cairia no repositório de
 # produção com o mesmo prefixo e viraria "o mais recente" para o restore.
 borg_backup_enabled: true

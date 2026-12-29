@@ -103,7 +103,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0064](0064-tailscale-sem-snat-nos-lxcs.md) | Tailscale sem SNAT nos LXCs | Aceita |
 | [0065](0065-opsec-no-que-se-publica.md) | Opsec é o estilo do que se publica: só entra o que serve a quem lê | Aceita |
 | [0066](0066-todo-site-lab-tem-monitor-do-servico.md) | Todo site `*.lab` tem monitor do serviço | Proposta |
-| [0067](0067-adguard-usa-dns4eu-com-cloudflare-de-fallback.md) | O AdGuard consulta o DNS4EU e só recorre à Cloudflare quando ele falha | Aceita |
+| [0067](0067-adguard-usa-dns4eu-com-cloudflare-de-fallback.md) | O AdGuard consulta o DNS4EU e só recorre à Cloudflare quando ele falha | Aceita, substituída em parte pela 0076 (provedores, fallback, bootstrap e timeout) |
 | [0068](0068-ninguem-de-fora-abre-conexao-com-os-lxcs-pela-bridge.md) | Ninguém de fora abre conexão com os LXCs pela bridge | Aceita |
 | [0069](0069-isolamento-do-lab-numa-tabela-propria-do-nftables.md) | O isolamento do lab mora numa tabela própria do nftables | Aceita |
 | [0070](0070-log-dos-containers-do-pi-fica-no-pi.md) | O log dos containers do Pi fica no Pi, com limite | Aceita |
@@ -112,6 +112,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0073](0073-site-estatico-no-caddy-da-vps.md) | O site é arquivo estático no Caddy da VPS, sem CDN, Anubis ou log de acesso | Aceita |
 | [0074](0074-audio-que-se-baixa-de-novo-fica-fora-do-backup.md) | Áudio que se baixa de novo fica fora do backup, e os livros próprios têm limite | Aceita |
 | [0075](0075-hermes-sem-rede-de-saida-e-com-proxy-para-a-internet.md) | O Hermes não tem rede de saída: só um proxy, que alcança a internet e recusa LAN e tailnet | Aceita |
+| [0076](0076-dns-do-adguard-sai-por-relays-anonimos.md) | O DNS do AdGuard sai por relays anônimos, com um Unbound local de reserva | Aceita |
 
 ## Modelo
 

@@ -1,0 +1,19 @@
+# Gerido pelo Ansible (roles/adguard) — não editar à mão.
+# A reserva do AdGuard e o bootstrap do dnscrypt-proxy (ADR 0076): recursivo,
+# sem repassar a consulta a um resolvedor público. Em troca, ela sai em texto
+# puro para os servidores autoritativos.
+server:
+  interface: 0.0.0.0
+  access-control: {{ adguard_rede_subnet }} allow
+  do-ip6: no
+  # O container já roda como o usuário unbound.
+  username: ""
+  chroot: ""
+  pidfile: ""
+  use-syslog: no
+  trust-anchor-file: /usr/share/dns/root.key
+  hide-identity: yes
+  hide-version: yes
+
+remote-control:
+  control-enable: no

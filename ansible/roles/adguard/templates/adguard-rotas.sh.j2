@@ -1,0 +1,41 @@
+#!/bin/bash
+# Gerido pelo Ansible (roles/adguard) — não editar à mão.
+# Empurra ao Uptime Kuma o estado do caminho do DNS. O monitor "AdGuard (DNS)"
+# não vê isto: com a reserva atendendo, ele segue verde.
+set -u
+
+consultar() {
+  docker exec adguard-dnscrypt timeout 8 nslookup -type=a example.com "$1" >/dev/null 2>&1
+}
+
+# Tolera um reinício ou uma consulta perdida: só conta o que falha três vezes
+# em um minuto.
+responde() {
+  local i
+  for i in 1 2 3; do
+    consultar "$1" && return 0
+    [ "$i" -lt 3 ] && sleep 20
+  done
+  return 1
+}
+
+problemas=""
+responde 127.0.0.1 ||
+  problemas="nenhuma rota anônima responde: o DNS sai pela reserva, em texto puro"
+# A pergunta à reserva sai de dentro do container do dnscrypt-proxy: sem ele,
+# não dá para saber.
+if docker exec adguard-dnscrypt true 2>/dev/null; then
+  responde {{ adguard_unbound_ip }} ||
+    problemas="${problemas:+$problemas; }a reserva (Unbound) não responde"
+else
+  problemas="${problemas:+$problemas; }o container adguard-dnscrypt está fora, reserva não conferida"
+fi
+
+if [ -z "$problemas" ]; then
+  status=up; msg=OK
+else
+  status=down; msg=$problemas
+fi
+
+exec curl -fsS -m 30 --retry 3 -o /dev/null -G {{ adguard_rotas_push_url | quote }} \
+  --data-urlencode "status=$status" --data-urlencode "msg=$msg"
