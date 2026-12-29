@@ -28,10 +28,8 @@ roteador.
 ```
 
 Os três ficam no mesmo compose, numa rede com IP fixo, e só o AdGuard publica
-porta (ADR 0076). Os resolvedores e os relays estão em
-`roles/adguard/templates/dnscrypt-proxy.toml.j2`. Ao trocar um par, confira na
-[lista](https://github.com/DNSCrypt/dnscrypt-resolvers) que o operador do
-relay não é o do resolvedor.
+porta (ADR 0076 e 0077). Os resolvedores e os relays estão em
+`roles/adguard/templates/dnscrypt-proxy.toml.j2` ("Trocar um relay", abaixo).
 
 O dnscrypt-proxy não troca sozinho um relay que morreu: ele sorteia outro só
 ao renovar o certificado, de hora em hora, ou ao subir. Por isso o healthcheck
@@ -285,9 +283,45 @@ relay. Veja o que ele acha:
 ssh ubuntu@nextlevelcode 'docker ps --filter name=adguard-; docker logs --since 10m adguard-dnscrypt 2>&1 | grep -E "Anonymizing|rtt|TIMEOUT|live servers"'
 ```
 
-Se os mesmos relays falham sempre, troque-os no `dnscrypt-proxy.toml.j2` e
-reaplique. Se a mensagem do monitor é da reserva, veja
+Se os mesmos relays falham sempre, troque-os (abaixo). Se a mensagem do monitor é da reserva, veja
 `docker logs adguard-unbound`.
+
+### Trocar um relay
+
+Um relay pode responder ao certificado e perder parte das consultas: o DNS
+funciona, mas algumas levam 1,5 s a mais, e outras vão para a reserva. O
+healthcheck e o monitor não veem isso, porque só contam falhas seguidas. Para
+conferir, meça 100 nomes fora do cache, de um computador da tailnet. Leva meio
+minuto:
+
+```bash
+for i in $(seq 100); do dig +tries=1 +time=8 @<ts_ip> "t$RANDOM$i.example.com" | awk '/Query time/{print $4}'; done | awk '$1>1500{n++} END{print NR" respondidas, "n+0" acima de 1500 ms"}'
+```
+
+Mais de 3 acima de 1500 ms, ou menos de 97 respondidas, pede a troca. Um
+resultado bom vale só para os relays em uso, que mudam a cada hora e a cada
+partida.
+
+1. Veja quais estão em uso. São os três últimos:
+
+   ```bash
+   ssh ubuntu@nextlevelcode 'docker logs adguard-dnscrypt 2>&1 | grep Anonymizing | tail -3'
+   ```
+
+2. Meça esses pares e os candidatos na VM do lab, com a parte `pares` do
+   [ensaio](https://forge.nextlevelcode.pro/nextlevelcode/lab/src/branch/main/experimentos/dns-anonimo/README.md)
+   (a lista `PARES` do `ensaio.py`). O candidato sai da
+   [lista](https://github.com/DNSCrypt/dnscrypt-resolvers), e o operador dele
+   não pode ser o do resolvedor. Só entra par com até 3 perdidas em 80 (ADR
+   0077).
+3. Troque no `dnscrypt-proxy.toml.j2` e aplique. Só o dnscrypt-proxy é
+   recriado, e a reserva atende enquanto isso:
+
+   ```bash
+   ansible-playbook playbooks/adguard.yml --limit rpi
+   ```
+
+   Confira: a medição do começo, de novo.
 
 ### Voltar ao DoH direto
 

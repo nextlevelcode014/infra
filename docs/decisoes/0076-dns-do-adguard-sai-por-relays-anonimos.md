@@ -1,6 +1,6 @@
 # 0076. O DNS do AdGuard sai por relays anônimos, com um Unbound local de reserva
 
-- **Status:** Aceita
+- **Status:** Aceita, substituída em parte pela 0077 (número de relays por resolvedor)
 - **Data:** 2026-12-29
 - **Aceite:** 2026-12-29, desenho escolhido pelo responsável na #255, depois do ensaio no `lab`.
 

@@ -112,7 +112,8 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0073](0073-site-estatico-no-caddy-da-vps.md) | O site é arquivo estático no Caddy da VPS, sem CDN, Anubis ou log de acesso | Aceita |
 | [0074](0074-audio-que-se-baixa-de-novo-fica-fora-do-backup.md) | Áudio que se baixa de novo fica fora do backup, e os livros próprios têm limite | Aceita |
 | [0075](0075-hermes-sem-rede-de-saida-e-com-proxy-para-a-internet.md) | O Hermes não tem rede de saída: só um proxy, que alcança a internet e recusa LAN e tailnet | Aceita |
-| [0076](0076-dns-do-adguard-sai-por-relays-anonimos.md) | O DNS do AdGuard sai por relays anônimos, com um Unbound local de reserva | Aceita |
+| [0076](0076-dns-do-adguard-sai-por-relays-anonimos.md) | O DNS do AdGuard sai por relays anônimos, com um Unbound local de reserva | Aceita, substituída em parte pela 0077 (número de relays por resolvedor) |
+| [0077](0077-so-entra-relay-de-dns-medido.md) | Só entra relay de DNS medido com o seu resolvedor | Aceita |
 
 ## Modelo
 

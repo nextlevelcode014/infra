@@ -55,11 +55,15 @@ refresh_delay = 73
 
 [anonymized_dns]
 # Resolvedores: jlongua (plan9dns), Frank Denis (scaleway) e dnscrypt.ca.
-# Relays: CryptoStorm (anon-cs) e dnscry.pt. Nenhum opera os dois lados.
+# Relays: CryptoStorm (anon-cs) e dnscry.pt. Nenhum opera os dois lados, e a
+# queda de um dos dois operadores deixa pelo menos uma rota.
+#
+# Só entra par medido (ADR 0077): há relay que responde ao certificado e perde
+# consultas. Como medir: docs/adguard.md, "Trocar um relay".
 routes = [
   { server_name = 'plan9dns-fl', via = ['anon-cs-fl', 'dnscry.pt-anon-miami-ipv4'] },
-  { server_name = 'scaleway-fr', via = ['anon-cs-pt', 'dnscry.pt-anon-lisbon-ipv4'] },
-  { server_name = 'dnscrypt.ca-ipv4', via = ['anon-cs-montreal', 'dnscry.pt-anon-montreal-ipv4'] },
+  { server_name = 'scaleway-fr', via = ['dnscry.pt-anon-lisbon-ipv4'] },
+  { server_name = 'dnscrypt.ca-ipv4', via = ['anon-cs-montreal', 'anon-cs-nyc'] },
 ]
 # O padrão (false) consulta direto, sem relay, o resolvedor incompatível.
 skip_incompatible = true
