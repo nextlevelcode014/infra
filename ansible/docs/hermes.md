@@ -411,6 +411,11 @@ mesmos motivos do Hermes principal.
   agendamentos.
 - As perguntas vão para o provedor do modelo gratuito, com os termos dele, e
   as buscas, para um serviço externo. Não mande nada confidencial.
+- `OpenCode attempted a native tool` não é queda do serviço: o modelo tentou usar uma
+  ferramenta do OpenCode, e o plugin só aceita as do Hermes. O `SOUL.md` pede que ele
+  não faça isso, mas não garante. Mande `/retry`; se for frequente, troque o
+  `model.default` do `hermes_skynet_config`, em `roles/hermes/defaults/main.yml`.
+- Mudou o `SOUL.md`? Teste numa thread nova: a antiga pode seguir com o texto velho.
 - Deixar outras pessoas o chamarem pede rever o ADR 0084 e ler esses termos.
 
 ## Backup
