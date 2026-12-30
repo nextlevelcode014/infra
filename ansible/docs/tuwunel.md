@@ -148,7 +148,7 @@ chamada em andamento cai.
 
 | Sintoma | Causa provável |
 |---|---|
-| O aplicativo diz que o servidor não tem chamadas (`MISSING_MATRIX_RTC_TRANSPORT`) | Versão antiga: Element X anterior ao 26.11 ou Element Desktop anterior ao 1.12.34. Ou o aplicativo está aberto desde antes de ligar as chamadas e ainda guarda a resposta antiga, por até um dia: encerre-o de verdade (no desktop, pela bandeja) e abra de novo |
+| O aplicativo diz que o servidor não tem chamadas (`MISSING_MATRIX_RTC_TRANSPORT`) | Versão antiga, no aparelho que mostra o erro ou no do outro lado: Element X anterior ao 26.11 ou Element Desktop anterior ao 1.12.34. Confira os dois. Ou o aplicativo está aberto desde antes de ligar as chamadas e ainda guarda a resposta antiga, por até um dia: encerre-o de verdade (no desktop, pela bandeja) e abra de novo |
 | A chamada não começa, erro `502` | O Tuwunel não alcança `https://matrix-rtc.nextlevelcode.pro`: Caddy sem a rota, ou LiveKit parado |
 | A chamada abre, mas sem som nem imagem | Portas `7882/udp` e `7881/tcp` fechadas (passo 3) |
 
