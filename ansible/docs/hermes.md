@@ -205,10 +205,23 @@ e a skill das tarefas vêm do repo, só para leitura (ADR 0081).
    log=~/.local/share/sbx-agente/hermes-$(date +%H%M).log; (cd ansible && ansible-playbook playbooks/hermes.yml) > "$log" 2>&1; tail -5 "$log"
    ```
 
-   Confira: `failed=0` nos dois.
+   Confira: `failed=0` nos dois, e que a trava chegou:
+
+   ```bash
+   ssh -J root@<proxmox_host> root@10.50.0.206 'cd /opt/hermes && docker compose exec -T hermes grep E2EE /etc/hermes/.env'
+   ```
+
+   Deve mostrar `MATRIX_E2EE_MODE=required`. Sem ela, o Hermes conecta, mas
+   descarta calado toda mensagem cifrada.
 2. **Criar a conta `hermes` no Matrix:** [`tuwunel.md`](tuwunel.md), "Criar conta".
    Use o comando, não a sala *Admin*, que guardaria a senha sem cifra. Guarde a
    senha no Bitwarden, não no Hermes.
+
+   **A conta já tem chave de recuperação,** por exemplo porque você entrou nela
+   pelo navegador? O Hermes não cria outra. Entregue-a antes do passo 3, com o
+   comando do item 2 de "Trocar o token do Matrix" ("Operação"), e pule o passo 5.
+   Ele só aceita a chave, o código longo em grupos de 4 caracteres, não uma frase
+   escolhida por você. Se só tiver a frase, gere uma chave nova no Element.
 3. **Entregar o acesso ao Hermes.** O comando pede essa senha sem mostrá-la,
    entra na conta e guarda só o token de acesso no Hermes:
 
@@ -231,17 +244,20 @@ e a skill das tarefas vêm do repo, só para leitura (ADR 0081).
    ```
 
    Confira: quatro linhas `✓ Set`. O token vale para um aparelho só: não repita o
-   comando sem motivo, porque um aparelho novo não lê as conversas antigas.
+   comando sem motivo, porque um aparelho novo não lê as conversas antigas. Se
+   repetir, remova depois o aparelho antigo, no Element da conta `hermes`: o token
+   dele continua valendo.
 4. **Dizer quem pode falar com ele.** Na interface, em **Channels → Matrix**,
    preencha os usuários permitidos com o seu ID, `@<usuario>:nextlevelcode.pro`, e
    salve. É manual porque a lista é do Hermes; vazia, ele recusa todos. Depois:
 
    ```bash
-   ssh -J root@<proxmox_host> root@10.50.0.206 'cd /opt/hermes && docker compose restart hermes && sleep 30 && docker compose logs --since 1m hermes | grep -iE "matrix.*(fail|error|need)" || echo "sem erro do Matrix"'
+   ssh -J root@<proxmox_host> root@10.50.0.206 'cd /opt/hermes && docker compose restart hermes && sleep 30 && docker compose logs --since 1m hermes | grep -iE "matrix.*(fail|error|need|dropping)" || echo "sem erro do Matrix"'
    ```
 
-   Confira: `sem erro do Matrix`. Na primeira vez, quem prova a conexão é o
-   arquivo do passo 5.
+   Confira: `sem erro do Matrix`. `Key MAC does not match` ou
+   `Invalid recovery key syntax` é chave de recuperação errada: entregue a certa e
+   repita. Numa conta nova, quem prova a conexão é o arquivo do passo 5.
 5. **Guardar a chave de recuperação do Hermes.** Ele a grava uma vez, ao
    conectar. A chave aparece na tela: **não grave esta saída num log**. É manual
    porque o cofre é seu:
@@ -257,7 +273,8 @@ e a skill das tarefas vêm do repo, só para leitura (ADR 0081).
    ssh -J root@<proxmox_host> root@10.50.0.206 'rm /opt/hermes/data/recuperacao-matrix.txt'
    ```
 6. **Conversar.** No Element X, abra uma conversa com `@hermes:nextlevelcode.pro`.
-   Confira: a sala mostra o cadeado, e uma mensagem recebe resposta. Envie
+   Confira: a sala mostra o cadeado, e uma mensagem recebe resposta. As enviadas
+   antes de ele conectar com a cifra não são respondidas: mande outra. Envie
    `/sethome` nela: é para lá que vão os lembretes e os agendamentos.
 7. **Dar o contexto.** O `SOUL.md` diz ao Hermes quem ele é e como você
    trabalha. Fica nos dados dele, não no repo, que é público. Com o texto revisado
