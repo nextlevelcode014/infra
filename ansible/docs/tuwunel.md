@@ -133,11 +133,11 @@ aplicativo ──┼─2. sinalização ─────► Caddy ────►
    nc -zv -w 5 matrix-rtc.nextlevelcode.pro 7881
    ```
 
-6. **Fazer uma chamada** entre duas contas, no Element X 26.11 ou mais novo,
-   com um dos aparelhos no 4G. É manual porque pede dois aparelhos com
-   microfone. Confira: os dois se ouvem e se veem. Com a chamada aberta, este
-   comando conta os pacotes de 5 s: centenas ou mais é a mídia por UDP; zero é
-   a reserva por TCP, com qualidade pior.
+6. **Fazer uma chamada** entre duas contas, no Element X 26.11 ou no Element
+   Desktop 1.12.34, ou mais novos, com um dos aparelhos no 4G. É manual porque
+   pede dois aparelhos com microfone. Confira: os dois se ouvem e se veem. Com a
+   chamada aberta, este comando conta os pacotes de 5 s: centenas ou mais é a
+   mídia por UDP; zero é a reserva por TCP, com qualidade pior.
 
    ```bash
    ssh hetzner@hetzner 'sudo timeout 5 tcpdump -ni any "udp port 7882" 2>/dev/null | wc -l'
@@ -148,7 +148,7 @@ chamada em andamento cai.
 
 | Sintoma | Causa provável |
 |---|---|
-| O aplicativo diz que o servidor não tem chamadas | Element X anterior ao 26.11 |
+| O aplicativo diz que o servidor não tem chamadas (`MISSING_MATRIX_RTC_TRANSPORT`) | Versão antiga: Element X anterior ao 26.11 ou Element Desktop anterior ao 1.12.34. Ou o aplicativo está aberto desde antes de ligar as chamadas e ainda guarda a resposta antiga, por até um dia: encerre-o de verdade (no desktop, pela bandeja) e abra de novo |
 | A chamada não começa, erro `502` | O Tuwunel não alcança `https://matrix-rtc.nextlevelcode.pro`: Caddy sem a rota, ou LiveKit parado |
 | A chamada abre, mas sem som nem imagem | Portas `7882/udp` e `7881/tcp` fechadas (passo 3) |
 
