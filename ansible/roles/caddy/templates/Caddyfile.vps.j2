@@ -105,6 +105,17 @@
 		}
 	}
 {% endif %}
+{% if caddy_vps_matrix_rtc_dominio is defined %}
+
+	# Sinalização das chamadas do Matrix. Sem Anubis pelo mesmo motivo. Só entra
+	# quem tem o token que o Tuwunel dá a quem está na sala. Sem log de acesso:
+	# o IP e a hora diriam quem ligou e quando.
+	@matrix_rtc host {{ caddy_vps_matrix_rtc_dominio }}
+	handle @matrix_rtc {
+		log_skip
+		reverse_proxy {{ caddy_vps_matrix_rtc_upstream }}
+	}
+{% endif %}
 
 	handle {
 		respond 404

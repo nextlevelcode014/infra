@@ -90,6 +90,7 @@ uptime_kuma_monitors:
   - {id: forge, group: publico, type: http, name: Forgejo, url: "https://forge.nextlevelcode.pro/api/healthz"}
   - {id: site, group: publico, type: http, name: Site, url: "https://nextlevelcode.pro"}
   - {id: tuwunel, group: publico, type: http, name: Matrix, url: "https://matrix.nextlevelcode.pro/_matrix/client/versions"}
+  - {id: livekit, group: publico, type: http, name: "Matrix (chamadas)", url: "https://matrix-rtc.nextlevelcode.pro"}
 
 # Monitores push avulsos, em que o próprio host avisa. Lista à parte porque o
 # token não pode aparecer na saída do Ansible.

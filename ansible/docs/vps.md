@@ -8,14 +8,14 @@ A VPS fica fora de casa e serve:
 - o **site** (`nextlevelcode.pro` e `www`), arquivo estático no mesmo Caddy
   (`playbooks/site-publico.yml`, ver `docs/site-publico.md`);
 - o **Anubis** na frente do `forge` (`playbooks/anubis.yml`, ver `docs/anubis.md`);
-- o **Matrix** (`playbooks/tuwunel.yml`, ver `docs/tuwunel.md`);
+- o **Matrix**, com as chamadas de voz e vídeo (`playbooks/tuwunel.yml`, ver `docs/tuwunel.md`);
 - o **Uptime Kuma** (`playbooks/uptime-kuma.yml`, ver `docs/uptime-kuma.md`).
 
 ## Base
 
 Na frente da VM fica o **firewall da Hetzner Cloud** (`vps-publica`, do
-`terraform/hetzner/`): só `80`/`443` TCP, `41641` UDP (Tailscale direto) e
-ICMP chegam nela. O piloto de correio acrescenta TCP/25 em IPv4 quando
+`terraform/hetzner/`): só `80`/`443` TCP, `41641` UDP (Tailscale direto),
+`7882` UDP e `7881` TCP (chamadas do Matrix) e ICMP chegam nela. O piloto de correio acrescenta TCP/25 em IPv4 quando
 ativado no Terraform. Ele vale mesmo com o UFW desligado, e é ele que deixa a 22
 fechada desde o boot.
 
@@ -103,7 +103,9 @@ para não esperar a hora cheia).
 Porta publicada pelo Docker passa por cima do UFW. Os serviços web publicam
 em `127.0.0.1:`, e o Caddy chega por localhost. O
 [Mailserver](mailserver.md) é a exceção, quando ativado: TCP/25 no IPv4 público
-com firewall da Hetzner, e clientes em loopback via Tailscale Serve.
+com firewall da Hetzner, e clientes em loopback via Tailscale Serve. A outra é
+a mídia das chamadas do [Matrix](tuwunel.md): `7882/udp` e `7881/tcp` no IPv4
+público.
 
 IPv6: o firewall já aceita 80/443, mas nenhum domínio tem registro AAAA, então
 ninguém chega por IPv6. Para ligar, basta o AAAA na Cloudflare.

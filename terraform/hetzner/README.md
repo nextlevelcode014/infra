@@ -9,7 +9,9 @@ containers, e vice-versa. O que roda dentro da VPS é do
 ## Firewall
 
 `vps-publica` deixa entrar só `80` e `443` TCP, `41641` UDP (conexão direta do
-Tailscale) e ICMP. O resto é descartado **antes de chegar na VM**: vale mesmo
+Tailscale), `7882` UDP e `7881` TCP (chamadas do Matrix,
+[ADR 0082](../../docs/decisoes/0082-chamadas-do-matrix-pelo-livekit-na-vps.md))
+e ICMP. O resto é descartado **antes de chegar na VM**: vale mesmo
 com o UFW desligado, e barra as portas que o Docker publica por cima do UFW. A
 administração continua pelo Tailscale SSH, que não depende de porta aberta.
 

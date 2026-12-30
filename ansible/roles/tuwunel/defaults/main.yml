@@ -11,5 +11,21 @@ tuwunel_server_name: nextlevelcode.pro
 # Só em 127.0.0.1: quem publica é o Caddy da VPS.
 tuwunel_porta: 8008
 
+# Chamadas de voz e vídeo (ADR 0082). O LiveKit repassa o áudio e o vídeo; quem
+# decide quem entra é o Tuwunel, com o segredo que os dois dividem. O domínio
+# é o mesmo que o Caddy publica. Versão exata com o digest: fica exposto.
+tuwunel_livekit_image: "livekit/livekit-server:v1.14.1@sha256:d5156d09b1053fd51a11d4cb568031185813044ea6a93a19363705fa270b1b3c"
+tuwunel_livekit_dominio: "{{ caddy_vps_matrix_rtc_dominio }}"
+tuwunel_livekit_segredo: "{{ vault_tuwunel_livekit_segredo }}"
+# Sinalização, só em 127.0.0.1: quem publica é o Caddy da VPS.
+tuwunel_livekit_porta: 7880
+# Mídia, direto no IPv4 público, sem passar pelo Caddy. A TCP serve a quem
+# está numa rede que bloqueia UDP. As duas também estão no firewall da
+# Hetzner (terraform/hetzner/firewall.tf).
+tuwunel_livekit_ip: "{{ ansible_facts.default_ipv4.address }}"
+tuwunel_livekit_porta_tcp: 7881
+tuwunel_livekit_porta_udp: 7882
+tuwunel_livekit_memoria: 512m
+
 # Limite para que um pico daqui não derrube os vizinhos.
 tuwunel_memoria: 1g

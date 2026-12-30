@@ -17,8 +17,8 @@ coleta*, para o `caddy-vps` e para o próprio Prometheus.
    sum by (request_host, status) (count_over_time({servico="caddy-vps"} | json | logger="http.log.access.log0" | status >= 500 [5m]))
    ```
 
-   O `uptime.lab` e o `matrix` entram na métrica, mas não têm log de acesso: com esta
-   consulta vazia, vá ao passo 3.
+   O `uptime.lab`, o `matrix` e o `matrix-rtc` entram na métrica, mas não têm log
+   de acesso: com esta consulta vazia, vá ao passo 3.
 
 3. As linhas de erro do próprio Caddy dizem por que ele não alcançou o
    serviço:
@@ -37,6 +37,7 @@ coleta*, para o `caddy-vps` e para o próprio Prometheus.
 | 502 no forge, `connection refused` | o container do Anubis parado, visto do Caddy; ou o Forgejo parado, visto do Anubis |
 | 502 em `status` ou no `uptime.lab` | o container `uptime-kuma` parado ou reiniciando |
 | 502 em `matrix` | o container `tuwunel` parado; às 03:00 é o backup |
+| 502 em `matrix-rtc` (chamadas do Matrix) | o container `livekit` parado |
 | 502 ou 504 com `timeout` | o caminho pela tailnet, ou o serviço travado |
 | 500 em todo o forge, com o Forgejo saudável | o Anubis sem o IP do cliente (`X-Real-Ip`), depois de mudar o Caddyfile |
 | 500 só em algumas páginas do forge | o Forgejo ou o banco dele |

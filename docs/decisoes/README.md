@@ -118,6 +118,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0079](0079-forgejo-medido-num-servidor-interno-do-caddy.md) | O Forgejo é medido num servidor interno do Caddy da VPS | Aceita |
 | [0080](0080-tarefas-num-repo-privado-com-token-do-hermes-restrito.md) | As tarefas ficam no repo `tarefas`, e o token do Hermes só alcança esse repo privado | Aceita |
 | [0081](0081-hermes-no-matrix-com-as-travas-no-repo.md) | O Hermes conversa pelo Matrix, com as travas e a skill das tarefas no repo | Aceita |
+| [0082](0082-chamadas-do-matrix-pelo-livekit-na-vps.md) | As chamadas do Matrix passam por um LiveKit na VPS, com o acesso dado pelo Tuwunel | Aceita |
 
 ## Modelo
 

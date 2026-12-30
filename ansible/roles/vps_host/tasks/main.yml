@@ -22,7 +22,8 @@
 
 # O roteado fica como a distro deixa: o Docker cuida do próprio FORWARD.
 # Porta publicada pelo Docker passa por cima do UFW, por isso os composes da
-# VPS publicam só em 127.0.0.1.
+# VPS publicam só em 127.0.0.1. As exceções, públicas de propósito, são o SMTP
+# do Mailserver e a mídia das chamadas do Matrix (ADR 0082).
 - name: Política padrão
   community.general.ufw:
     default: "{{ item.policy }}"

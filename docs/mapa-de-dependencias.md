@@ -32,7 +32,7 @@ flowchart TD
         ANUBIS["Caddy + Anubis<br/>forge, site e status públicos"]
         KUMA["Uptime Kuma"]
         MAIL["Mailserver"]
-        TUW["Matrix (Tuwunel)"]
+        TUW["Matrix (Tuwunel)<br/>e chamadas (LiveKit)"]
     end
 
     PVE --> CADDY & FJ & VW
@@ -75,7 +75,7 @@ Aparelho fora da tailnet (emprestado, celular novo, Tailscale fora):
 |---|---|
 | `https://status.nextlevelcode.pro` (status page) | Qualquer `*.lab.nextlevelcode.pro` |
 | `https://forge.nextlevelcode.pro` (leitura, atrás do Anubis) | `git push`/`pull` por SSH (`forgejo-lxc:2222`) |
-| `https://matrix.nextlevelcode.pro` (conversas no Matrix) | — |
+| `https://matrix.nextlevelcode.pro` (conversas e chamadas no Matrix) | — |
 | `https://fmd.<tailnet>.ts.net` (Funnel do FMD) | Vaultwarden (só pelo Caddy interno) |
 | Consoles: Tailscale, Cloudflare, Hetzner, BorgBase | SSH em qualquer máquina |
 | E-mail chegando no MX (o servidor recebe) | Ler e enviar pelo Mailserver (IMAP/SMTP só pela tailnet) |

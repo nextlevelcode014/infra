@@ -30,6 +30,10 @@ caddy_vps_status_page_upstream: 127.0.0.1:3001
 # curto (ADR 0078).
 caddy_vps_matrix_dominio: matrix.nextlevelcode.pro
 caddy_vps_matrix_upstream: 127.0.0.1:8008
+# A sinalização das chamadas (LiveKit, ADR 0082). O áudio e o vídeo vão direto
+# às portas dele.
+caddy_vps_matrix_rtc_dominio: matrix-rtc.nextlevelcode.pro
+caddy_vps_matrix_rtc_upstream: 127.0.0.1:7880
 
 # Sites só da tailnet, servidos pela VPS em <host>.lab.nextlevelcode.pro. Cada
 # um precisa de um registro A específico na Cloudflare apontando para o IP

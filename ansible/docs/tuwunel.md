@@ -9,6 +9,7 @@ o servidor Matrix de `nextlevelcode.pro`. As escolhas estão no
 | IDs | `@usuario:nextlevelcode.pro` |
 | API | `https://matrix.nextlevelcode.pro` (Caddy da VPS → `127.0.0.1:8008`), sem Anubis |
 | Descoberta | `https://nextlevelcode.pro/.well-known/matrix/client`, servida pelo Caddy |
+| Chamadas | `https://matrix-rtc.nextlevelcode.pro` (Caddy da VPS → `127.0.0.1:7880`), com a mídia direto nas portas `7882/udp` e `7881/tcp` |
 | Dados | `/opt/tuwunel/data`: o banco (RocksDB) e a mídia |
 
 ```text
@@ -23,7 +24,8 @@ servidor que está no ar.
 ## Instalação
 
 Os comandos rodam da raiz do repo, no host. Não há DNS a criar: o curinga
-`*.nextlevelcode.pro` já aponta para a VPS.
+`*.nextlevelcode.pro` já aponta para a VPS. Antes, faça os passos 1 a 3 de
+"Ligar as chamadas": sem o segredo, o playbook falha.
 
 1. **Subir o servidor:**
 
@@ -74,6 +76,89 @@ Os comandos rodam da raiz do repo, no host. Não há DNS a criar: o curinga
    *Backup Matrix* verde. O restore procura archives feitos por `hetzner`:
    confira que `ssh hetzner@hetzner hostname` mostra esse nome.
 
+## Ligar as chamadas
+
+O LiveKit recebe o áudio e o vídeo de cada pessoa e repassa às outras. O
+Tuwunel dá a permissão de entrar, só a quem está na sala
+([ADR 0082](../../docs/decisoes/0082-chamadas-do-matrix-pelo-livekit-na-vps.md)).
+
+```text
+             ┌─1. "posso entrar?"──► Tuwunel ──► permissão
+aplicativo ──┼─2. sinalização ─────► Caddy ────► LiveKit
+             └─3. áudio e vídeo ───────────────► LiveKit (7882/udp ou 7881/tcp)
+```
+
+1. **Gerar o segredo** e copiá-lo. É manual porque quem grava no SOPS é você:
+
+   ```bash
+   openssl rand -hex 32
+   ```
+
+2. **Gravar no SOPS,** como `vault_tuwunel_livekit_segredo`:
+
+   ```bash
+   sops ansible/inventory/group_vars/all.sops.yaml
+   ```
+
+   Confira que aparece `1`:
+
+   ```bash
+   grep -c '^vault_tuwunel_livekit_segredo: ENC' ansible/inventory/group_vars/all.sops.yaml
+   ```
+
+   O arquivo cifrado é versionado: leve a mudança ao git por PR.
+
+3. **Abrir as portas no firewall da Hetzner.** O plano tem que mostrar
+   `0 to add, 1 to change, 0 to destroy`, só no `hcloud_firewall.vps`:
+
+   ```bash
+   (cd terraform/hetzner && tofu plan) | grep -E 'will be|must be|Plan:'
+   ```
+
+   ```bash
+   (cd terraform/hetzner && tofu apply)
+   ```
+
+4. **Aplicar o Tuwunel, o Caddy e o monitor:** os passos 1, 2 e 5 da
+   "Instalação". O Tuwunel reinicia uma vez. Confira que a resposta é `OK`:
+
+   ```bash
+   curl -s https://matrix-rtc.nextlevelcode.pro; echo
+   ```
+
+5. **Conferir a porta de mídia,** de fora da tailnet. O teste é da TCP, porque
+   a UDP não responde a quem não está numa chamada:
+
+   ```bash
+   nc -zv -w 5 matrix-rtc.nextlevelcode.pro 7881
+   ```
+
+6. **Fazer uma chamada** entre duas contas, no Element X 26.11 ou mais novo,
+   com um dos aparelhos no 4G. É manual porque pede dois aparelhos com
+   microfone. Confira: os dois se ouvem e se veem. Com a chamada aberta, este
+   comando conta os pacotes de 5 s: centenas ou mais é a mídia por UDP; zero é
+   a reserva por TCP, com qualidade pior.
+
+   ```bash
+   ssh hetzner@hetzner 'sudo timeout 5 tcpdump -ni any "udp port 7882" 2>/dev/null | wc -l'
+   ```
+
+**Trocar o segredo:** repita os passos 1 e 2 e o passo 1 da "Instalação". A
+chamada em andamento cai.
+
+| Sintoma | Causa provável |
+|---|---|
+| O aplicativo diz que o servidor não tem chamadas | Element X anterior ao 26.11 |
+| A chamada não começa, erro `502` | O Tuwunel não alcança `https://matrix-rtc.nextlevelcode.pro`: Caddy sem a rota, ou LiveKit parado |
+| A chamada abre, mas sem som nem imagem | Portas `7882/udp` e `7881/tcp` fechadas (passo 3) |
+
+## Convidar alguém
+
+1. Crie a conta (seção abaixo) e passe a senha por um canal seguro.
+2. A pessoa instala o Element X pela loja, escolhe outro servidor, digita
+   `nextlevelcode.pro` e entra. Não precisa de VPN.
+3. Ela troca a senha e guarda a chave de recuperação.
+
 ## Criar conta
 
 É manual para a senha não passar pelo Ansible. O Tuwunel precisa parar por
@@ -82,7 +167,7 @@ alguns segundos, porque só um processo abre o banco por vez. Troque `<usuario>`
 log**.
 
 ```bash
-ssh hetzner@hetzner 'c="sudo docker compose -f /opt/tuwunel/compose.yml"; $c stop; $c run --rm -T tuwunel --maintenance --execute "users create-user <usuario>" --execute "server shutdown" 2>&1 | grep -iE "password|error"; $c start'
+ssh hetzner@hetzner 'c="sudo docker compose -f /opt/tuwunel/compose.yml"; $c stop tuwunel; $c run --rm -T tuwunel --maintenance --execute "users create-user <usuario>" --execute "server shutdown" 2>&1 | grep -iE "password|error"; $c start tuwunel'
 ```
 
 Confira: `Created user with user_id: @<usuario>:nextlevelcode.pro and password: …`.
@@ -109,7 +194,11 @@ cifrada continua cifrada nele; toda sala nova nasce cifrada, menos a *Admin*
 reaplique: o container é recriado quando o arquivo muda. Opção com nome errado
 impede a subida, e o motivo está em `sudo docker logs tuwunel`.
 
-**Atualizar.** Leia as [notas da versão](https://github.com/matrix-construct/tuwunel/releases),
+**Atualizar o LiveKit.** Leia as [notas da versão](https://github.com/livekit/livekit/releases),
+troque `tuwunel_livekit_image` em `roles/tuwunel/defaults/main.yml`, com o
+digest, e repita o passo 1. Ele não guarda dados: voltar é desfazer a troca.
+
+**Atualizar o Tuwunel.** Leia as [notas da versão](https://github.com/matrix-construct/tuwunel/releases),
 faça um backup (passo 6) e pegue o digest:
 
 ```bash
@@ -129,8 +218,11 @@ Troque `tuwunel_image` em `inventory/group_vars/all/vars.yml` e repita o passo
 ## Limitações
 
 - **Os avisos do Uptime Kuma e do investigador ficam no matrix.org** (ADR 0046
-  e 0047): um servidor na VPS cairia junto com quem avisa.
-- **Sem chamada de voz e vídeo:** pedem um servidor de mídia à parte.
+  e 0047): eles precisam chegar quando a VPS cai, e este servidor cai com ela.
+- **Chamada em rede muito fechada:** quem só tem a porta 443 liberada não
+  consegue áudio nem vídeo. Pediria um servidor TURN na 443, que é do Caddy.
+- **Chamada só em aplicativo com MatrixRTC,** como o Element X. O formato antigo
+  de chamada não funciona.
 - **A notificação do celular passa por fora:** o servidor avisa o serviço de
   push do aplicativo, que fica sabendo que chegou algo, não o texto da sala
   cifrada.

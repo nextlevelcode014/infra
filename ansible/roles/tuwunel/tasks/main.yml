@@ -30,7 +30,17 @@
     group: "{{ tuwunel_uid }}"
     mode: "0640"
 
-- name: Subir o Tuwunel
+# O compose lê o .env sozinho, e o up recria os dois containers se ele mudar.
+- name: Renderizar o .env
+  ansible.builtin.template:
+    src: tuwunel.env.j2
+    dest: "{{ tuwunel_dir }}/.env"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Subir o Tuwunel e o LiveKit
   ansible.builtin.include_role:
     name: compose_stack
   vars:
@@ -55,6 +65,15 @@
     - {metodo: GET, caminho: /_matrix/federation/v1/version}
   loop_control:
     label: "{{ item.caminho }}"
+  when: not ansible_check_mode
+
+- name: Conferir se o LiveKit responde
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ tuwunel_livekit_porta }}/"
+  register: tuwunel_livekit_conferencia
+  until: tuwunel_livekit_conferencia.status == 200
+  retries: 12
+  delay: 5
   when: not ansible_check_mode
 
 # Com o servidor parado, o banco e a mídia (os dois em data/) saem do mesmo

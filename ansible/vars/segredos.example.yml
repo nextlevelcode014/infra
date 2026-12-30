@@ -196,6 +196,10 @@ vault_mailserver_principal: |
 #   printf 'tk_%s\n' "$(openssl rand -hex 15 | cut -c1-29)"
 # Mora no all.sops.yaml (ADR 0052): vault_observabilidade_ntfy_grafana_token.
 
+# O segredo que o Tuwunel e o LiveKit dividem para as chamadas do Matrix (ADR
+# 0082). Gere com openssl rand -hex 32. docs/tuwunel.md, "Ligar as chamadas".
+# Mora no all.sops.yaml (ADR 0052): vault_tuwunel_livekit_segredo.
+
 # Entrega do relatório do investigador pelo Matrix, numa sala cifrada
 # (ADR 0047). Outra conta de bot e outra sala, não as do Kuma. Passo a passo
 # em docs/observabilidade.md, "Ligar a entrega pelo Matrix". O usuário e a

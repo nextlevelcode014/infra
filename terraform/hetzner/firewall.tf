@@ -37,6 +37,24 @@ resource "hcloud_firewall" "vps" {
     }
   }
 
+  # Áudio e vídeo das chamadas do Matrix, direto no LiveKit (ADR 0082).
+  # Só IPv4: é onde o container publica.
+  rule {
+    description = "Chamadas do Matrix"
+    direction   = "in"
+    protocol    = "udp"
+    port        = "7882"
+    source_ips  = ["0.0.0.0/0"]
+  }
+
+  rule {
+    description = "Chamadas do Matrix sem UDP"
+    direction   = "in"
+    protocol    = "tcp"
+    port        = "7881"
+    source_ips  = ["0.0.0.0/0"]
+  }
+
   # Conexão direta do Tailscale; sem ela os pares caem no relay (DERP).
   rule {
     description = "Tailscale direto"
