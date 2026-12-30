@@ -108,6 +108,41 @@ do agente (`~/.local/share/sbx-agente`), com a hora no nome.
 9. **Trazer o LXC para o `imports.tf`,** num PR (`../../terraform/AGENTS.md`,
    "Como adicionar um container").
 
+## Provider OpenCode Free (ACP)
+
+Alternativa ao modelo pago: o plugin usa o OpenCode CLI para o modelo, e o
+Hermes mantém as ferramentas e as aprovações. O CLI não vem na imagem do
+Hermes: o role o instala em `/opt/hermes/data/installs/opencode/<versão>`
+(visto de dentro do container como `/opt/data/installs/opencode/<versão>`),
+fora do backup, e o compose aponta `HERMES_OPENCODE_ACP_COMMAND` para o link
+`/opt/data/installs/opencode/atual`. O plugin exige Hermes 0.22.2 ou mais
+recente, OpenCode v2 com `opencode acp` e `plugins.isolation: in_process`, que
+é o padrão do Hermes.
+
+1. **Instalar o plugin.** É manual porque é do Hermes, como o modelo e a
+   chave:
+
+   ```bash
+   ssh -t -J root@<proxmox_host> root@10.50.0.206 'docker compose -f /opt/hermes/compose.yml exec hermes hermes plugins install cryptobredda/hermes-opencode-free-acp --enable'
+   ```
+
+2. **Escolher o provider.** É manual porque o seletor é interativo:
+
+   ```bash
+   ssh -t -J root@<proxmox_host> root@10.50.0.206 'docker compose -f /opt/hermes/compose.yml exec hermes hermes model'
+   ```
+
+   Escolha **OpenCode Free (ACP)** (ou o equivalente no seletor do Desktop).
+   Para testar sem mudar o padrão:
+
+   ```bash
+   ssh -J root@<proxmox_host> root@10.50.0.206 'cd /opt/hermes && docker compose exec -T hermes hermes chat --provider opencode-free-acp --model opencode/deepseek-v4.1-flash-free -q "responda ok"'
+   ```
+
+   Confira: a resposta chega, sem o aviso de que falta o `opencode`. Os
+   modelos gratuitos seguem os termos do provedor; não os use para dados
+   confidenciais.
+
 ## Tarefas no Forgejo
 
 O Hermes anota e atualiza issues no repo privado `tarefas`. O token dele não
@@ -350,6 +385,20 @@ docker buildx imagetools inspect nousresearch/hermes-agent:v<versão> | grep Dig
 
 Troque tag e digest em `inventory/group_vars/all/vars.yml`, faça um backup à mão
 (passo 8), anote o nome do archive e reaplique o playbook.
+
+**Atualizar o OpenCode CLI.** Baixe o tarball da versão nova e tire o sha256,
+troque `hermes_opencode_version` e `hermes_opencode_sha256` em
+`roles/hermes/defaults/main.yml` e reaplique `playbooks/hermes.yml`:
+
+```bash
+curl -fsSL https://registry.npmjs.org/@opencode/cli-linux-x64/-/cli-linux-x64-<versão>.tgz | sha256sum
+```
+
+O role instala em `/opt/hermes/data/installs/opencode/<versão>` (dentro do
+container, `/opt/data/installs/opencode/<versão>`) e move o link `atual`, que
+o plugin resolve a cada chamada: não precisa reiniciar o Hermes. Confira no
+LXC: `readlink /opt/hermes/data/installs/opencode/atual` mostra
+`<versão>/opencode`, e o teste do provider acima responde.
 
 **Voltar de versão.** A versão nova pode ter migrado o banco, então a antiga
 precisa dos dados de antes, nesta ordem:

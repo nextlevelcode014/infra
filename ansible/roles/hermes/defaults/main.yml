@@ -9,6 +9,12 @@ hermes_saida_imagem_base: "alpine:3.24"
 # Usuário do Hermes na imagem oficial.
 hermes_uid: "10000"
 
+# OpenCode CLI para o provider OpenCode Free (ACP): não vem na imagem do
+# Hermes. Versão e checksum do tarball npm linux-x64; atualizar:
+# docs/hermes.md, "Operação".
+hermes_opencode_version: "2.7.0"
+hermes_opencode_sha256: "f639c89ca8bf2f48f38f24aef00120238594540cacf89f32272e16dcc2e996e1"
+
 hermes_dominio: "hermes.lab.nextlevelcode.pro"
 # 8080 porque a ACL já a libera do Caddy para os LXCs (tag:proxmox-lxc).
 hermes_porta: 8080

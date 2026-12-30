@@ -22,6 +22,9 @@ services:
       # segunda. Sem elas, a imagem fica em UTC.
       HERMES_TIMEZONE: {{ timezone }}
       TZ: {{ timezone }}
+      # O plugin OpenCode Free (ACP) chama o binário que o role instala em
+      # installs/, fora do backup.
+      HERMES_OPENCODE_ACP_COMMAND: /opt/data/installs/opencode/atual
       HTTP_PROXY: &saida http://saida:4750
       HTTPS_PROXY: *saida
       http_proxy: *saida

@@ -21,6 +21,71 @@
     group: "{{ hermes_uid }}"
     mode: "0700"
 
+# --- OpenCode CLI do provider OpenCode Free (ACP) ---------------------------
+# O plugin chama o OpenCode CLI, que não vem na imagem do Hermes. Fica em
+# installs/, fora do backup, e o compose aponta o caminho fixo por
+# HERMES_OPENCODE_ACP_COMMAND, sem depender de PATH ou HOME.
+- name: Exigir amd64, a arquitetura do tarball do OpenCode
+  ansible.builtin.assert:
+    that: ansible_facts.architecture == 'x86_64'
+    fail_msg: O hermes_opencode_sha256 é o do pacote npm linux-x64.
+
+- name: Preparar os diretórios do OpenCode
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ hermes_uid }}"
+    group: "{{ hermes_uid }}"
+    mode: "0755"
+  loop:
+    - "{{ hermes_data_dir }}/installs"
+    - "{{ hermes_data_dir }}/installs/opencode"
+    - "{{ hermes_data_dir }}/installs/opencode/{{ hermes_opencode_version }}"
+
+- name: Ver o binário do OpenCode instalado
+  ansible.builtin.stat:
+    path: "{{ hermes_data_dir }}/installs/opencode/{{ hermes_opencode_version }}/opencode"
+  register: hermes_opencode_binario
+
+- name: Instalar o OpenCode com versão e checksum fixos
+  when: not hermes_opencode_binario.stat.exists
+  block:
+    - name: Baixar o tarball do OpenCode
+      ansible.builtin.get_url:
+        url: "https://registry.npmjs.org/@opencode/cli-linux-x64/-/cli-linux-x64-{{ hermes_opencode_version }}.tgz"
+        checksum: "sha256:{{ hermes_opencode_sha256 }}"
+        dest: "/tmp/hermes-opencode-{{ hermes_opencode_version }}.tgz"
+        owner: root
+        group: root
+        mode: "0600"
+
+    - name: Extrair o binário do OpenCode
+      ansible.builtin.unarchive:
+        src: "/tmp/hermes-opencode-{{ hermes_opencode_version }}.tgz"
+        dest: "{{ hermes_data_dir }}/installs/opencode/{{ hermes_opencode_version }}"
+        remote_src: true
+        include: [package/bin/opencode]
+        extra_opts: [--strip-components=2]
+        owner: "{{ hermes_uid }}"
+        group: "{{ hermes_uid }}"
+        mode: "0755"
+      when: not ansible_check_mode
+
+    - name: Apagar o tarball do OpenCode
+      ansible.builtin.file:
+        path: "/tmp/hermes-opencode-{{ hermes_opencode_version }}.tgz"
+        state: absent
+      when: not ansible_check_mode
+
+- name: Apontar o OpenCode estável para a versão pinada
+  ansible.builtin.file:
+    src: "{{ hermes_opencode_version }}/opencode"
+    dest: "{{ hermes_data_dir }}/installs/opencode/atual"
+    state: link
+    force: true
+    owner: "{{ hermes_uid }}"
+    group: "{{ hermes_uid }}"
+
 # O mesmo Dockerfile do investigador (ADR 0048): uma versão do Smokescreen só
 # no repo. A tag sai do conteúdo, então mudar o arquivo reconstrói.
 - name: Definir a imagem da saída

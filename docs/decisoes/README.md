@@ -119,6 +119,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0080](0080-tarefas-num-repo-privado-com-token-do-hermes-restrito.md) | As tarefas ficam no repo `tarefas`, e o token do Hermes só alcança esse repo privado | Aceita |
 | [0081](0081-hermes-no-matrix-com-as-travas-no-repo.md) | O Hermes conversa pelo Matrix, com as travas e a skill das tarefas no repo | Aceita |
 | [0082](0082-chamadas-do-matrix-pelo-livekit-na-vps.md) | As chamadas do Matrix passam por um LiveKit na VPS, com o acesso dado pelo Tuwunel | Aceita |
+| [0083](0083-opencode-cli-do-hermes-no-role.md) | O OpenCode CLI do Hermes é instalado pelo role, fora da imagem e do backup | Aceita |
 
 ## Modelo
 
