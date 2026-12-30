@@ -42,6 +42,22 @@ hermes_config:
   dashboard.trusted_proxies: ["{{ hermes_entrada_subnet }}"]
   # As skills versionadas aqui, montadas só para leitura (ADR 0081).
   skills.external_dirs: ["/opt/skills"]
+  # O mesmo gateway atende o Skynet.
+  gateway.multiplex_profiles: true
+
+# Skynet, o agente que responde em salas com outras pessoas (ADR 0084): só a
+# busca na web, sem memória. O no_mcp tira os servidores MCP.
+hermes_skynet_dir: "{{ hermes_data_dir }}/profiles/skynet"
+hermes_skynet_config:
+  model.provider: opencode-free-acp
+  model.default: opencode/deepseek-v4.1-flash-free
+  # Sem reserva: a resposta falha, em vez de sair do modelo pago.
+  fallback_providers: []
+  platform_toolsets.cli: [web, no_mcp]
+  platform_toolsets.matrix: [web, no_mcp]
+  platform_toolsets.cron: [web, no_mcp]
+  memory.memory_enabled: false
+  memory.user_profile_enabled: false
 
 # A conferência da saída: o que tem de responder e o que tem de ser recusado.
 hermes_conferir_permitido: "https://nextlevelcode.pro/"

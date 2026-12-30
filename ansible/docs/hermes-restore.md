@@ -9,7 +9,8 @@ e do Forgejo e as chaves da cifra. O `hermes.yml` nunca restaura.
 
 1. **O Hermes instalado,** com `playbooks/hermes.yml`. Num LXC novo, siga o
    [`hermes.md`](hermes.md) até o passo 4 e pule o 5 e o 6: vêm do backup.
-   Pule também "Conversar pelo Matrix" e a entrega do token das tarefas.
+   Pule também "Conversar pelo Matrix", a entrega do token das tarefas e o
+   Skynet.
    Restaure no mesmo dia. Às 03:15 o LXC novo arquiva os dados vazios dele, e
    esse passa a ser o mais recente.
 2. **O archive certo.** Veja os nomes, no LXC:
@@ -47,6 +48,8 @@ dados atuais em `data.antes-restore-<data>`.
    archive anterior à troca de um token traz o antigo, já revogado: refaça a
    troca ([`hermes.md`](hermes.md), "Operação"). Um anterior ao Matrix pede a
    mesma troca, os usuários permitidos (passo 4) e o token das tarefas.
+   O Skynet também responde na sala dele. Um archive anterior a ele pede os passos 2
+   e 4 da seção dele, com a chave de recuperação entregue antes ("Operação").
 5. Com tudo certo, apague a cópia guardada, no LXC:
 
    ```bash

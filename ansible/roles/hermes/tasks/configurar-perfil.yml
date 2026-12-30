@@ -1,0 +1,94 @@
+---
+# Garante no config.yaml de um perfil do Hermes as chaves declaradas aqui.
+# Recebe hermes_perfil, hermes_perfil_dir e hermes_perfil_config, com chaves de
+# um ou dois níveis.
+
+# O perfil recém-criado ainda não tem o arquivo.
+- name: Procurar o config.yaml
+  ansible.builtin.stat:
+    path: "{{ hermes_perfil_dir }}/config.yaml"
+  register: hermes_config_arquivo
+
+- name: Ler o config.yaml
+  ansible.builtin.slurp:
+    src: "{{ hermes_perfil_dir }}/config.yaml"
+  register: hermes_config_atual
+  no_log: true
+  when:
+    - not ansible_check_mode
+    - hermes_config_arquivo.stat.exists
+
+- name: Garantir as chaves do config.yaml
+  ansible.builtin.command:
+    argv:
+      - docker
+      - compose
+      - -f
+      - "{{ hermes_dir }}/compose.yml"
+      - exec
+      - -T
+      - hermes
+      - hermes
+      - -p
+      - "{{ hermes_perfil }}"
+      - config
+      - set
+      - "{{ item.key }}"
+      - "{{ item.value if item.value is string else item.value | to_json }}"
+  loop: "{{ hermes_perfil_config | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  register: hermes_config_set
+  # O arquivo aparece antes de o arranque do container terminar.
+  until: hermes_config_set.rc == 0
+  retries: 6
+  delay: 5
+  changed_when: true
+  vars:
+    hermes_config_lido: "{{ hermes_config_atual.content | default('') | b64decode | from_yaml | default({}, true) }}"
+    hermes_config_partes: "{{ item.key.split('.') }}"
+    hermes_config_secao: "{{ hermes_config_lido[hermes_config_partes[0]] | default(none) }}"
+    hermes_config_valor: >-
+      {{ (hermes_config_secao | default({}, true))[hermes_config_partes[1]] | default(none)
+         if hermes_config_partes | length > 1 else hermes_config_secao }}
+  when:
+    - not ansible_check_mode
+    - hermes_config_valor != item.value
+
+# Um valor gravado com outro tipo reiniciaria o Hermes a cada aplicação.
+- name: Reler o config.yaml
+  ansible.builtin.slurp:
+    src: "{{ hermes_perfil_dir }}/config.yaml"
+  register: hermes_config_novo
+  no_log: true
+  when:
+    - not ansible_check_mode
+    - hermes_config_set is changed
+
+- name: Exigir as chaves gravadas como declaradas
+  ansible.builtin.assert:
+    that: hermes_config_valor == item.value
+    quiet: true
+  loop: "{{ hermes_perfil_config | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  vars:
+    hermes_config_lido: "{{ hermes_config_novo.content | b64decode | from_yaml }}"
+    hermes_config_partes: "{{ item.key.split('.') }}"
+    hermes_config_secao: "{{ hermes_config_lido[hermes_config_partes[0]] | default(none) }}"
+    hermes_config_valor: >-
+      {{ (hermes_config_secao | default({}, true))[hermes_config_partes[1]] | default(none)
+         if hermes_config_partes | length > 1 else hermes_config_secao }}
+  when:
+    - not ansible_check_mode
+    - hermes_config_set is changed
+
+- name: Reiniciar o Hermes com a configuração nova
+  community.docker.docker_compose_v2:
+    project_src: "{{ hermes_dir }}"
+    files: [compose.yml]
+    services: [hermes]
+    state: restarted
+  when:
+    - not ansible_check_mode
+    - hermes_config_set is changed

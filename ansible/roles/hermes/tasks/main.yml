@@ -172,76 +172,47 @@
     timeout: 180
   when: not ansible_check_mode
 
-- name: Ler o config.yaml
-  ansible.builtin.slurp:
-    src: "{{ hermes_data_dir }}/config.yaml"
-  register: hermes_config_atual
-  no_log: true
-  when: not ansible_check_mode
+- name: Garantir a configuração do agente principal
+  ansible.builtin.include_tasks: configurar-perfil.yml
+  vars:
+    hermes_perfil: default
+    hermes_perfil_dir: "{{ hermes_data_dir }}"
+    hermes_perfil_config: "{{ hermes_config }}"
 
-- name: Garantir as chaves do config.yaml
+# --- Skynet, o agente das salas (ADR 0084) ----------------------------------
+- name: Ver se o perfil do Skynet existe
+  ansible.builtin.stat:
+    path: "{{ hermes_skynet_dir }}"
+  register: hermes_skynet_perfil
+
+- name: Criar o perfil do Skynet
   ansible.builtin.command:
-    argv:
-      - docker
-      - compose
-      - -f
-      - "{{ hermes_dir }}/compose.yml"
-      - exec
-      - -T
-      - hermes
-      - hermes
-      - config
-      - set
-      - "{{ item.key }}"
-      - "{{ item.value if item.value is string else item.value | to_json }}"
-  loop: "{{ hermes_config | dict2items }}"
-  loop_control:
-    label: "{{ item.key }}"
-  register: hermes_config_set
-  # O arquivo aparece antes de o arranque do container terminar.
-  until: hermes_config_set.rc == 0
+    argv: >-
+      {{ ['docker', 'compose', '-f', hermes_dir ~ '/compose.yml', 'exec', '-T', 'hermes',
+          'hermes', 'profile', 'create', 'skynet', '--no-credentials', '--no-skills', '--no-alias'] }}
+    creates: "{{ hermes_skynet_dir }}"
+  register: hermes_skynet_criar
+  # Logo depois de um reinício, o Hermes ainda não responde.
+  until: hermes_skynet_criar.rc == 0
   retries: 6
   delay: 5
-  changed_when: true
+  when: not ansible_check_mode
+
+- name: Garantir a configuração do Skynet
+  ansible.builtin.include_tasks: configurar-perfil.yml
   vars:
-    hermes_config_lido: "{{ hermes_config_atual.content | b64decode | from_yaml | default({}, true) }}"
-    hermes_config_secao: "{{ hermes_config_lido[item.key.split('.')[0]] | default({}, true) }}"
-  when:
-    - not ansible_check_mode
-    - hermes_config_secao[item.key.split('.')[1]] | default(none) != item.value
+    hermes_perfil: skynet
+    hermes_perfil_dir: "{{ hermes_skynet_dir }}"
+    hermes_perfil_config: "{{ hermes_skynet_config }}"
 
-# Um valor gravado com outro tipo reiniciaria o Hermes a cada aplicação.
-- name: Reler o config.yaml
-  ansible.builtin.slurp:
-    src: "{{ hermes_data_dir }}/config.yaml"
-  register: hermes_config_novo
-  no_log: true
-  when:
-    - not ansible_check_mode
-    - hermes_config_set is changed
-
-- name: Exigir as chaves gravadas como declaradas
-  ansible.builtin.assert:
-    that: hermes_config_lido[item.key.split('.')[0]][item.key.split('.')[1]] == item.value
-    quiet: true
-  loop: "{{ hermes_config | dict2items }}"
-  loop_control:
-    label: "{{ item.key }}"
-  vars:
-    hermes_config_lido: "{{ hermes_config_novo.content | b64decode | from_yaml }}"
-  when:
-    - not ansible_check_mode
-    - hermes_config_set is changed
-
-- name: Reiniciar o Hermes com a configuração nova
-  community.docker.docker_compose_v2:
-    project_src: "{{ hermes_dir }}"
-    files: [compose.yml]
-    services: [hermes]
-    state: restarted
-  when:
-    - not ansible_check_mode
-    - hermes_config_set is changed
+- name: Copiar as instruções do Skynet
+  ansible.builtin.copy:
+    src: skynet/SOUL.md
+    dest: "{{ hermes_skynet_dir }}/SOUL.md"
+    owner: "{{ hermes_uid }}"
+    group: "{{ hermes_uid }}"
+    mode: "0644"
+  when: hermes_skynet_perfil.stat.exists or not ansible_check_mode
 
 # --- Isolamento (ADR 0075) --------------------------------------------------
 - name: Conferir a saída de dentro do Hermes
@@ -277,6 +248,7 @@
       - "{{ hermes_data_dir }}/node"
       - "{{ hermes_data_dir }}/runtimes"
       - "{{ hermes_data_dir }}/logs"
+      - "{{ hermes_skynet_dir }}/logs"
     borg_backup_commands:
       - before: action
         when: [create]

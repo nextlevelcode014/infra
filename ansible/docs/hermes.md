@@ -322,12 +322,103 @@ e a skill das tarefas vêm do repo, só para leitura (ADR 0081).
    Confira: numa conversa nova (`/new`), pergunte o que ele faz e o que fica com o
    agente de desenvolvimento.
 
+## Skynet: o agente das salas
+
+O Hermes da conversa direta conhece a sua memória e as suas tarefas, e não deve
+entrar em sala com outras pessoas. Nela fica o Skynet, um perfil à parte no mesmo
+Hermes, só com a busca na web e sem memória (ADR 0084). Ele só atende quem está na
+lista de permitidos e o chama; os outros leem as respostas.
+
+```text
+Hermes ─┬─ default ─► conversa direta (memória, tarefas)
+        └─ skynet ──► salas com outras pessoas (só web)
+```
+
+O role cria o perfil e garante a configuração e o `SOUL.md` dele, em
+`roles/hermes/files/skynet/`: mude lá, não na interface. O resto é manual, pelos
+mesmos motivos do Hermes principal.
+
+1. **Aplicar o role:**
+
+   ```bash
+   log=~/.local/share/sbx-agente/hermes-$(date +%H%M).log; (cd ansible && ansible-playbook playbooks/hermes.yml) > "$log" 2>&1; tail -5 "$log"
+   ```
+
+   Confira: `failed=0`.
+2. **Instalar o plugin do modelo no perfil.** Cada perfil tem os seus plugins:
+
+   ```bash
+   ssh -t -J root@<proxmox_host> root@10.50.0.206 'docker compose -f /opt/hermes/compose.yml exec hermes hermes -p skynet plugins install cryptobredda/hermes-opencode-free-acp --enable'
+   ```
+
+   ```bash
+   ssh -J root@<proxmox_host> root@10.50.0.206 'cd /opt/hermes && docker compose restart hermes && sleep 20 && docker compose exec -T hermes hermes -p skynet chat -q "pesquise na web a versão estável mais recente do kernel Linux e cite o link"'
+   ```
+
+   Confira: a resposta traz um link. O reinício faz o Hermes que atende o Matrix
+   carregar o plugin.
+3. **Criar a conta `skynet` no Matrix:** [`tuwunel.md`](tuwunel.md), "Criar conta".
+   Guarde a senha no Bitwarden.
+4. **Entregar o acesso.** O comando pede essa senha sem mostrá-la e guarda só o
+   token. Troque `<usuario>` pelo seu, o único que ele vai atender:
+
+   ```bash
+   bash -c '
+   read -rsp "Senha do @skynet no Matrix: " senha; echo
+   token=$(printf "%s" "$senha" |
+     jq -Rs "{type: \"m.login.password\", identifier: {type: \"m.id.user\", user: \"skynet\"}, password: ., initial_device_display_name: \"Skynet\"}" |
+     curl -s -H "Content-Type: application/json" -d @- https://matrix.nextlevelcode.pro/_matrix/client/v3/login |
+     jq -r ".access_token // empty")
+   [ -n "$token" ] || { echo "Login recusado."; exit 1; }
+   printf "%s\n" "$token" | ssh -J root@<proxmox_host> root@10.50.0.206 "
+     read -r t; cd /opt/hermes
+     definir() { docker compose exec -T hermes hermes -p skynet config set \"\$1\" \"\$2\" < /dev/null; }
+     definir MATRIX_ALLOWED_USERS @<usuario>:nextlevelcode.pro
+     definir MATRIX_HOMESERVER https://matrix.nextlevelcode.pro
+     definir MATRIX_USER_ID @skynet:nextlevelcode.pro
+     definir MATRIX_RECOVERY_KEY_OUTPUT_FILE /opt/data/profiles/skynet/recuperacao-matrix.txt
+     definir MATRIX_ACCESS_TOKEN \"\$t\""
+   '
+   ```
+
+   Confira: cinco linhas `✓ Set`. Ele conecta na hora, sem reiniciar. Não repita o
+   comando sem motivo: cada vez cria um aparelho novo.
+5. **Guardar a chave de recuperação,** uns 30 segundos depois. Ela aparece na
+   tela: **não grave esta saída num log**. Guarde-a no Bitwarden:
+
+   ```bash
+   ssh -J root@<proxmox_host> root@10.50.0.206 'cat /opt/hermes/data/profiles/skynet/recuperacao-matrix.txt'
+   ```
+
+   E apague o arquivo antes do próximo backup:
+
+   ```bash
+   ssh -J root@<proxmox_host> root@10.50.0.206 'rm /opt/hermes/data/profiles/skynet/recuperacao-matrix.txt'
+   ```
+6. **Montar a sala.** Crie uma sala privada, não uma conversa direta, e convide da
+   sua conta as pessoas e o `@skynet:nextlevelcode.pro`: ele recusa convite de quem
+   não está na lista. Confira: ele responde quando você o chama com `@skynet`, e
+   ignora outra pessoa que faça o mesmo.
+
+**Na sala:**
+
+- Ele responde numa thread. Dentro dela, você não precisa chamá-lo de novo.
+- Ele não recebe o que os outros escrevem. Para responder à pergunta de alguém,
+  copie o texto na sua mensagem.
+- Com só você e ele na sala, ela conta como conversa direta, e ele responde sem ser
+  chamado.
+- O aviso de "home channel" na primeira resposta pode ser ignorado: serve para
+  agendamentos.
+- As perguntas vão para o provedor do modelo gratuito, com os termos dele, e
+  as buscas, para um serviço externo. Não mande nada confidencial.
+- Deixar outras pessoas o chamarem pede rever o ADR 0084 e ler esses termos.
+
 ## Backup
 
 Prefixo `hermes-*` no borgmatic do LXC, às 03:15 ([`backup.md`](backup.md)). O
 Hermes para durante a cópia, para o SQLite ficar consistente. Ficam de fora os
-logs e o que ele baixa de novo sozinho. O archive leva a chave do modelo e os
-tokens do Matrix e do Forgejo. Restore:
+logs e o que ele baixa de novo sozinho. O archive leva a chave do modelo, os
+tokens do Matrix e do Forgejo e o perfil do Skynet. Restore:
 [`hermes-restore.md`](hermes-restore.md).
 
 ## Operação
@@ -356,6 +447,10 @@ aplicativo continua confiando nele. Não apague nada nos dados.
 3. Repita o passo 3 de "Conversar pelo Matrix", com a senha nova, e o comando do
    passo 4. Confira: ele responde numa conversa nova. O arquivo do passo 5 não
    volta a aparecer, porque a chave é a mesma.
+
+**Trocar o token do Skynet:** `users reset-password skynet`; o item 2 acima, com
+`hermes -p skynet config set` no lugar de `hermes config set`; e o passo 4 de
+"Skynet: o agente das salas".
 
 **Um site ou programa não abre de dentro do Hermes.** Veja o que o proxy
 recusou, no LXC:
