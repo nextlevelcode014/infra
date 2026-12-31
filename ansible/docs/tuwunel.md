@@ -36,10 +36,11 @@ Os comandos rodam da raiz do repo, no host. Não há DNS a criar: o curinga
 agente, com a hora no nome.
 
 1. **Criar o LXC.** Se ele já existiu e sumiu do Proxmox e do state, tire antes o
-   bloco do 207 do `terraform/imports.tf`, se houver, e devolva-o no passo 11:
+   bloco do 207 do `terraform/imports.tf` e devolva-o no passo 11. O `init`
+   registra o módulo na pasta; sem ele, o plano para com `Module not installed`:
 
    ```bash
-   log=~/.local/share/sbx-agente/matrix-plan-$(date +%H%M).log; (cd terraform && tofu plan -no-color -out=/tmp/matrix.plan) > "$log" 2>&1; grep -E '^Plan:|will be|must be' "$log"
+   log=~/.local/share/sbx-agente/matrix-plan-$(date +%H%M).log; (cd terraform && tofu init -no-color && tofu plan -no-color -out=/tmp/matrix.plan) > "$log" 2>&1; grep -E '^Plan:|will be|must be' "$log"
    ```
 
    Confira: `2 to add, 0 to change, 0 to destroy`, só o `module.matrix` e o

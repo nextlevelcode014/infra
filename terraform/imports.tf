@@ -47,6 +47,11 @@ import {
 }
 
 import {
+  to = module.matrix.proxmox_virtual_environment_container.this
+  id = "${var.node_name}/207"
+}
+
+import {
   to = proxmox_virtual_environment_vm.forgejo_runner
   id = "${var.node_name}/${local.runner_rede.runner_vmid}"
 }

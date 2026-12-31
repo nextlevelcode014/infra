@@ -73,7 +73,8 @@ verificações no [guia do runner](../ansible/docs/forgejo-runner.md).
    `ansible_ssh_private_key_file` e `lxc_vmid`. Máquina de teste entra também
    no grupo `staging` (`groups = ["lxc", "staging"]`), para o Ansible poder
    mirar só nela com `--limit staging` e ter `group_vars/staging.yml` próprio.
-3. `tofu apply`.
+3. `tofu init`, porque cada `module` novo precisa ser registrado na pasta (sem
+   ele: `Module not installed`), e `tofu apply`.
 4. Bloco novo em `imports.tf`, com o `to` do container e o ID
    `"${var.node_name}/<vmid>"`. Só depois do apply: import de um objeto que
    ainda não existe falha o plano. Confira que o `tofu plan` termina em
@@ -181,7 +182,7 @@ Feito uma vez por máquina.
    (cd terraform/hetzner && tofu init && tofu plan)
    ```
 
-   Sem state na pasta, o plano importa tudo (`8 to import` no Proxmox,
+   Sem state na pasta, o plano importa tudo (`9 to import` no Proxmox,
    `4 to import` na Hetzner com o piloto de correio ligado), cria os 9
    `ansible_host` e termina em `0 to destroy`. Os `to change` que vêm junto
    são campos que o import não lê e que só existem no state: `timeout_*`,
