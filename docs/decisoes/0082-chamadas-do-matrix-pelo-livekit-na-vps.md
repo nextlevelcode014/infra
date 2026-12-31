@@ -1,6 +1,6 @@
 # 0082. As chamadas do Matrix passam por um LiveKit na VPS, com o acesso dado pelo Tuwunel
 
-- **Status:** Aceita
+- **Status:** Aceita, substituída em parte pela 0086 (o compose compartilhado)
 - **Data:** 2026-12-30
 - **Aceite:** no merge do PR que a traz.
 

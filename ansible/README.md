@@ -33,7 +33,7 @@ comandos abaixo rodam de dentro de `ansible/`.
    ```
 
    Confira: aparecem os grupos `proxmox`, `lxc` (com `caddy`, `forgejo`,
-   `vaultwarden`, `pi-lab`, `bread-of-life`, `observabilidade` e `hermes`),
+   `vaultwarden`, `pi-lab`, `bread-of-life`, `observabilidade`, `hermes` e `matrix`),
    `forgejo_runners`, `pi_hosts` e `vps`. O grupo `lxc` vazio é o state do
    OpenTofu faltando, ou a chave age: na pasta `../terraform`, o `tofu plan`
    para em `Unable to fetch encryption key data`.

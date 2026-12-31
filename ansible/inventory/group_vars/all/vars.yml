@@ -26,9 +26,11 @@ proxmox_token_secret: "{{ vault_proxmox_token_secret }}"
 proxmox_fora: false
 
 # IPs Tailscale. A VPS não resolve nomes da tailnet, então quem fala com o Pi
-# ou com o Forgejo de lá (Caddy, Anubis, Uptime Kuma) usa o IP.
+# com o Forgejo ou com o Matrix de lá (Caddy, Anubis, LiveKit, Uptime Kuma)
+# usa o IP.
 pi_tailscale_ip: "{{ vault_pi_tailscale_ip }}"
 forgejo_tailscale_ip: "{{ pi_tailscale_ip if proxmox_fora else vault_forgejo_lxc_tailscale_ip }}"
+matrix_tailscale_ip: "{{ vault_matrix_lxc_tailscale_ip }}"
 
 # Tailscale (artis3n.tailscale.machine)
 # --hostname usa o inventory_hostname com sufixo -lxc para distinguir
@@ -122,6 +124,11 @@ hermes_image: "nousresearch/hermes-agent:v1.1.2@sha256:9f8dd7b15c93167a77a9fc0b7
 tuwunel_dir: /opt/tuwunel
 tuwunel_image: "ghcr.io/matrix-construct/tuwunel:v2.1.1@sha256:9f6c4e472b63fb0be4c81ad346c32cd596adc9a4370e7b455a7d4c481d869c42"
 tuwunel_uid: "10008"
+# O Tuwunel (LXC matrix) e o LiveKit (VPS) precisam um do outro e o Caddy da
+# VPS, dos dois (ADR 0086).
+tuwunel_porta: 8008
+livekit_porta: 7880
+livekit_dominio: matrix-rtc.nextlevelcode.pro
 vaultwarden_admin_token: "{{ vault_vaultwarden_admin_token }}"
 
 # Borg — um repositório compartilhado, cada serviço com seu prefixo
@@ -166,6 +173,7 @@ borg_backup_times:
   bread-of-life: "02:45"
   hetzner: "03:00"
   hermes: "03:15"
+  matrix: "03:30"
 borg_backup_time: "{{ borg_backup_times[inventory_hostname] | default('02:30') }}"
 # Cada backup avisa um monitor push no Uptime Kuma (grupo Backups) quando
 # termina ou falha. O token sai da senha do Borg + o nome do serviço: o host

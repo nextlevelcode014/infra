@@ -175,3 +175,25 @@ module "hermes" {
   ssh_public_key   = local.ssh_public_key
   nesting          = true
 }
+
+# Servidor Matrix (ADR 0086). Só a VPS chega nele, pela tailnet. O histórico
+# não é apagado: o disco só cresce. Aumentar é trocar o disk_size; diminuir
+# recriaria o container.
+module "matrix" {
+  source           = "./modules/lxc"
+  node_name        = var.node_name
+  vm_id            = 207
+  hostname         = "matrix"
+  ip_address       = "10.50.0.207/24"
+  bridge           = local.lxc_bridge
+  gateway          = local.lxc_gateway
+  cores            = 2
+  memory           = 2048
+  disk_size        = 50
+  datastore_id     = "local-lvm"
+  template_file_id = local.ubuntu_template
+  template_type    = local.template_type
+  dns_servers      = local.dns_servers
+  ssh_public_key   = local.ssh_public_key
+  nesting          = true
+}

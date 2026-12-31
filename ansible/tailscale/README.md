@@ -58,6 +58,7 @@ segunda tag de quem tem duas, e no Caddy a troca por `tag:caddy`.
 | LXC do Vaultwarden | `tag:proxmox-lxc`, `tag:vaultwarden` |
 | LXC do Bread of Life | `tag:proxmox-lxc` |
 | LXC do Hermes | `tag:proxmox-lxc` |
+| LXC do Matrix | `tag:proxmox-lxc`, `tag:matrix` |
 | LXC de observabilidade | `tag:proxmox-lxc`, `tag:observabilidade` |
 | VPS | `tag:vps`, `tag:caddy-vps` |
 | Nós Tailscale em container (sidecar do FMD, exit node) | `tag:containers`; o FMD também `tag:public` (Funnel) |

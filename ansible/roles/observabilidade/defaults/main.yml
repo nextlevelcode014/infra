@@ -169,6 +169,10 @@ observabilidade_alvos:
     alvo: "hetzner.{{ tailnet }}:{{ node_exporter_porta }}"
     servico: vps
     descricao: a VPS da Hetzner, pelo node_exporter
+  - job: node
+    alvo: "matrix-lxc.{{ tailnet }}:{{ node_exporter_porta }}"
+    servico: matrix
+    descricao: o LXC do servidor Matrix (Tuwunel), pelo node_exporter; só o disco e a rede são dele, o resto é do Proxmox
 
 # SLOs (ADR 0072), em 30 dias, medidos nas requisições reais que passam pelos
 # Caddys. As regras saem do prometheus-slos.yml.j2; o painel SLOs e os alertas

@@ -1,0 +1,18 @@
+---
+# O LiveKit repassa o áudio e o vídeo das chamadas do Matrix (ADR 0082). Quem
+# decide quem entra é o Tuwunel, no LXC matrix, com o segredo que os dois
+# dividem (ADR 0086). livekit_porta e livekit_dominio ficam no
+# group_vars/all: o Caddy da VPS e o Tuwunel usam os mesmos.
+livekit_dir: /opt/livekit
+# Versão exata com o digest: fica exposto.
+livekit_image: "livekit/livekit-server:v1.14.1@sha256:d5156d09b1053fd51a11d4cb568031185813044ea6a93a19363705fa270b1b3c"
+livekit_uid: "10008"
+livekit_segredo: "{{ vault_tuwunel_livekit_segredo }}"
+# Mídia, direto no IPv4 público, sem passar pelo Caddy. A TCP serve a quem
+# está numa rede que bloqueia UDP. As duas também estão no firewall da
+# Hetzner (terraform/hetzner/firewall.tf).
+livekit_ip: "{{ ansible_facts.default_ipv4.address }}"
+livekit_porta_tcp: 7881
+livekit_porta_udp: 7882
+# Limite para que um pico daqui não derrube os vizinhos.
+livekit_memoria: 512m

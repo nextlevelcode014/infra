@@ -78,7 +78,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0039](0039-plugins-do-grafana-so-pela-imagem.md) | Os plugins do Grafana vêm só da imagem | Aceita, complementada pela 0057 |
 | [0040](0040-loki-so-recebe-envio-de-fora.md) | De fora do LXC, o Loki só recebe o envio de logs | Aceita, complementada pela 0041 |
 | [0041](0041-cada-fonte-de-logs-no-seu-tenant.md) | Cada fonte de logs escreve no seu tenant, escolhido pelo IP de origem | Aceita |
-| [0042](0042-metricas-dos-hosts-e-servicos-so-pela-tailnet.md) | Métricas dos hosts e dos serviços, só pela tailnet | Aceita |
+| [0042](0042-metricas-dos-hosts-e-servicos-so-pela-tailnet.md) | Métricas dos hosts e dos serviços, só pela tailnet | Aceita, complementada pela 0086 (o LXC do Matrix) |
 | [0043](0043-uma-regra-fonte-sem-logs-por-fonte.md) | Cada fonte de logs tem a sua regra *Fonte sem logs* | Aceita, complementada pela 0049 |
 | [0044](0044-host-do-caddy-do-proxmox-so-com-sites-conhecidos.md) | O rótulo `host` do Caddy do Proxmox guarda só os sites conhecidos | Aceita |
 | [0045](0045-kuma-avisa-uma-vez-por-grupo-de-host.md) | O Uptime Kuma avisa uma vez por grupo de host, pelo Mailserver da VPS | Aceita, complementada pela 0046 |
@@ -114,14 +114,15 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0075](0075-hermes-sem-rede-de-saida-e-com-proxy-para-a-internet.md) | O Hermes não tem rede de saída: só um proxy, que alcança a internet e recusa LAN e tailnet | Aceita |
 | [0076](0076-dns-do-adguard-sai-por-relays-anonimos.md) | O DNS do AdGuard sai por relays anônimos, com um Unbound local de reserva | Aceita, substituída em parte pela 0077 (número de relays por resolvedor) |
 | [0077](0077-so-entra-relay-de-dns-medido.md) | Só entra relay de DNS medido com o seu resolvedor | Aceita |
-| [0078](0078-servidor-matrix-proprio-com-tuwunel.md) | Servidor Matrix próprio com Tuwunel, fechado e sem federação | Aceita |
+| [0078](0078-servidor-matrix-proprio-com-tuwunel.md) | Servidor Matrix próprio com Tuwunel, fechado e sem federação | Aceita, substituída em parte pela 0086 (onde o servidor roda) |
 | [0079](0079-forgejo-medido-num-servidor-interno-do-caddy.md) | O Forgejo é medido num servidor interno do Caddy da VPS | Aceita |
 | [0080](0080-tarefas-num-repo-privado-com-token-do-hermes-restrito.md) | As tarefas ficam no repo `tarefas`, e o token do Hermes só alcança esse repo privado | Aceita |
 | [0081](0081-hermes-no-matrix-com-as-travas-no-repo.md) | O Hermes conversa pelo Matrix, com as travas e a skill das tarefas no repo | Aceita |
-| [0082](0082-chamadas-do-matrix-pelo-livekit-na-vps.md) | As chamadas do Matrix passam por um LiveKit na VPS, com o acesso dado pelo Tuwunel | Aceita |
+| [0082](0082-chamadas-do-matrix-pelo-livekit-na-vps.md) | As chamadas do Matrix passam por um LiveKit na VPS, com o acesso dado pelo Tuwunel | Aceita, substituída em parte pela 0086 (o compose compartilhado) |
 | [0083](0083-opencode-cli-do-hermes-no-role.md) | O OpenCode CLI do Hermes é instalado pelo role, fora da imagem e do backup | Aceita |
 | [0084](0084-skynet-perfil-do-hermes-para-salas.md) | Em sala com outras pessoas fica o Skynet, um perfil do Hermes sem memória e só com a web | Aceita, substituída em parte pela 0085 (onde fica o `SOUL.md`) |
 | [0085](0085-soul-do-skynet-nos-dados-do-hermes.md) | O `SOUL.md` do Skynet fica nos dados do Hermes, não no repo | Aceita |
+| [0086](0086-matrix-num-lxc-em-casa-atras-da-vps.md) | O servidor Matrix mora num LXC do Proxmox, e a VPS só repassa | Aceita |
 
 ## Modelo
 

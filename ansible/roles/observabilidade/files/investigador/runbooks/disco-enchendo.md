@@ -16,12 +16,13 @@ Se o aviso diz *sem valor para avaliar*, ou se chama `DatasourceNoData` ou
    ssh hetzner@hetzner 'df -h /'                       # vps
    ssh ubuntu@nextlevelcode 'df -h / /mnt/secure'      # pi
    ssh root@proxmox 'df -h /'                          # proxmox
+   ssh root@proxmox 'pct exec 207 -- df -h /'          # matrix
    ```
 
 2. No painel *Hosts*, o gráfico *Uso de disco* em 30 dias. Uma rampa é
    crescimento normal; um degrau é algo que aconteceu naquela hora.
 
-O disco de cada LXC não entra neste alerta. O do thin pool, que eles dividem:
+Dos LXCs, só o `matrix` entra neste alerta. O do thin pool, que eles dividem:
 `ssh root@proxmox 'lvs'`, coluna `Data%`.
 
 ## Causas conhecidas
@@ -30,7 +31,7 @@ O disco de cada LXC não entra neste alerta. O do thin pool, que eles dividem:
 |---|---|
 | Degrau depois de um restore | a cópia `data.antes-restore-<data>` que ficou em `/opt/<serviço>` |
 | Degrau depois de uma atualização | as imagens antigas do Docker |
-| Rampa na `vps` | a mídia do Matrix, que não é apagada por idade |
+| Rampa no `matrix` | o histórico e a mídia do Matrix, que não são apagados por idade: aumente o disco (`docs/tuwunel.md`, "Operação") |
 | Rampa no `/mnt/secure` do `pi` | downloads, fotos ou arquivos. Com menos de 100 GiB livres, o `disk-guard` para o qBittorrent |
 
 ## Ação

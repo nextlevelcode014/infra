@@ -10,7 +10,7 @@ caminho do Forgejo ([plano](../../docs/planos/observabilidade.md), etapa 5).
 |---|---|
 | Interface | `https://grafana.lab.nextlevelcode.pro` (Caddy → `observabilidade-lxc:3000`), usuário `admin` |
 | Logs | Loki atrás da `loki-entrada` em `<ts_ip do LXC>:3100`, só na tailnet e só para o envio; o Alloy da VPS (tenant `vps`: `caddy-vps` e `uptime-kuma`), o do Pi (tenant `pi`), o do LXC do Caddy do Proxmox (tenant `caddy-proxmox`) e o do host do Proxmox (tenant `proxmox`) enviam para lá |
-| Métricas | Prometheus no `127.0.0.1:9090` do LXC; coleta os alvos de `observabilidade_alvos`: os dois Caddys (`:2020`), o Anubis do forge (pelo Caddy da VPS), o Forgejo (`forgejo-lxc:3000`, com token) e o `node_exporter` do Proxmox, do Pi e da VPS (`:9100`) |
+| Métricas | Prometheus no `127.0.0.1:9090` do LXC; coleta os alvos de `observabilidade_alvos`: os dois Caddys (`:2020`), o Anubis do forge (pelo Caddy da VPS), o Forgejo (`forgejo-lxc:3000`, com token) e o `node_exporter` do Proxmox, do Pi, da VPS e do LXC do Matrix (`:9100`) |
 | Dados | volumes `observabilidade_*` do Docker, em `/opt/observabilidade` |
 | Painéis | *Infra → Caddy da VPS*, *Caminho do forge*, *Hosts*, *Caddy do Proxmox* e *SLOs*, versionados em `roles/observabilidade/files/grafana/paineis/` |
 | Alertas | *Infra → infra* no Grafana, versionadas em `roles/observabilidade/files/grafana/provisioning/alerting/` |
@@ -71,7 +71,7 @@ investigador) e
 - **Na ACL** (`tailscale/policy.hujson`): a tag `tag:observabilidade` e os
   grants VPS, Pi, Caddy do Proxmox e host do Proxmox → `tcp:3100`, Caddy do Proxmox → `tcp:2586` (ntfy) e, da
   observabilidade, para os alvos de métricas: Caddy da VPS e do Proxmox
-  `tcp:2020`, Forgejo `tcp:3000` e Proxmox, Pi e VPS `tcp:9100`. O Grafana usa o grant já existente do Caddy
+  `tcp:2020`, Forgejo `tcp:3000` e Proxmox, Pi, VPS e Matrix `tcp:9100`. O Grafana usa o grant já existente do Caddy
   do Proxmox para a `tcp:3000` dos LXCs.
 - **DNS:** nada. O curinga `*.lab` já aponta para o Caddy do Proxmox.
 
@@ -159,7 +159,7 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
 
 7. **Métricas dos alvos:** o Anubis publica as métricas para o Caddy da
    VPS (antes dele), os dois Caddys abrem a `:2020`, o Forgejo liga o
-   `/metrics` com o token, e o `node_exporter` sobe nos três hosts.
+   `/metrics` com o token, e o `node_exporter` sobe nos hosts do playbook dele.
 
    ```bash
    for p in anubis caddy-vps caddy forgejo node-exporter; do
@@ -174,7 +174,7 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
    e que o forge público não entrega as métricas:
 
    ```bash
-   ssh root@proxmox 'pct exec 205 -- sh -c "for u in hetzner.<tailnet>.ts.net:2020/metrics hetzner.<tailnet>.ts.net:2020/anubis/forgejo/metrics caddy-lxc.<tailnet>.ts.net:2020/metrics proxmox.<tailnet>.ts.net:9100/metrics nextlevelcode.<tailnet>.ts.net:9100/metrics hetzner.<tailnet>.ts.net:9100/metrics; do curl -s -o /dev/null -w \"%{http_code} \$u\n\" http://\$u; done"'
+   ssh root@proxmox 'pct exec 205 -- sh -c "for u in hetzner.<tailnet>.ts.net:2020/metrics hetzner.<tailnet>.ts.net:2020/anubis/forgejo/metrics caddy-lxc.<tailnet>.ts.net:2020/metrics proxmox.<tailnet>.ts.net:9100/metrics nextlevelcode.<tailnet>.ts.net:9100/metrics hetzner.<tailnet>.ts.net:9100/metrics matrix-lxc.<tailnet>.ts.net:9100/metrics; do curl -s -o /dev/null -w \"%{http_code} \$u\n\" http://\$u; done"'
    ssh root@proxmox 'pct exec 205 -- sh -c "curl -s -o /dev/null -w \"%{http_code} forgejo\n\" -H \"Authorization: Bearer \$(cat /opt/observabilidade/tokens/forgejo)\" http://forgejo-lxc.<tailnet>.ts.net:3000/metrics"'
    curl -s -o /dev/null -w "%{http_code}\n" https://forge.nextlevelcode.pro/metrics   # 404
    ```
@@ -1130,7 +1130,8 @@ protege o Loki. Depois, nesta ordem:
   Loki roda nele e cai junto.
 - O `node_exporter` do Proxmox mede o host inteiro: os LXCs entram somados.
   O consumo de cada container não é coletado, nem o uso do thin pool do
-  Proxmox, onde ficam os discos dos LXCs.
+  Proxmox, onde ficam os discos dos LXCs. A exceção é o LXC do Matrix, pelo
+  disco (ADR 0086): a CPU e a memória que ele mostra não servem de medida.
 - O SLO do Forgejo e a *Latência alta* só veem as requisições dele. Os outros
   sites do Caddy da VPS entram na *Taxa de erros 5xx alta*, somados, e a
   lentidão deles não avisa (ADR 0079). Queda do Proxmox ou da VPS vira falta de dado

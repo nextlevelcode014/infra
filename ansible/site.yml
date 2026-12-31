@@ -26,6 +26,7 @@
 - import_playbook: playbooks/vaultwarden.yml
 - import_playbook: playbooks/bread-of-life.yml
 - import_playbook: playbooks/hermes.yml
+- import_playbook: playbooks/tuwunel.yml
 - import_playbook: playbooks/observabilidade.yml
 - import_playbook: playbooks/pi.yml
 - import_playbook: playbooks/gluetun.yml
@@ -40,7 +41,6 @@
 - import_playbook: playbooks/pi-recuperacao.yml
 - import_playbook: playbooks/caddy-pi.yml
 - import_playbook: playbooks/anubis.yml
-- import_playbook: playbooks/tuwunel.yml
 - import_playbook: playbooks/caddy-vps.yml
 - import_playbook: playbooks/uptime-kuma.yml
 - import_playbook: playbooks/alloy-vps.yml
@@ -48,3 +48,6 @@
 - import_playbook: playbooks/alloy-caddy.yml
 - import_playbook: playbooks/alloy-proxmox.yml
 - import_playbook: playbooks/node-exporter.yml
+# Por último: ele falha se o Tuwunel não responde, e um host que falha sai dos
+# plays seguintes.
+- import_playbook: playbooks/livekit.yml

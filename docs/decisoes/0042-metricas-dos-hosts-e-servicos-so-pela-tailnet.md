@@ -1,6 +1,6 @@
 # 0042. Métricas dos hosts e dos serviços, só pela tailnet
 
-- **Status:** Aceita
+- **Status:** Aceita, complementada pela 0086 (o LXC do Matrix)
 - **Data:** 2026-12-05
 
 ## Contexto

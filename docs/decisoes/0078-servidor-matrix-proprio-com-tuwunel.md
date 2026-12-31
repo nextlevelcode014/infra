@@ -1,6 +1,6 @@
 # 0078. Servidor Matrix próprio com Tuwunel, fechado e sem federação
 
-- **Status:** Aceita
+- **Status:** Aceita, substituída em parte pela 0086 (onde o servidor roda)
 - **Data:** 2026-12-29
 - **Aceite:** no merge do PR que a traz.
 

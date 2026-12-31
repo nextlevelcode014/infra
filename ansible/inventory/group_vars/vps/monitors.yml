@@ -132,4 +132,5 @@ uptime_kuma_reboot_watch:
   vaultwarden: LXC Vaultwarden
   bread-of-life: LXC Bread of Life
   hermes: LXC Hermes
+  matrix: LXC Matrix
   observabilidade: LXC Observabilidade

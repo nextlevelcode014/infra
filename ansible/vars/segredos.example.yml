@@ -17,6 +17,7 @@
 # Mora no all.sops.yaml (ADR 0052): vault_observabilidade_tailscale_ip.
 # Mora no all.sops.yaml (ADR 0052): vault_vps_tailscale_ip.
 # Mora no all.sops.yaml (ADR 0052): vault_caddy_proxmox_tailscale_ip.
+# Mora no all.sops.yaml (ADR 0052): vault_matrix_lxc_tailscale_ip.
 
 # Token da API do Proxmox (ansible@pve / ansible-token), usado pelos módulos
 # community.proxmox.*

@@ -8,7 +8,7 @@ A VPS fica fora de casa e serve:
 - o **site** (`nextlevelcode.pro` e `www`), arquivo estático no mesmo Caddy
   (`playbooks/site-publico.yml`, ver `docs/site-publico.md`);
 - o **Anubis** na frente do `forge` (`playbooks/anubis.yml`, ver `docs/anubis.md`);
-- o **Matrix**, com as chamadas de voz e vídeo (`playbooks/tuwunel.yml`, ver `docs/tuwunel.md`);
+- as **chamadas do Matrix** (`playbooks/livekit.yml`); o servidor mora no Proxmox, e o Caddy daqui repassa para ele (`docs/tuwunel.md`);
 - o **Uptime Kuma** (`playbooks/uptime-kuma.yml`, ver `docs/uptime-kuma.md`).
 
 ## Base
@@ -193,7 +193,7 @@ O que vem antes de o Ansible conseguir entrar, mais o DNS público:
    ```bash
    ansible-playbook playbooks/anubis.yml
    ansible-playbook playbooks/site-publico.yml
-   ansible-playbook playbooks/tuwunel.yml
+   ansible-playbook playbooks/livekit.yml
    ansible-playbook playbooks/caddy-vps.yml
    ansible-playbook playbooks/uptime-kuma.yml
    ansible-playbook playbooks/node-exporter.yml --limit vps
@@ -211,10 +211,6 @@ O que vem antes de o Ansible conseguir entrar, mais o DNS público:
    `matrix.nextlevelcode.pro/_matrix/client/versions` e `uptime.lab.nextlevelcode.pro`
    respondem.
 
-6. **Dados do Matrix:** siga o [`tuwunel-restore.md`](tuwunel-restore.md) antes
-   das 03:00 e sem criar conta nenhuma. Depois do backup da noite, o servidor
-   vazio vira o archive mais recente.
-
-7. **Dados do Uptime Kuma** (monitores, avisos, histórico), se quiser recuperar
+6. **Dados do Uptime Kuma** (monitores, avisos, histórico), se quiser recuperar
    em vez de configurar de novo: com o container parado, `borg extract` do
    archive `uptime-kuma-*` mais recente para `/opt/uptime-kuma/data`, e subir.

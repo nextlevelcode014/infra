@@ -36,7 +36,7 @@ coleta*, para o `caddy-vps` e para o próprio Prometheus.
 |---|---|
 | 502 no forge, `connection refused` | o container do Anubis parado, visto do Caddy; ou o Forgejo parado, visto do Anubis |
 | 502 em `status` ou no `uptime.lab` | o container `uptime-kuma` parado ou reiniciando |
-| 502 em `matrix` | o container `tuwunel` parado; às 03:00 é o backup |
+| 502 em `matrix` | o container `tuwunel` parado, no LXC `matrix`; às 03:30 é o backup. Ou o caminho pela tailnet |
 | 502 em `matrix-rtc` (chamadas do Matrix) | o container `livekit` parado |
 | 502 ou 504 com `timeout` | o caminho pela tailnet, ou o serviço travado |
 | 500 em todo o forge, com o Forgejo saudável | o Anubis sem o IP do cliente (`X-Real-Ip`), depois de mudar o Caddyfile |

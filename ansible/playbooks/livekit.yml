@@ -1,0 +1,9 @@
+---
+# As chamadas do Matrix, na VPS, porque a mídia precisa de um IP público (ADR
+# 0082 e 0086). Aplicar depois do tuwunel.yml, que tem de estar no ar.
+- name: Configurar o LiveKit na VPS
+  hosts: vps
+  gather_facts: true
+  roles:
+    - role: vps_host
+    - role: livekit

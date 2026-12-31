@@ -14,7 +14,7 @@ services:
       TUWUNEL_CONFIG: /etc/tuwunel.toml
       # Aqui e não no toml: o restore roda o Tuwunel só com o toml, e ele
       # recusa subir com o endereço do LiveKit e sem o segredo.
-      TUWUNEL_LIVEKIT__URL: "wss://{{ tuwunel_livekit_dominio }}"
+      TUWUNEL_LIVEKIT__URL: "wss://{{ livekit_dominio }}"
       TUWUNEL_LIVEKIT__API_KEY: tuwunel
       TUWUNEL_LIVEKIT__API_SECRET: ${LIVEKIT_SEGREDO:?falta no .env}
     # O servidor lê a config ao subir: o resumo dela faz o up recriar o
@@ -25,48 +25,4 @@ services:
       - {{ tuwunel_dir }}/tuwunel.toml:/etc/tuwunel.toml:ro
       - {{ tuwunel_data_dir }}:/var/lib/tuwunel
     ports:
-      - "127.0.0.1:{{ tuwunel_porta }}:8008"
-
-  # Repassa o áudio e o vídeo das chamadas (ADR 0082). Não guarda nada: a
-  # chamada em andamento cai se ele reiniciar.
-  livekit:
-    image: {{ tuwunel_livekit_image }}
-    container_name: livekit
-    restart: unless-stopped
-    user: "{{ tuwunel_uid }}:{{ tuwunel_uid }}"
-    read_only: true
-    cap_drop: [ALL]
-    security_opt:
-      - no-new-privileges:true
-    mem_limit: {{ tuwunel_livekit_memoria }}
-    environment:
-      LIVEKIT_KEYS: "tuwunel: ${LIVEKIT_SEGREDO:?falta no .env}"
-      LIVEKIT_CONFIG: |
-        port: 7880
-        # O nível normal grava o IP de cada participante.
-        logging:
-          level: warn
-        rtc:
-          # O endereço que os aplicativos recebem. Fixo: descobri-lo pediria
-          # um servidor STUN de terceiros.
-          use_external_ip: false
-          node_ip: {{ tuwunel_livekit_ip }}
-          tcp_port: {{ tuwunel_livekit_porta_tcp }}
-          # Uma porta só para todas as chamadas, em vez de uma faixa aberta.
-          udp_port: {{ tuwunel_livekit_porta_udp }}
-          # Sem esta lista, o LiveKit manda os aplicativos ao STUN do Google,
-          # que veria o IP de quem liga. Com o servidor num IP público, o STUN
-          # não é necessário: este aponta para o próprio aparelho, onde nada
-          # responde. Não use a porta de mídia aqui: o WebRTC descartaria o
-          # que vem dela, e as chamadas cairiam no TCP.
-          stun_servers: ["127.0.0.1:3478"]
-        # Avisa o Tuwunel de quem entra e sai, para ele tirar da chamada quem
-        # saiu da sala.
-        webhook:
-          api_key: tuwunel
-          urls: ["http://tuwunel:8008/_tuwunel/livekit/webhook"]
-    ports:
-      - "127.0.0.1:{{ tuwunel_livekit_porta }}:7880"
-      # Públicas de propósito, no IPv4 da VPS.
-      - "{{ tuwunel_livekit_ip }}:{{ tuwunel_livekit_porta_tcp }}:{{ tuwunel_livekit_porta_tcp }}/tcp"
-      - "{{ tuwunel_livekit_ip }}:{{ tuwunel_livekit_porta_udp }}:{{ tuwunel_livekit_porta_udp }}/udp"
+      - "{{ matrix_tailscale_ip }}:{{ tuwunel_porta }}:8008"

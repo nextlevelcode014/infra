@@ -1,11 +1,20 @@
 ---
-# Usuário fora do grupo docker de propósito: estar nele equivale a root sem
-# senha. Na VPS, docker roda com sudo.
-- name: Instalar Docker
+# A VPS fala com este endereço (Caddy e LiveKit).
+- name: Conferir o IP Tailscale do LXC
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['tailscale0'] is defined
+      - ansible_facts['tailscale0']['ipv4']['address'] == matrix_tailscale_ip
+    fail_msg: >-
+      Sem tailscale0 ou com IP diferente do matrix_tailscale_ip. Confira
+      vault_matrix_lxc_tailscale_ip no SOPS (docs/tuwunel.md, "Instalação").
+
+- name: Publicar no IP Tailscale mesmo antes de ele existir
   ansible.builtin.include_role:
-    name: geerlingguy.docker
+    name: compose_stack
+    tasks_from: bind-tailnet
   vars:
-    docker_users: []
+    compose_stack_dir: "{{ tuwunel_dir }}"
 
 - name: Preparar o diretório da stack
   ansible.builtin.include_role:
@@ -22,6 +31,12 @@
     group: "{{ tuwunel_uid }}"
     mode: "0700"
 
+# O CURRENT é o arquivo que todo banco do RocksDB tem.
+- name: Ver se já existe um banco aqui
+  ansible.builtin.stat:
+    path: "{{ tuwunel_data_dir }}/CURRENT"
+  register: tuwunel_banco
+
 - name: Renderizar a configuração
   ansible.builtin.template:
     src: tuwunel.toml.j2
@@ -30,7 +45,7 @@
     group: "{{ tuwunel_uid }}"
     mode: "0640"
 
-# O compose lê o .env sozinho, e o up recria os dois containers se ele mudar.
+# O compose lê o .env sozinho, e o up recria o container se ele mudar.
 - name: Renderizar o .env
   ansible.builtin.template:
     src: tuwunel.env.j2
@@ -40,16 +55,20 @@
     mode: "0600"
   no_log: true
 
-- name: Subir o Tuwunel e o LiveKit
+# Sem banco, o Tuwunel criaria um vazio: um servidor novo, sem as contas nem as
+# salas, e o backup dele viraria o mais recente. Então a stack fica pronta e
+# parada, à espera dos dados.
+- name: Subir o Tuwunel
   ansible.builtin.include_role:
     name: compose_stack
   vars:
     compose_stack_dir: "{{ tuwunel_dir }}"
+    compose_stack_standby: "{{ not tuwunel_subir }}"
 
 # As duas premissas do ADR 0078, conferidas no servidor que está no ar.
 - name: Conferir o cadastro fechado e a federação desligada
   ansible.builtin.uri:
-    url: "http://127.0.0.1:{{ tuwunel_porta }}{{ item.caminho }}"
+    url: "http://{{ matrix_tailscale_ip }}:{{ tuwunel_porta }}{{ item.caminho }}"
     method: "{{ item.metodo }}"
     body_format: json
     body: "{{ {} if item.metodo == 'POST' else omit }}"
@@ -65,16 +84,7 @@
     - {metodo: GET, caminho: /_matrix/federation/v1/version}
   loop_control:
     label: "{{ item.caminho }}"
-  when: not ansible_check_mode
-
-- name: Conferir se o LiveKit responde
-  ansible.builtin.uri:
-    url: "http://127.0.0.1:{{ tuwunel_livekit_porta }}/"
-  register: tuwunel_livekit_conferencia
-  until: tuwunel_livekit_conferencia.status == 200
-  retries: 12
-  delay: 5
-  when: not ansible_check_mode
+  when: tuwunel_subir and not ansible_check_mode
 
 # Com o servidor parado, o banco e a mídia (os dois em data/) saem do mesmo
 # instante. O archive leva os hashes das senhas e as mensagens sem cifra; o
@@ -85,6 +95,7 @@
     tasks_from: backup
   vars:
     borg_backup_name: tuwunel
+    borg_backup_active: "{{ tuwunel_subir }}"
     borg_backup_sources:
       - "{{ tuwunel_data_dir }}"
     borg_backup_commands:
@@ -98,3 +109,11 @@
           - docker compose -f {{ tuwunel_dir }}/compose.yml start tuwunel
       - after: error
         run: *tuwunel_backup_subir
+
+- name: Avisar que o servidor ficou parado, à espera dos dados
+  ansible.builtin.debug:
+    msg: >-
+      Sem banco em {{ tuwunel_data_dir }}: o Tuwunel está pronto e parado, sem
+      backup. Restaure (docs/tuwunel-restore.md) e reaplique este playbook, ou
+      comece um servidor vazio com -e tuwunel_banco_novo=true.
+  when: not tuwunel_subir

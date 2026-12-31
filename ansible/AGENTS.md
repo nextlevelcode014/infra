@@ -103,13 +103,14 @@ Ficam de propósito: serão usados depois.
 | `playbooks/site-publico.yml` | `vps` | gera o site (repo `nextlevelcode.pro`) no computador, a partir do commit, e o publica; o Caddy da VPS o serve; fora do `site.yml`, porque precisa do `bun` e do clone do site ([guia](docs/site-publico.md), ADR 0073) |
 | `playbooks/anubis.yml` | `vps` | Anubis (prova de trabalho anti-bot) na frente dos domínios públicos da VPS; aplicar antes do `caddy-vps.yml` |
 | `playbooks/mailserver.yml`, `playbooks/mailserver-dns.yml`, `playbooks/mailserver-migracao.yml` | `vps` | Docker Mailserver (envio do Vaultwarden e do Uptime Kuma; adoção do domínio em etapas, #115), etapas de DNS dos subdomínios, o DMARC dos três domínios (ADR 0054) e a migração dos registros do domínio principal; fora do `site.yml`, então rodar é sempre escolha explícita ([guia](docs/mailserver.md)) |
-| `playbooks/tuwunel.yml` | `vps` | servidor Matrix de `nextlevelcode.pro` (Tuwunel), o LiveKit das chamadas (ADR 0082) + backup Borg; aplicar antes do `caddy-vps.yml` na primeira vez ([guia](docs/tuwunel.md), ADR 0078) |
+| `playbooks/tuwunel.yml` | `matrix` | servidor Matrix de `nextlevelcode.pro` (Tuwunel) + backup Borg; sem banco, prepara e não sobe ([guia](docs/tuwunel.md), ADR 0078 e 0086) |
+| `playbooks/livekit.yml` | `vps` | LiveKit das chamadas do Matrix; aplicar depois do `tuwunel.yml` e antes do `caddy-vps.yml` ([guia](docs/tuwunel.md), ADR 0082 e 0086) |
 | `playbooks/uptime-kuma.yml` | `vps` | Uptime Kuma na VPS (fora de casa), em `uptime.lab` pelo Caddy da VPS |
 | `playbooks/alloy-vps.yml` | `vps` | Alloy da VPS: journal do Caddy e log do Uptime Kuma (driver `journald`, ADR 0049) ao Loki da observabilidade, pela tailnet; aplicar depois do `observabilidade.yml` |
 | `playbooks/alloy-pi.yml` | `rpi` | Alloy do Pi: kernel e systemd do journal ao Loki, no tenant `pi` (nunca no pi-lab); aplicar depois do `observabilidade.yml` |
 | `playbooks/alloy-caddy.yml` | `caddy` | Alloy do LXC do Caddy do Proxmox: journal do Caddy ao Loki, no tenant `caddy-proxmox` (ADR 0060); aplicar depois do `observabilidade.yml` e do `caddy.yml` |
 | `playbooks/alloy-proxmox.yml` | `proxmox` | Alloy do host do Proxmox, pelo `.deb` (ADR 0061): kernel e systemd do journal ao Loki, no tenant `proxmox`; aplicar depois do `observabilidade.yml` |
-| `playbooks/node-exporter.yml` | `proxmox`, `rpi`, `vps` | `node_exporter` do apt, só no IP Tailscale, para o Prometheus da observabilidade (ADR 0042) |
+| `playbooks/node-exporter.yml` | `proxmox`, `rpi`, `vps`, `matrix` | `node_exporter` do apt, só no IP Tailscale, para o Prometheus da observabilidade (ADR 0042) |
 | `playbooks/immich.yml` | `pi_hosts` | Immich do Pi + backup Borg |
 | `playbooks/pi-completo.yml` | `pi_hosts` | Pi inteiro na ordem certa; com `-e pi_restaurar_tudo=RESTAURAR_PI` traz os dados do Borg antes (`docs/pi-reconstrucao.md`) |
 | `playbooks/pi-atualizar.yml` | `pi_hosts` | atualização sob demanda: `apt dist-upgrade` + pull + `up -d` das stacks + dependentes do gluetun + prune; só imagem, sem config; registra as versões antes e depois; não reinicia, avisa se o SO pedir |
@@ -206,7 +207,8 @@ linha.
 | `alloy` | Alloy lendo o journal do host só com o grupo `systemd-journal`; unidades em `alloy_unidades`, containers com o driver `journald` em `alloy_containers` (pelo nome, ADR 0049), o kernel em `alloy_kernel_servico`; tira as cores ANSI; descarta a linha mais velha do que o Loki aceita; `tasks_from: pacote` instala pelo `.deb` em vez do container, para host sem Docker (ADR 0061) |
 | `node_exporter` | pacote do apt sem *Recommends*, escutando só no IP Tailscale, com `Restart=always` para o boot antes do `tailscaled` (ADR 0042) |
 | `site_publico` | site estático: build no computador, uma pasta por versão na VPS e o link `atual` que o Caddy serve; `site_publico_versao` escolhe o commit |
-| `tuwunel` | servidor Matrix sem root e com o disco só leitura; cadastro fechado e federação desligada, conferidos a cada aplicação; conta nasce por comando; o LiveKit publica a mídia das chamadas no IPv4 da VPS (`docs/tuwunel.md`) |
+| `tuwunel` | servidor Matrix sem root e com o disco só leitura; cadastro fechado e federação desligada, conferidos a cada aplicação; conta nasce por comando; sem banco fica preparado e parado, a não ser com `tuwunel_banco_novo` (`docs/tuwunel.md`) |
+| `livekit` | chamadas do Matrix na VPS; publica a mídia no IPv4 dela e avisa o Tuwunel pela tailnet, conferido a cada aplicação (`docs/tuwunel.md`) |
 | `uptime_kuma` | Uptime Kuma + AutoKuma + Docker na VPS, sem o usuário no grupo `docker`; monitores em `group_vars/vps/monitors.yml`; o log do Kuma (não o do AutoKuma) vai ao journal, para o Loki |
 | `immich` | Immich do Pi, acesso só pelo Caddy; backup num repositório próprio (ADR 0016) |
 | `borg_restore` | miolo de todos os restores: escolhe o archive (prefixo + máquina de origem), extrai (no Pi, dentro do LUKS) e valida |

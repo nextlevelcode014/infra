@@ -25,15 +25,15 @@ caddy_vps_forge_interno_porta: 2021
 caddy_vps_status_page_slug: infra
 caddy_vps_status_page_upstream: 127.0.0.1:3001
 
-# Servidor Matrix (playbooks/tuwunel.yml). O site publica em
+# Servidor Matrix, no LXC matrix, pela tailnet (ADR 0086). O site publica em
 # /.well-known/matrix/client o endereço dele, porque os IDs usam o domínio
 # curto (ADR 0078).
 caddy_vps_matrix_dominio: matrix.nextlevelcode.pro
-caddy_vps_matrix_upstream: 127.0.0.1:8008
-# A sinalização das chamadas (LiveKit, ADR 0082). O áudio e o vídeo vão direto
+caddy_vps_matrix_upstream: "{{ matrix_tailscale_ip }}:{{ tuwunel_porta }}"
+# A sinalização das chamadas (playbooks/livekit.yml, ADR 0082). O áudio e o vídeo vão direto
 # às portas dele.
-caddy_vps_matrix_rtc_dominio: matrix-rtc.nextlevelcode.pro
-caddy_vps_matrix_rtc_upstream: 127.0.0.1:7880
+caddy_vps_matrix_rtc_dominio: "{{ livekit_dominio }}"
+caddy_vps_matrix_rtc_upstream: "127.0.0.1:{{ livekit_porta }}"
 
 # Sites só da tailnet, servidos pela VPS em <host>.lab.nextlevelcode.pro. Cada
 # um precisa de um registro A específico na Cloudflare apontando para o IP

@@ -41,6 +41,7 @@ nele. Quem avisa é o Uptime Kuma, pelo e-mail e pelo Matrix.
    ssh hetzner@hetzner 'systemctl status prometheus-node-exporter --no-pager'         # vps
    ssh ubuntu@nextlevelcode 'systemctl status prometheus-node-exporter --no-pager'    # pi
    ssh root@proxmox 'systemctl status prometheus-node-exporter --no-pager'            # proxmox
+   ssh root@proxmox 'pct exec 207 -- systemctl status prometheus-node-exporter --no-pager'   # matrix
    ssh root@proxmox 'pct exec 205 -- docker compose -f /opt/observabilidade/compose.yml ps'  # a própria stack
    ```
 

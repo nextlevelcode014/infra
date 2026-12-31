@@ -88,3 +88,16 @@ resource "ansible_host" "hermes" {
     lxc_vmid                     = module.hermes.vm_id
   }
 }
+
+resource "ansible_host" "matrix" {
+  name   = "matrix"
+  groups = ["lxc"]
+
+  depends_on = [module.matrix]
+  variables = {
+    ansible_host                 = module.matrix.ip_address
+    ansible_user                 = "root"
+    ansible_ssh_private_key_file = "~/.ssh/id_ed25519.pub"
+    lxc_vmid                     = module.matrix.vm_id
+  }
+}

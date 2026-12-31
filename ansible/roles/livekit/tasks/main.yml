@@ -1,0 +1,58 @@
+---
+# Usuário fora do grupo docker de propósito: estar nele equivale a root sem
+# senha. Na VPS, docker roda com sudo.
+- name: Instalar Docker
+  ansible.builtin.include_role:
+    name: geerlingguy.docker
+  vars:
+    docker_users: []
+
+- name: Preparar o diretório da stack
+  ansible.builtin.include_role:
+    name: compose_stack
+    tasks_from: dir
+  vars:
+    compose_stack_dir: "{{ livekit_dir }}"
+
+# O compose lê o .env sozinho, e o up recria o container se ele mudar.
+- name: Renderizar o .env
+  ansible.builtin.template:
+    src: livekit.env.j2
+    dest: "{{ livekit_dir }}/.env"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Subir o LiveKit
+  ansible.builtin.include_role:
+    name: compose_stack
+  vars:
+    compose_stack_dir: "{{ livekit_dir }}"
+
+- name: Conferir se o LiveKit responde
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ livekit_porta }}/"
+  register: livekit_conferencia
+  until: livekit_conferencia.status == 200
+  retries: 12
+  delay: 5
+  when: not ansible_check_mode
+
+# O aviso de quem entra e sai da chamada depende da ACL e do Tuwunel no ar. Sem
+# ele a chamada funciona, mas quem sai da sala continua nela. O container sai
+# pela mesma rota do host; o 401 é o Tuwunel recusando um aviso sem assinatura.
+- name: Conferir se o aviso chega ao Tuwunel
+  ansible.builtin.uri:
+    url: "http://{{ matrix_tailscale_ip }}:{{ tuwunel_porta }}/_tuwunel/livekit/webhook"
+    method: POST
+    body: "{}"
+    headers:
+      Content-Type: application/webhook+json
+    status_code: 401
+    timeout: 10
+  register: livekit_aviso
+  until: livekit_aviso.status == 401
+  retries: 6
+  delay: 5
+  when: not ansible_check_mode

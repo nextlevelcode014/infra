@@ -520,7 +520,7 @@ No host, quando o pacote do Tailscale atualiza, a conexão cai e volta
 sozinha, e o playbook segue (`docs/pi.md`, "Se a conexão cair").
 
 Quando o pacote do Docker atualiza, o `dockerd` reinicia e os containers do
-LXC caem por alguns segundos: Forgejo, Vaultwarden, Bread of Life e Hermes podem
+LXC caem por alguns segundos: Forgejo, Vaultwarden, Bread of Life, Hermes e Matrix podem
 mandar aviso de queda e de volta.
 
 Na VM do runner, o gancho espera o job em andamento (até 17 min), para o

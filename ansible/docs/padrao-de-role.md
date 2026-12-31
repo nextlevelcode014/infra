@@ -130,5 +130,5 @@ de `docs/README.md`, com a linha no índice dele.
 
 - `mailserver`: publica o SMTP em IPv4 público, tem restore isolado no guia e
   aplicação explícita, fora do `site.yml` ([ADR 0028](../../docs/decisoes/0028-isolar-o-acesso-dos-clientes-de-correio-na-tailnet.md)).
-- `tuwunel`: publica a mídia das chamadas no IPv4 público da VPS, porque ela não
+- `livekit`: publica a mídia das chamadas no IPv4 público da VPS, porque ela não
   passa pelo Caddy ([ADR 0082](../../docs/decisoes/0082-chamadas-do-matrix-pelo-livekit-na-vps.md)).

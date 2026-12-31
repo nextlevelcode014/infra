@@ -34,8 +34,9 @@ próprio (`docs/nextcloud.md`). Serviço com repositório próprio passa
 | `vaultwarden` (LXC) | 02:15 | vaultwarden |
 | `pi` | 02:30 | adguard, arr, audiobookshelf, fmd, immich |
 | `bread-of-life` (LXC) | 02:45 | bread-of-life |
-| `hetzner` (VPS) | 03:00 | mailserver (quando ativado), tuwunel, uptime-kuma |
+| `hetzner` (VPS) | 03:00 | mailserver (quando ativado), uptime-kuma |
 | `hermes` (LXC) | 03:15 | hermes |
+| `matrix` (LXC) | 03:30 | tuwunel |
 
 Os horários ficam em `borg_backup_times` (`group_vars/all/vars.yml`). Entre
 hosts a trava do Borg ainda é disputada (`borg_lock_wait`: 10 min). O

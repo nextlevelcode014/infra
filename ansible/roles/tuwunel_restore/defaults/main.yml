@@ -9,7 +9,7 @@ tuwunel_restore_data_dir: "{{ tuwunel_dir }}/data"
 tuwunel_restore_data_archive_path: "{{ tuwunel_dir | regex_replace('^/', '') }}/data"
 
 # Hostname da máquina cujos backups valem para o restore.
-tuwunel_restore_source_host: hetzner
+tuwunel_restore_source_host: matrix
 
 # O Tuwunel rodando sobre a cópia extraída, sem rede, para conferir e preparar.
 tuwunel_restore_docker:
