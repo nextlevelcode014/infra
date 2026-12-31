@@ -57,6 +57,54 @@ groups:
           summary: >-
             {{ if $values.A }}O Prometheus não consegue coletar {{ $labels.servico }}{{ else }}sem valor para avaliar a coleta{{ end }}
 
+      # O disco dos hosts com node_exporter: o serviço que enche o disco para
+      # também os vizinhos. As duas condições juntas: 80 % num disco pequeno
+      # deixa poucos GB, e num de 1 TB ainda sobram 200. Os 150 GiB são o ponto em
+      # que o disk-guard do Pi já avisa (pi_disk_guard_warn_gb), antes de parar
+      # os downloads. Os 15 min deixam passar o arquivo temporário. O disco de
+      # cada LXC não aparece no node_exporter do Proxmox. Não vai ao
+      # investigador (investigar: nao): ele não vê o que ocupa o disco.
+      - uid: infra-disco
+        title: Disco enchendo
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: >-
+                max by (servico, mountpoint) (1 - node_filesystem_avail_bytes{ambiente="producao", fstype=~"ext4|xfs|btrfs"}
+                / node_filesystem_size_bytes{ambiente="producao", fstype=~"ext4|xfs|btrfs"})
+              instant: true
+              range: false
+          - refId: B
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: B
+              expr: >-
+                min by (servico, mountpoint) (node_filesystem_avail_bytes{ambiente="producao", fstype=~"ext4|xfs|btrfs"}) / 1024 ^ 3
+              instant: true
+              range: false
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: $A > 0.8 && $B < 150
+              datasource: { type: __expr__, uid: __expr__ }
+        noDataState: NoData
+        execErrState: Error
+        for: 15m
+        labels:
+          severidade: aviso
+          investigar: nao
+        annotations:
+          runbook_url: https://forge.nextlevelcode.pro/nextlevelcode/infra/src/branch/main/ansible/roles/observabilidade/files/investigador/runbooks/disco-enchendo.md
+          summary: >-
+            {{ if $values.A }}{{ $labels.servico }} com {{ humanizePercentage $values.A.Value }} do disco em {{ $labels.mountpoint }} ocupado, {{ printf "%.0f" $values.B.Value }} GiB livres{{ else }}sem valor para avaliar o disco{{ end }}
+
       # As regras de 5xx e de latência valem só para o caddy-vps. O Caddy do
       # Proxmox é coletado, mas serve conexões longas (assinatura do ntfy,
       # streaming do Jellyfin) que puxam o p95; limiar para ele só com linha

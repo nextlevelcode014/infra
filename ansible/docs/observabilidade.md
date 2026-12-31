@@ -152,7 +152,7 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
 
    Confira: `ssh root@proxmox 'pct exec 205 -- docker ps --format "{{.Names}} {{.Status}}"'`
    mostra os cinco containers `Up`. No Grafana, *Alerting → Alert rules*
-   lista as nove regras da pasta *Infra*. Até o passo 8 é normal as
+   lista as regras da pasta *Infra*. Até o passo 8 é normal as
    *Fonte sem logs* dispararem: os Alloys ainda não enviam a este Loki. Até o
    passo 7, a *Alvo sem coleta* também, para os alvos que ainda não abriram
    as métricas.
@@ -295,7 +295,7 @@ Os comandos rodam de dentro de `ansible/`, menos o primeiro.
     - no Explore, a fonte de dados *Loki (pi)* mostra
       `{servico="systemd-pi"}`, e a *Loki (vps)* não mostra nada com
       `{servico=~".+-pi"}`;
-    - em *Alerting → Alert rules*, as nove regras em *Normal*.
+    - em *Alerting → Alert rules*, todas as regras em *Normal*.
 
 12. **Assinar os avisos no celular**, à mão: no app do ntfy (Android),
     *Settings → Manage users → Add user* com o servidor
@@ -471,8 +471,8 @@ incidente, checa as fontes pelo MCP sem gastar nada e, se houver
 autorização, roda um `claude -p` só com as ferramentas do MCP. O relatório
 vai à sala cifrada, pela `entrega-matrix`. O aviso do ntfy não passa por
 ele: chega com o investigador parado. Regra com o rótulo `investigar: nao`
-só avisa (ADR 0049): hoje, as duas do Uptime Kuma, cuja causa o aviso já
-diz. O runbook do alerta entra no prompt, lido da imagem (ADR 0071), e o
+só avisa (ADR 0049): as duas do Uptime Kuma, cuja causa o aviso já diz, e a
+*Disco enchendo*, porque ele não vê o que ocupa o disco. O runbook do alerta entra no prompt, lido da imagem (ADR 0071), e o
 relatório diz qual foi na linha `Runbook:`.
 
 A lógica dele (assinatura, junção, duplicados, autorização e cada
