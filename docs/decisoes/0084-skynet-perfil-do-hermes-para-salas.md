@@ -1,6 +1,6 @@
 # 0084. Em sala com outras pessoas fica o Skynet, um perfil do Hermes sem memória e só com a web
 
-- **Status:** Aceita
+- **Status:** Aceita, substituída em parte pela 0085 (onde fica o `SOUL.md`)
 - **Data:** 2026-12-30
 - **Aceite:** no merge do PR que a traz.
 

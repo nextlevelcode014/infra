@@ -120,7 +120,8 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0081](0081-hermes-no-matrix-com-as-travas-no-repo.md) | O Hermes conversa pelo Matrix, com as travas e a skill das tarefas no repo | Aceita |
 | [0082](0082-chamadas-do-matrix-pelo-livekit-na-vps.md) | As chamadas do Matrix passam por um LiveKit na VPS, com o acesso dado pelo Tuwunel | Aceita |
 | [0083](0083-opencode-cli-do-hermes-no-role.md) | O OpenCode CLI do Hermes é instalado pelo role, fora da imagem e do backup | Aceita |
-| [0084](0084-skynet-perfil-do-hermes-para-salas.md) | Em sala com outras pessoas fica o Skynet, um perfil do Hermes sem memória e só com a web | Aceita |
+| [0084](0084-skynet-perfil-do-hermes-para-salas.md) | Em sala com outras pessoas fica o Skynet, um perfil do Hermes sem memória e só com a web | Aceita, substituída em parte pela 0085 (onde fica o `SOUL.md`) |
+| [0085](0085-soul-do-skynet-nos-dados-do-hermes.md) | O `SOUL.md` do Skynet fica nos dados do Hermes, não no repo | Aceita |
 
 ## Modelo
 

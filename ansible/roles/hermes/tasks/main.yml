@@ -180,11 +180,7 @@
     hermes_perfil_config: "{{ hermes_config }}"
 
 # --- Skynet, o agente das salas (ADR 0084) ----------------------------------
-- name: Ver se o perfil do Skynet existe
-  ansible.builtin.stat:
-    path: "{{ hermes_skynet_dir }}"
-  register: hermes_skynet_perfil
-
+# O SOUL.md dele fica nos dados do Hermes (ADR 0085).
 - name: Criar o perfil do Skynet
   ansible.builtin.command:
     argv: >-
@@ -204,15 +200,6 @@
     hermes_perfil: skynet
     hermes_perfil_dir: "{{ hermes_skynet_dir }}"
     hermes_perfil_config: "{{ hermes_skynet_config }}"
-
-- name: Copiar as instruções do Skynet
-  ansible.builtin.copy:
-    src: skynet/SOUL.md
-    dest: "{{ hermes_skynet_dir }}/SOUL.md"
-    owner: "{{ hermes_uid }}"
-    group: "{{ hermes_uid }}"
-    mode: "0644"
-  when: hermes_skynet_perfil.stat.exists or not ansible_check_mode
 
 # --- Isolamento (ADR 0075) --------------------------------------------------
 - name: Conferir a saída de dentro do Hermes
