@@ -29,6 +29,7 @@ OPS = next(r for r in REPOSITORIOS if r['name'] == 'ops')
 SITE = next(r for r in REPOSITORIOS if r['name'] == 'nextlevelcode.pro')
 ANIMACOES = next(r for r in REPOSITORIOS if r['name'] == 'animacoes')
 LIVRO2ABS = next(r for r in REPOSITORIOS if r['name'] == 'livro2abs')
+CONTAS = next(r for r in REPOSITORIOS if r['name'] == 'contas-por-email')
 TAREFAS = next(r for r in REPOSITORIOS if r['name'] == 'tarefas')
 PREFIXO = '/api/v1/repos/nextlevelcode/infra'
 TOKEN = 'token-ficticio-somente-testes'
@@ -219,6 +220,7 @@ class PlaybookTest(unittest.TestCase):
         self.site = novo_estado()
         self.animacoes = novo_estado()
         self.livro2abs = novo_estado()
+        self.contas = novo_estado()
         self.tarefas = novo_estado()
         self.api.repositorios = {'infra': self.infra, 'lab': self.lab,
                                  'claude-config': self.claude_config,
@@ -226,6 +228,7 @@ class PlaybookTest(unittest.TestCase):
                                  'ops': self.ops,
                                  'nextlevelcode.pro': self.site,
                                  'animacoes': self.animacoes, 'livro2abs': self.livro2abs,
+                                 'contas-por-email': self.contas,
                                  'tarefas': self.tarefas}
         self.api.chamadas = []
         self.api.backup = self.raiz / 'backup'
@@ -424,7 +427,7 @@ class PlaybookTest(unittest.TestCase):
     def test_aplica_todos_os_repositorios_com_estados_e_snapshots_independentes(self):
         extras = {'forgejo_repositorios_alvos': []}
         self.executar(extras=extras)
-        self.assertEqual(self.escritas(), (['POST', 'PUT'] + CRIAR_ETIQUETAS) * 8
+        self.assertEqual(self.escritas(), (['POST', 'PUT'] + CRIAR_ETIQUETAS) * 9
                          + ['POST', 'PUT', 'PUT'] + CRIAR_ETIQUETAS)
         self.assertEqual(self.infra.regras['main'], DESEJADO['rules'][0])
         self.assertEqual(self.lab.regras['main'], LAB['rules'][0])
@@ -437,6 +440,8 @@ class PlaybookTest(unittest.TestCase):
         self.assertEqual(self.animacoes.membros['agent'], 'write')
         self.assertEqual(self.livro2abs.regras['main'], LIVRO2ABS['rules'][0])
         self.assertEqual(self.livro2abs.membros['agent'], 'write')
+        self.assertEqual(self.contas.regras['main'], CONTAS['rules'][0])
+        self.assertEqual(self.contas.membros['agent'], 'write')
         self.assertEqual(self.tarefas.regras['main'], TAREFAS['rules'][0])
         self.assertEqual(self.tarefas.membros['agent'], 'write')
         self.assertEqual(self.tarefas.membros['hermes'], 'write')
@@ -444,7 +449,8 @@ class PlaybookTest(unittest.TestCase):
         self.assertEqual({p.name for p in arquivos}, {'nextlevelcode_infra.json', 'nextlevelcode_lab.json',
                                                       'nextlevelcode_claude-config.json', 'nextlevelcode_carreira.json', 'nextlevelcode_ops.json',
                                                       'nextlevelcode_nextlevelcode.pro.json', 'nextlevelcode_animacoes.json',
-                                                      'nextlevelcode_livro2abs.json', 'nextlevelcode_tarefas.json'})
+                                                      'nextlevelcode_livro2abs.json', 'nextlevelcode_contas-por-email.json',
+                                                      'nextlevelcode_tarefas.json'})
         self.assertTrue(all(self.api.snapshots_antes_de_escrever))
         self.api.chamadas.clear()
         self.assertIn('changed=0', self.executar(extras=extras))

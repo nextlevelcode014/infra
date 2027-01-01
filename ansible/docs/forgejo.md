@@ -125,7 +125,7 @@ Roda na estação de operação com inventário local; não faz parte do deploy
 da stack ou do `site.yml`. A decisão está no [ADR 0025](../../docs/decisoes/0025-permissoes-do-forgejo-aplicadas-por-playbook-local.md).
 Os campos e métodos seguem o [contrato da API do Forgejo 17.0.1](https://codeberg.org/forgejo/forgejo/src/tag/v17.0.1/templates/swagger/v1_json.tmpl).
 
-O YAML declara nove repositórios, com a mesma política da `main` por uma
+O YAML declara dez repositórios, com a mesma política da `main` por uma
 âncora YAML: sem push direto, merge restrito a `nextlevelcode`, restrições
 para administradores, commits assinados e branch atualizada com a base. Não
 exige aprovações. O que varia:
@@ -133,7 +133,7 @@ exige aprovações. O que varia:
 | Repositório | `agent` | Check de CI obrigatório |
 |---|---|---|
 | `nextlevelcode/infra`, `nextlevelcode/lab` | `write` | sim |
-| `nextlevelcode/claude-config`, `nextlevelcode/carreira`, `nextlevelcode/nextlevelcode.pro`, `nextlevelcode/animacoes`, `nextlevelcode/livro2abs`, `nextlevelcode/tarefas` | `write` | não: os repos não têm CI, e a exigência travaria todo merge |
+| `nextlevelcode/claude-config`, `nextlevelcode/carreira`, `nextlevelcode/nextlevelcode.pro`, `nextlevelcode/animacoes`, `nextlevelcode/livro2abs`, `nextlevelcode/contas-por-email`, `nextlevelcode/tarefas` | `write` | não: os repos não têm CI, e a exigência travaria todo merge |
 | `nextlevelcode/ops` | `read` | não, pelo mesmo motivo |
 
 O `claude-config` guarda os hooks e as instruções que limitam o próprio
@@ -176,6 +176,11 @@ para o Audiobookshelf ([`audiobookshelf.md`](audiobookshelf.md)), sem CI. Só
 o código entra no repo, nunca os livros nem o áudio, que o `.gitignore`
 recusa. Assim, a leitura pelo token do `agent` e o clone nas VMs não expõem
 dado pessoal.
+
+O `contas-por-email` é privado: o script que lista contas a partir do e-mail
+exportado, sem CI. Só o código e mensagens fictícias de teste entram no
+repo, nunca o export nem o resultado, que o `.gitignore` recusa. Assim, a
+leitura pelo token do `agent` e o clone nas VMs não expõem dado pessoal.
 
 O `tarefas` é privado: as tarefas do dia a dia, em issues, escritas pelo
 `nextlevelcode`, pelo `agent` e pelo `hermes`
@@ -234,7 +239,7 @@ fetch do `infra` e do `lab` tem regra própria ([`anubis.md`](anubis.md)). Quem 
 
 Declarar não aplica a regra: a ativação é uma execução autorizada.
 Antes da primeira proteção de um repositório, execute o ensaio temporário
-abaixo; depois aplique à `main`. O `claude-config`, o `carreira`, o `nextlevelcode.pro`, o `animacoes`, o `livro2abs`, o `tarefas` e o `ops` são a exceção: sem CI, o
+abaixo; depois aplique à `main`. O `claude-config`, o `carreira`, o `nextlevelcode.pro`, o `animacoes`, o `livro2abs`, o `contas-por-email`, o `tarefas` e o `ops` são a exceção: sem CI, o
 ensaio não se completa, e a conferência é [outra](#conferir-um-repo-sem-ci).
 Itens não declarados são preservados; remover um item do YAML não o exclui
 no servidor. As operações não são uma transação: em caso de falha, confira
@@ -331,7 +336,7 @@ o que já foi aplicado e o snapshot antes de repetir.
 Exige autorização própria para criar branches, regra e PR de teste no
 repositório escolhido. Execute depois do merge da configuração. O exemplo
 usa `lab`; para repetir no `infra`, altere somente a variável do passo 1.
-Não serve ao `claude-config`, ao `carreira`, ao `nextlevelcode.pro`, ao `animacoes`, ao `livro2abs`, ao `tarefas` nem ao `ops`: o passo 4 espera o check da
+Não serve ao `claude-config`, ao `carreira`, ao `nextlevelcode.pro`, ao `animacoes`, ao `livro2abs`, ao `contas-por-email`, ao `tarefas` nem ao `ops`: o passo 4 espera o check da
 CI, que lá não existe. Para eles, siga [Conferir um repo sem CI](#conferir-um-repo-sem-ci).
 Preserve qualquer regra de `main` já existente. O merge positivo é manual
 pelo responsável. Os comandos não provisionam ambientes do laboratório.
@@ -548,7 +553,7 @@ from pathlib import Path
 import yaml
 
 nome = os.environ['FORGEJO_MERGE_REPO']
-assert nome in ('infra', 'lab', 'claude-config', 'carreira', 'nextlevelcode.pro', 'animacoes', 'livro2abs', 'tarefas', 'ops')
+assert nome in ('infra', 'lab', 'claude-config', 'carreira', 'nextlevelcode.pro', 'animacoes', 'livro2abs', 'contas-por-email', 'tarefas', 'ops')
 repos = yaml.safe_load(Path('vars/forgejo-repositorios.yml').read_text())['forgejo_repositorios']
 repo, = [r for r in repos if (r['owner'], r['name']) == ('nextlevelcode', nome)]
 recorte = {**repo, 'rules': [], 'collaborators': {}, 'labels': []}
@@ -572,7 +577,7 @@ rm -- "$FORGEJO_MERGE_VARS"
 Confira `changed=0` na segunda simulação e os dois valores pela API.
 
 Os comandos desta seção rodam **dentro de `ansible/`**, depois do merge,
-do ensaio temporário (menos para o `claude-config`, o `carreira`, o `nextlevelcode.pro`, o `animacoes`, o `livro2abs`, o `tarefas` e o `ops`) e com autorização para os
+do ensaio temporário (menos para o `claude-config`, o `carreira`, o `nextlevelcode.pro`, o `animacoes`, o `livro2abs`, o `contas-por-email`, o `tarefas` e o `ops`) e com autorização para os
 alvos. Mesmo `--check`
 consulta o serviço real. O exemplo seleciona somente `nextlevelcode/lab`.
 Troque pelo identificador completo de outro para operá-lo separadamente.
@@ -661,8 +666,8 @@ grep -oE '"(etiqueta|regra|usuario|alteracoes)":' "$LOG-check.log" | sort | uniq
 grep -A8 'PLAY RECAP' "$LOG-check.log"
 ```
 
-Confira: a contagem mostra só linhas de `"etiqueta":`, até 36 (quatro
-etiquetas em nove repositórios; menos se alguma já existir igual). Cada
+Confira: a contagem mostra só linhas de `"etiqueta":`, até 40 (quatro
+etiquetas em dez repositórios; menos se alguma já existir igual). Cada
 tipo de diferença tem a sua chave na saída: `regra` (proteção), `usuario`
 (colaborador) e `alteracoes` (preferência de merge). Se uma delas aparecer,
 é drift: revise antes de aplicar, porque a aplicação
@@ -684,13 +689,13 @@ o log anterior.
 
 ### Conferir um repo sem CI
 
-Vale para o `claude-config`, o `carreira`, o `nextlevelcode.pro`, o `animacoes`, o `livro2abs` e o `tarefas`; o `ops`
+Vale para o `claude-config`, o `carreira`, o `nextlevelcode.pro`, o `animacoes`, o `livro2abs`, o `contas-por-email` e o `tarefas`; o `ops`
 tem a conferência própria, logo abaixo. Depois de aplicar com o alvo do
 repo, confira que o `agent` escreve, mas não administra, e leia a regra da
 `main`. O segundo comando cria uma branch como `agent`, e o terceiro a apaga:
 
 ```bash
-REPO=claude-config   # ou carreira, nextlevelcode.pro, animacoes, livro2abs, tarefas
+REPO=claude-config   # ou carreira, nextlevelcode.pro, animacoes, livro2abs, contas-por-email, tarefas
 gt api --user agent "repos/nextlevelcode/$REPO" -q .permissions
 gt api -i --user agent -X POST "repos/nextlevelcode/$REPO/branches" -f new_branch_name=teste-agent-escreve -f old_ref_name=main
 gt api -i --user agent -X DELETE "repos/nextlevelcode/$REPO/branches/teste-agent-escreve"
@@ -738,7 +743,7 @@ python - "$FORGEJO_RECUPERACAO_SNAPSHOT" "$FORGEJO_RECUPERACAO_REPO" main <<'PY'
 import json, sys
 from pathlib import Path
 snapshot = json.loads(Path(sys.argv[1]).read_text())
-assert sys.argv[2] in ('infra', 'lab', 'claude-config', 'carreira', 'nextlevelcode.pro', 'animacoes', 'livro2abs', 'tarefas', 'ops')
+assert sys.argv[2] in ('infra', 'lab', 'claude-config', 'carreira', 'nextlevelcode.pro', 'animacoes', 'livro2abs', 'contas-por-email', 'tarefas', 'ops')
 assert snapshot['repository'] == f'nextlevelcode/{sys.argv[2]}'
 regra = next(r for r in snapshot['plan']['rules'] if r['name'] == sys.argv[3])
 assert regra['before'] is not None, 'Regra não existia; avaliar a recuperação manualmente.'
@@ -765,7 +770,7 @@ python3 - "$FORGEJO_RECUPERACAO_SNAPSHOT" "$FORGEJO_RECUPERACAO_REPO" <<'PY_RECU
 import json, sys
 from pathlib import Path
 snapshot = json.loads(Path(sys.argv[1]).read_text())
-assert sys.argv[2] in ('infra', 'lab', 'claude-config', 'carreira', 'nextlevelcode.pro', 'animacoes', 'livro2abs', 'tarefas', 'ops')
+assert sys.argv[2] in ('infra', 'lab', 'claude-config', 'carreira', 'nextlevelcode.pro', 'animacoes', 'livro2abs', 'contas-por-email', 'tarefas', 'ops')
 assert snapshot['repository'] == f'nextlevelcode/{sys.argv[2]}'
 settings = snapshot['plan']['settings']
 assert settings['patch']
