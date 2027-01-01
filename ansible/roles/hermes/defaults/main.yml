@@ -46,15 +46,20 @@ hermes_config:
   gateway.multiplex_profiles: true
 
 # Skynet, o agente que responde em salas com outras pessoas (ADR 0084): só a
-# busca na web, sem memória. O no_mcp tira os servidores MCP.
+# busca na web, sem memória. No Matrix, também relê a foto com a pergunta (o
+# vision, ADR 0087). O no_mcp tira os servidores MCP.
 hermes_skynet_dir: "{{ hermes_data_dir }}/profiles/skynet"
 hermes_skynet_config:
   model.provider: opencode-free-acp
   model.default: opencode/deepseek-v4.1-flash-free
   # Sem reserva: a resposta falha, em vez de sair do modelo pago.
   fallback_providers: []
+  # O plugin do modelo só aceita texto: o ChatGPT descreve a foto, e o modelo
+  # acima responde (ADR 0087). O login é o do Hermes principal.
+  auxiliary.vision.provider: openai-codex
+  auxiliary.vision.model: gpt-6-luna
   platform_toolsets.cli: [web, no_mcp]
-  platform_toolsets.matrix: [web, no_mcp]
+  platform_toolsets.matrix: [web, vision, no_mcp]
   platform_toolsets.cron: [web, no_mcp]
   memory.memory_enabled: false
   memory.user_profile_enabled: false

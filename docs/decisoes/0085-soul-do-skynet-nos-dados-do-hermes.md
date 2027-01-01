@@ -1,6 +1,6 @@
 # 0085. O `SOUL.md` do Skynet fica nos dados do Hermes, não no repo
 
-- **Status:** Aceita
+- **Status:** Aceita, substituída em parte pela 0087 (a ferramenta das fotos)
 - **Data:** 2026-12-30
 - **Aceite:** no merge do PR que a traz.
 

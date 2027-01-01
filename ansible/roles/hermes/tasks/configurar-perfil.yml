@@ -1,7 +1,7 @@
 ---
 # Garante no config.yaml de um perfil do Hermes as chaves declaradas aqui.
 # Recebe hermes_perfil, hermes_perfil_dir e hermes_perfil_config, com chaves de
-# um ou dois níveis.
+# qualquer profundidade, separadas por ponto.
 
 # O perfil recém-criado ainda não tem o arquivo.
 - name: Procurar o config.yaml
@@ -47,10 +47,7 @@
   vars:
     hermes_config_lido: "{{ hermes_config_atual.content | default('') | b64decode | from_yaml | default({}, true) }}"
     hermes_config_partes: "{{ item.key.split('.') }}"
-    hermes_config_secao: "{{ hermes_config_lido[hermes_config_partes[0]] | default(none) }}"
-    hermes_config_valor: >-
-      {{ (hermes_config_secao | default({}, true))[hermes_config_partes[1]] | default(none)
-         if hermes_config_partes | length > 1 else hermes_config_secao }}
+    hermes_config_valor: "{{ hermes_config_partes[0] | extract(hermes_config_lido, hermes_config_partes[1:]) | default(none) }}"
   when:
     - not ansible_check_mode
     - hermes_config_valor != item.value
@@ -75,10 +72,7 @@
   vars:
     hermes_config_lido: "{{ hermes_config_novo.content | b64decode | from_yaml }}"
     hermes_config_partes: "{{ item.key.split('.') }}"
-    hermes_config_secao: "{{ hermes_config_lido[hermes_config_partes[0]] | default(none) }}"
-    hermes_config_valor: >-
-      {{ (hermes_config_secao | default({}, true))[hermes_config_partes[1]] | default(none)
-         if hermes_config_partes | length > 1 else hermes_config_secao }}
+    hermes_config_valor: "{{ hermes_config_partes[0] | extract(hermes_config_lido, hermes_config_partes[1:]) | default(none) }}"
   when:
     - not ansible_check_mode
     - hermes_config_set is changed

@@ -49,7 +49,9 @@ dados atuais em `data.antes-restore-<data>`.
    troca ([`hermes.md`](hermes.md), "Operação"). Um anterior ao Matrix pede a
    mesma troca, os usuários permitidos (passo 4) e o token das tarefas.
    O Skynet também responde na sala dele. Um archive anterior a ele pede os passos 2,
-   3 e 5 da seção dele, com a chave de recuperação entregue antes ("Operação").
+   3, 4 e 6 da seção dele, com a chave de recuperação entregue antes ("Operação"). Um
+   anterior à leitura de fotos pede os passos 2 e 4. Mande também uma foto e pergunte
+   um detalhe pequeno dela.
 5. Com tudo certo, apague a cópia guardada, no LXC:
 
    ```bash
