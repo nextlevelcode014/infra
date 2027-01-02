@@ -47,7 +47,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0008](0008-immich-e-nextcloud-no-borgbase-pago.md) | Immich e Nextcloud fazem backup no BorgBase, no plano pago | Aceita, com a exceção da 0016 |
 | [0009](0009-lxcs-numa-bridge-propria-do-proxmox-com-nat.md) | LXCs numa bridge própria do Proxmox, com NAT | Aceita |
 | [0010](0010-latest-so-sem-tag-de-major-e-com-volta-barata.md) | `latest` só sem tag de major e com volta barata | Aceita, com as exceções da 0011 e da 0012 |
-| [0011](0011-gluetun-no-latest-pela-lista-de-servidores.md) | gluetun no `latest`, pela lista de servidores | Aceita |
+| [0011](0011-gluetun-no-latest-pela-lista-de-servidores.md) | gluetun no `latest`, pela lista de servidores | Aceita, complementada pela 0088 |
 | [0012](0012-stack-arr-no-latest-com-o-backup-como-volta.md) | Stack Arr no `latest`, com o backup como volta | Aceita |
 | [0013](0013-nextcloud-aio-no-latest-ele-se-atualiza.md) | Nextcloud AIO no `latest`: ele se atualiza sozinho | Aceita |
 | [0014](0014-backup-do-immich-leva-os-thumbs.md) | O backup do Immich leva os thumbs, não os vídeos re-encodados | Substituída por 0015 |
@@ -124,6 +124,7 @@ fonte (PR, commit ou comentário de onde o motivo foi tirado).
 | [0085](0085-soul-do-skynet-nos-dados-do-hermes.md) | O `SOUL.md` do Skynet fica nos dados do Hermes, não no repo | Aceita, substituída em parte pela 0087 (a ferramenta das fotos) |
 | [0086](0086-matrix-num-lxc-em-casa-atras-da-vps.md) | O servidor Matrix mora num LXC do Proxmox, e a VPS só repassa | Aceita |
 | [0087](0087-skynet-le-fotos-pelo-chatgpt.md) | O ChatGPT descreve as fotos para o Skynet, e o modelo gratuito responde | Aceita |
+| [0088](0088-gluetun-e-exit-node-pela-mullvad.md) | O gluetun e o exit node saem pela Mullvad, sem port forwarding | Aceita |
 
 ## Modelo
 

@@ -315,11 +315,10 @@ pi-lab. Para outra porta, troque os dois `3000`; `Ctrl+C` fecha o túnel.
 
    Confira: `ansible-inventory --graph pi_staging` deve listar `pi-lab`.
 
-2. Gerar uma config WireGuard **nova** na ProtonVPN (account.protonvpn.com →
-   Downloads → WireGuard configuration) e pôr `PrivateKey` e `Address` em
+2. Gerar uma config WireGuard **nova** na Mullvad (`docs/gluetun.md`, "Antes
+   de aplicar") e pôr `PrivateKey` e `Address` em
    `vault_gluetun_staging_*`, no SOPS. Não dá para reaproveitar a do Pi: a mesma chave
-   em duas máquinas derruba o túnel do Pi. É manual porque a ProtonVPN não tem
-   API para isso.
+   em duas máquinas derruba o túnel do Pi. É manual porque pede o login na conta.
 
    ```bash
    sops inventory/group_vars/all.sops.yaml
@@ -334,7 +333,7 @@ pi-lab. Para outra porta, troque os dois `3000`; `Ctrl+C` fecha o túnel.
 
    Confira: `ssh root@10.50.0.203 docker compose ls` lista `gluetun` e
    `arr`, e `ssh root@10.50.0.203 docker exec gluetun wget -qO- https://ipinfo.io/ip`
-   mostra um IP da ProtonVPN, não o da sua casa.
+   mostra um IP da Mullvad, não o da sua casa.
 
 **Sempre com `--limit pi_staging`.** Sem ele, os playbooks do Pi rodam também
 no Raspberry de verdade.

@@ -1,5 +1,5 @@
 ---
-# Gateway VPN compartilhado (ProtonVPN, WireGuard, killswitch). Redes
+# Gateway VPN compartilhado (Mullvad, WireGuard, killswitch). Redes
 # medianet e vpn_net vêm do pi_host.
 - name: Preparar o diretório da stack
   ansible.builtin.include_role:

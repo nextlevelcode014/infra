@@ -1,7 +1,7 @@
 # gluetun no Raspberry Pi
 
 `playbooks/gluetun.yml` sobe o gateway VPN do Pi: um túnel WireGuard da
-ProtonVPN, com killswitch, por onde saem o qBittorrent e o SearXNG. Os dois
+Mullvad, com killswitch, por onde saem o qBittorrent e o SearXNG. Os dois
 rodam dentro da rede do gluetun (`network_mode: container:gluetun`), então as
 portas deles são publicadas por ele.
 
@@ -18,22 +18,25 @@ portas deles são publicadas por ele.
 | Stack | `/opt/gluetun` (`gluetun_dir`): `compose.yml` e `.env` |
 | Dependentes | `gluetun_dependents` (`group_vars/pi_hosts/vars.yml`): `qbittorrent`, `searxng-core` |
 
-O compose filtra os servidores com `PORT_FORWARD_ONLY=on`: na Proton, só os
-servidores P2P têm port forwarding, e os gratuitos pausam a conexão com
-tráfego P2P, deixando os dependentes sem rede. O `arr-stack.yml` e o
+O gluetun sorteia um servidor da Mullvad a cada conexão, em qualquer país.
+Todos aceitam P2P, e nenhum tem port forwarding (ADR 0088): o qBittorrent
+baixa e envia, mas não recebe conexão de fora. O `arr-stack.yml` e o
 `searxng.yml` já aplicam este role como dependência.
 
 ## Antes de aplicar
 
-- **Config WireGuard da ProtonVPN**, no SOPS
+- **Config WireGuard da Mullvad**, no SOPS
   (`inventory/group_vars/all.sops.yaml`, [`docs/segredos.md`](../../docs/segredos.md);
   `vault_gluetun_wireguard_private_key` e
-  `vault_gluetun_wireguard_addresses`): em account.protonvpn.com → Downloads
-  → WireGuard configuration, o `PrivateKey` e o `Address` do `[Interface]`.
-  É manual porque a Proton não tem API para gerar a config.
+  `vault_gluetun_wireguard_addresses`): na conta, em
+  mullvad.net → *WireGuard configuration*, gere uma chave para Linux, baixe
+  o arquivo e copie o `PrivateKey` e o `Address` do `[Interface]`. Do
+  `Address`, só o IPv4 (`10.x.x.x/32`): o container não tem IPv6. Apague o
+  arquivo depois. É manual porque pede o login na conta.
 - **Uma config por máquina.** A mesma chave em dois lugares derruba o túnel
   de um deles: o pi-lab usa a sua (`vault_gluetun_staging_*`), e o exit node
-  também tem a dele (`docs/exit-node.md`).
+  também tem a dele (`docs/exit-node.md`). São três dos cinco
+  dispositivos que a conta aceita.
 - **ACL** (`tailscale/policy.hujson`), já na política: `tag:caddy` →
   `tag:pi:8082`, para o Caddy chegar ao SearXNG.
 
@@ -46,7 +49,7 @@ tráfego P2P, deixando os dependentes sem rede. O `arr-stack.yml` e o
    ```
 
    Confira: `ssh root@10.50.0.203 docker exec gluetun wget -qO- https://ipinfo.io/ip`
-   mostra um IP da ProtonVPN, não o da sua casa.
+   mostra um IP da Mullvad, não o da sua casa.
 
 2. **Aplicar no Pi:**
 
@@ -62,7 +65,7 @@ tráfego P2P, deixando os dependentes sem rede. O `arr-stack.yml` e o
    ssh ubuntu@nextlevelcode.<tailnet>.ts.net docker ps --filter name=gluetun --format '{{.Status}}'
    ```
 
-   O IP é da ProtonVPN, e o status termina em `(healthy)`.
+   O IP é da Mullvad, e o status termina em `(healthy)`.
 
 Os dependentes sobem com o playbook de cada um: `docs/arr-stack.md` e
 `docs/searxng.md`.
@@ -85,7 +88,7 @@ Nenhum: o gluetun não guarda dado. A config inteira vem do repo e do SOPS.
   ```
 
   Confira: `docker exec qbittorrent curl -s https://ipinfo.io/ip` mostra o
-  IP da Proton.
+  IP da Mullvad.
 
 - **Trocar a config WireGuard** (chave revogada, outra conta): gere uma nova
   como em "Antes de aplicar", troque no SOPS
@@ -97,8 +100,7 @@ Nenhum: o gluetun não guarda dado. A config inteira vem do repo e do SOPS.
   (`roles/gluetun/templates/compose.yml.j2`).
 - **Atualizar:** `gluetun_image` (em `group_vars/all`, a mesma do exit node)
   é o `latest`, a branch principal (ADR 0011): a lista de servidores da
-  ProtonVPN vem dentro da imagem, e a da última versão publicada já não
-  conecta. O `pi-atualizar.yml` traz a imagem nova e recria os dependentes.
+  VPN vem dentro da imagem, e a da última versão publicada envelhece. O `pi-atualizar.yml` traz a imagem nova e recria os dependentes.
 - **Gluetun tentando servidor atrás de servidor** (`restarting VPN because it
   failed to pass the healthcheck`, um `Connecting to` novo a cada poucos
   segundos): a lista de servidores da imagem envelheceu. Atualize a imagem

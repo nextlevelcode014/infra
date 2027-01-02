@@ -1,5 +1,5 @@
 ---
-# Tailscale exit node que sai pela ProtonVPN. As regras de roteamento e a
+# Tailscale exit node que sai pela Mullvad. As regras de roteamento e a
 # trava contra vazamento estão explicadas no compose.yml.
 - name: Preparar o diretório da stack
   ansible.builtin.include_role:

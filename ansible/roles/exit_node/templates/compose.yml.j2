@@ -2,11 +2,6 @@ name: exit-node
 
 services:
   gluetun-exit:
-    # Tag FIXA, de propósito. A lista de servidores é compilada dentro da
-    # imagem, então 'latest' faz cada máquina ter um catálogo diferente conforme
-    # a data em que puxou — e um SERVER_HOSTNAMES válido aqui vira erro fatal
-    # lá: duas máquinas com builds de datas diferentes discordam sobre quais
-    # servidores existem.
     image: {{ gluetun_image }}
     container_name: gluetun-exit
     cap_add:
@@ -14,21 +9,14 @@ services:
     devices:
       - /dev/net/tun:/dev/net/tun
     environment:
-      - VPN_SERVICE_PROVIDER=protonvpn
+      - VPN_SERVICE_PROVIDER=mullvad
       - VPN_TYPE=wireguard
       - WIREGUARD_PRIVATE_KEY=${WIREGUARD_PRIVATE_KEY}
       - WIREGUARD_ADDRESSES=${WIREGUARD_ADDRESSES}
       - SERVER_COUNTRIES=${SERVER_COUNTRIES:-Brazil}
-      # SERVER_COUNTRIES sozinho NÃO garante saída no Brasil. Das 9 entradas que
-      # a base do gluetun rotula como "Brazil" (todas com city "São Paulo"),
-      # apenas 2 ficam mesmo no Brasil — as outras saem em Miami, Zürich,
-      # Reykjavík e Estocolmo. Como a escolha é aleatória, é ~78% de chance de
-      # sair no país errado, e o sintoma é indireto: o Tailscale mede latência
-      # de DERP através do túnel e passa a relay em Miami.
-      # Nenhum campo do gluetun distingue as entradas (não há region nem name),
-      # e o updater que traria a lista correta exige e-mail e senha da conta
-      # Proton — segredo alto demais para o problema. Por isso, hostname fixo.
-      - SERVER_HOSTNAMES=${SERVER_HOSTNAMES:-node-br-04.protonvpn.net}
+      # A cidade importa: o Tailscale mede a latência dos relays DERP através do
+      # túnel, e uma saída longe leva a um relay longe (docs/exit-node.md).
+      - SERVER_CITIES=${SERVER_CITIES:-Sao Paulo}
       # NÃO adicione FIREWALL_OUTBOUND_SUBNETS=100.64.0.0/10 aqui. É a receita
       # que circula na internet, e ela QUEBRA o exit node: além do ACCEPT no
       # firewall, o gluetun cria 'ip rule' de prioridade 99 mandando todo o
@@ -73,7 +61,7 @@ services:
     # uma regra de prioridade 101 ("not fwmark 0xca6c → tabela 51820") que
     # captura praticamente tudo e manda para o túnel. A regra do Tailscale
     # (tabela 52) fica na 5270 e nunca é alcançada, então a resposta destinada
-    # ao celular entra na ProtonVPN em vez de sair pela tailscale0:
+    # ao celular entra na VPN em vez de sair pela tailscale0:
     #
     #   ip route get <ip-do-celular>  →  dev tun0 table 51820   (buraco negro)
     #

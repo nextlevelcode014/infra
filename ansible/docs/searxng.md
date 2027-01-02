@@ -88,6 +88,6 @@ preferências de cada pessoa ficam no cookie do navegador.
 
 ## Limitações
 
-- Tudo sai pelo IP da ProtonVPN, compartilhado e conhecido: buscadores
+- Tudo sai pelo IP da Mullvad, compartilhado e conhecido: buscadores
   grandes bloqueiam ou pedem captcha com frequência, e por isso o Google está
   desligado.

@@ -50,7 +50,7 @@ Os symlinks vêm do role `secure_links` (`meta/main.yml`): o compose usa
    Confira: `ssh root@10.50.0.203 docker compose -f /opt/arr/compose.yml ps`
    lista todos `Up`, e
    `ssh root@10.50.0.203 docker exec qbittorrent curl -s https://ipinfo.io/ip`
-   mostra um IP da ProtonVPN.
+   mostra um IP da Mullvad.
 
 2. **Dados.** Com backup a trazer, restaure antes de aplicar
    (`docs/arr-stack-restore.md`): a config de todos os apps volta, com as

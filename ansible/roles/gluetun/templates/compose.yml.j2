@@ -7,14 +7,13 @@ services:
     devices:
       - /dev/net/tun:/dev/net/tun
     environment:
-      - VPN_SERVICE_PROVIDER=protonvpn
+      - VPN_SERVICE_PROVIDER=mullvad
       - VPN_TYPE=wireguard
       - WIREGUARD_PRIVATE_KEY=${WIREGUARD_PRIVATE_KEY}
       - WIREGUARD_ADDRESSES=${WIREGUARD_ADDRESSES}
-      # Sem filtro o gluetun sorteia qualquer servidor Proton, inclusive os
-      # gratuitos, que bloqueiam P2P: a conexão é pausada e o qBittorrent e o
-      # SearXNG ficam sem rede. Na Proton, port forwarding = servidor P2P.
-      - PORT_FORWARD_ONLY=on
+      # Sem filtro, o gluetun sorteia entre todos os servidores da Mullvad: todos
+      # aceitam P2P. PORT_FORWARD_ONLY não existe para ela (ADR 0088): com ele,
+      # o gluetun não sobe.
       - HTTPPROXY=on
       - HTTPPROXY_LISTENING_ADDRESS=:8888
       - HEALTH_TARGET_ADDRESS=1.1.1.1:443

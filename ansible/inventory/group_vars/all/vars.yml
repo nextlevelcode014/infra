@@ -202,6 +202,6 @@ borg_backup_enabled: true
 # publicada e com estado que sobrevive à troca de versão (ADR 0010).
 tailscale_image: tailscale/tailscale:latest
 # gluetun (o do Pi e o do exit node) em latest, a branch principal (ADR
-# 0011): a lista de servidores da ProtonVPN vem dentro da imagem, e a da
-# última versão publicada já não conecta.
+# 0011): a lista de servidores da VPN vem dentro da imagem, e a da última
+# versão publicada envelhece.
 gluetun_image: qmcgaw/gluetun:latest

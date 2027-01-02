@@ -1,6 +1,6 @@
 # 0011. gluetun no `latest`, pela lista de servidores
 
-- **Status:** Aceita
+- **Status:** Aceita, complementada pela [0088](0088-gluetun-e-exit-node-pela-mullvad.md)
 - **Data:** 2026-10-19
 
 ## Contexto

@@ -111,7 +111,7 @@ preferência que não é a padrão) e o `lxc.yml` falha em todos os LXCs.
   manda quase todo destino para o túnel, inclusive a tailnet (o mesmo que o
   `exit_node` já contorna). Hoje eles respondem a `172.x`, que está ligado
   direto à interface; sem o SNAT, a resposta a `100.x` iria para a
-  ProtonVPN. Antes de incluir o Pi, isso precisa de rota própria no
+  VPN. Antes de incluir o Pi, isso precisa de rota própria no
   gluetun (#229).
 - A VPS também fica de fora: ela não publica porta de container no IP
   Tailscale. O Docker dela escuta em `127.0.0.1` ou no IP público, e o que
