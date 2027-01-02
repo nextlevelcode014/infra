@@ -234,13 +234,58 @@ nessa sala, que não é cifrada.
 **Senha perdida:** o mesmo comando, com `users reset-password <usuario>`. Ele
 encerra as sessões da conta.
 
+## Criar uma sala sem cifra
+
+Para uma sala de avisos, em que quem entra depois precisa ler o que já foi escrito. O
+servidor cifra toda sala nova (ADR 0081), e a cifra de uma sala não se desliga. A
+exceção é aberta com o servidor no ar, e o `tuwunel.toml` continua com `"all"`: assim
+ela não depende de um PR para acabar, e qualquer reinício a desfaz.
+
+Uma sala assim fica legível no servidor e dentro do archive do backup. Use só para
+aviso. Até o passo 4, ninguém cria outra sala: ela também pode nascer sem cifra.
+
+É manual porque o comando é dado na sala *Admin*, pela conta administradora.
+
+1. **Criar o arquivo da exceção,** no LXC:
+
+   ```bash
+   ssh -J root@<proxmox_host> root@10.50.0.207 'f=/opt/tuwunel/data/sem-cifra.toml; printf "[global.encryption]\nenabled_by_default_for_room_type = \"none\"\n" > $f && chmod 644 $f && cat $f'
+   ```
+
+   Confira: aparecem as duas linhas, com `"none"`.
+2. **Abrir a exceção,** na sala *Admin*:
+
+   ```text
+   !admin server reload-config /var/lib/tuwunel/sem-cifra.toml
+   ```
+
+   Confira: `Successfully reconfigured.`
+3. **Criar a sala,** sem ligar a cifra no aplicativo. Confira, nas configurações dela,
+   que a cifra está desligada.
+4. **Fechar a exceção,** na sala *Admin*, com o mesmo comando sem o caminho:
+
+   ```text
+   !admin server reload-config
+   ```
+
+   Confira: `Successfully reconfigured.`
+5. **Apagar o arquivo:**
+
+   ```bash
+   ssh -J root@<proxmox_host> root@10.50.0.207 'rm /opt/tuwunel/data/sem-cifra.toml'
+   ```
+6. **Provar que o padrão voltou:** crie uma sala de teste sem pedir cifra. Confira: ela
+   nasce cifrada. Alguns aplicativos pedem a cifra por conta própria, e aí o teste não
+   prova nada: use um que não peça.
+
 ## Backup
 
 Prefixo `tuwunel-*` no borgmatic do LXC, às 03:30 ([`backup.md`](backup.md)),
 monitor *Backup Matrix*. O Tuwunel para durante a cópia, para o banco e a mídia
 saírem do mesmo instante. O archive leva as contas e as salas. Mensagem de sala
 cifrada continua cifrada nele; toda sala nova nasce cifrada, menos a *Admin*
-(ADR 0081). Restore: [`tuwunel-restore.md`](tuwunel-restore.md).
+(ADR 0081) e as de "Criar uma sala sem cifra". Restore:
+[`tuwunel-restore.md`](tuwunel-restore.md).
 
 ## Operação
 
